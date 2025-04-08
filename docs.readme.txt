@@ -1,0 +1,180 @@
+# 📘 Auth & Onboarding API Documentation
+
+This documentation covers the authentication, onboarding, and user management flow for a multi-account platform. It is designed for clarity, scalability, and flexibility, optimized for a monolithic architecture.
+
+---
+
+## 🔐 Auth Module
+
+### POST `/auth/register`
+
+Registers a new user.
+
+**Request Body:**
+
+```json
+{
+  "email": "user@example.com",
+  "password": "securePassword",
+  "role": "vendor" // or "customer"
+}
+```
+
+### POST `/auth/login`
+
+Logs in an existing user.
+
+**Request Body:**
+
+```json
+{
+  "email": "user@example.com",
+  "password": "securePassword"
+}
+```
+
+**Response (on success):**
+
+```json
+{
+  "status": "success",
+  "message": "Authenticated",
+  "data": {
+    "user": {
+      "id": "usr_123",
+      "email": "user@example.com",
+      "role": "vendor",
+      "onboarding": {
+        "status": "incomplete",
+        "completedSteps": ["basic-info"],
+        "nextStep": "kyc"
+      }
+    }
+  }
+}
+```
+
+### GET `/auth`
+
+Checks current authentication status.
+
+**Response (authenticated):**
+
+```json
+{
+  "status": "success",
+  "message": "Authenticated",
+  "data": {
+    "user": {
+      "id": "usr_123",
+      "email": "user@example.com",
+      "role": "vendor",
+      "onboarding": {
+        "status": "incomplete",
+        "completedSteps": ["basic-info"],
+        "nextStep": "profile"
+      }
+    }
+  }
+}
+```
+
+**Response (unauthenticated):**
+
+```json
+{
+  "status": "failed",
+  "message": "Unauthenticated",
+  "errors": "Token missing or invalid",
+  "data": {}
+}
+```
+
+---
+
+## 🚀 Onboarding Module
+
+### GET `/onboarding/status`
+
+Returns detailed onboarding progress.
+
+### PATCH `/onboarding/basic-info`
+
+Submit or update shared user data (name, phone, country).
+
+### PATCH `/onboarding/profile`
+
+Submit role-specific profile info (e.g., business name for vendors).
+
+### POST `/onboarding/kyc`
+
+Submit KYC documents.
+
+### PATCH `/onboarding/complete`
+
+Mark onboarding process as complete.
+
+---
+
+## 👤 User Module
+
+### GET `/user/me`
+
+Returns current user profile.
+
+### PATCH `/user/update-profile`
+
+Update shared fields like name, phone number, and country.
+
+### PATCH `/user/change-password`
+
+Change user's password.
+
+---
+
+## 🧩 Response Schema
+
+Every endpoint adheres to the following response structure:
+
+```json
+{
+  "status": "success" | "failed",
+  "message": "Human-readable message",
+  "errors": ["Optional", "error", "messages"],
+  "data": {
+    "user": { ... },
+    "onboarding": { ... },
+    "otherKey": { ... }
+  }
+}
+```
+
+---
+
+## 📦 Design Choices
+
+- Centralized `OnboardingService` manages onboarding state and status.
+- `onboarding` object is returned in login and auth status responses.
+- Shared fields like name, phone number, and country are managed through onboarding but updateable later via `/user/update-profile`.
+- Modular structure within a monolith to allow future service separation.
+
+---
+
+## 🔐 Security
+
+- Passwords hashed with `bcrypt`
+- Security questions handled with strong hashing, not JWT
+- Role-based access can be enforced via guards/middleware
+
+---
+
+## 🏁 Future Extensibility
+
+- `OnboardingService` can be expanded with new steps without altering controllers
+- Each profile type has its own table but linked to central user entity
+- Easily transitionable to microservices or modular monorepos
+
+---
+
+Let me know if you want this exported as a PDF, added to Swagger/OpenAPI, or synced with a Postman collection.
+

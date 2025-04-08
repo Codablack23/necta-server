@@ -1,0 +1,193 @@
+/* eslint-disable prettier/prettier */
+
+/* eslint-disable prettier/prettier */
+
+import { Injectable, CanActivate, ExecutionContext, BadRequestException } from '@nestjs/common';
+import { Observable } from 'rxjs';
+import { OnboardingRequest } from 'src/onboarding/onboarding.type';
+import { OnboardingProvider } from 'src/providers/onboarding.provider';
+
+@Injectable()
+export class ProfileGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (userOnboardingStatus.completedStep.includes("profile")) {
+            throw new BadRequestException("You have already completed your profile");
+        }
+
+        return true
+    }
+}
+@Injectable()
+export class PinGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (userOnboardingStatus.completedStep.includes("profile")) {
+            throw new BadRequestException("You have already added your pin, you change your pin on your profile");
+        }
+
+        return true
+    }
+}
+@Injectable()
+export class SecurityQuestionGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (userOnboardingStatus.completedStep.includes("security_question")) {
+            throw new BadRequestException("You have already set your security question.");
+        }
+
+        return true
+    }
+}
+
+@Injectable()
+export class ProfilePictureGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (userOnboardingStatus.completedStep.includes("profile_picture")) {
+            throw new BadRequestException("You have already uploaded a profile picture.");
+        }
+
+        return true
+    }
+}
+@Injectable()
+export class LicenseGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (userOnboardingStatus.completedStep.includes("license")) {
+            throw new BadRequestException("ou have already submitted your license.");
+        }
+
+        return true
+    }
+}
+@Injectable()
+export class KycGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (userOnboardingStatus.completedStep.includes("kyc")) {
+            throw new BadRequestException("You have already completed your KYC.");
+        }
+
+        return true
+    }
+}
+export class SelectEngineeringTypeGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (userOnboardingStatus.completedStep.includes("select_engineering_type")) {
+            throw new BadRequestException("You have already selected your engineering type.");
+        }
+
+        return true
+    }
+}
+export class SelectSkillsGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (userOnboardingStatus.completedStep.includes("skills")) {
+            throw new BadRequestException("You have already selected your skills");
+        }
+
+        return true
+    }
+}
+

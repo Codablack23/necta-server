@@ -1,0 +1,24 @@
+- Documentation Notes
+   - Onboarding Steps
+      * General - [
+            "PROFILE",
+            "PIN",
+            "SECURITY_QUESTION",
+            "PROFILE_PICTURE"
+        ]
+      * Workers - [
+            "SKILLS"
+        ],
+      * Contractors - [
+            "ENGINEERING_TYPE",
+            "LISCENSING",
+            "KYC"
+        ]
+
+- OnboardingSchema{
+      completedSteps: string[];
+      steps: {
+            [step: string]: boolean;
+      };
+      currentStep: string;
+}

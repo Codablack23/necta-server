@@ -1,0 +1,8 @@
+- Authentication
+   - [GET] - "/auth" ✅✅✅
+   - [POST] - "/auth/login" ✅✅✅
+   - [POST] - "/auth/register" ✅✅✅
+- Onboarding
+   - [GET] - "/onboarding"
+   - [POST] - "/auth/login"
+   - [POST] - "/auth/register"
