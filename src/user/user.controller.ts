@@ -1,15 +1,18 @@
 /* eslint-disable prettier/prettier */
-import { Controller, Get, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Body, Patch, Param, Delete, UseGuards, Request } from '@nestjs/common';
 import { UserService } from './user.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
+import { AuthRequest } from 'src/types';
 
+@UseGuards(JwtAuthGuard)
 @Controller('user')
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get()
-  getUserProfile() {
-    return this.userService.getProfile();
+  getUserProfile(@Request() req:AuthRequest) {
+    return this.userService.getProfile(req.user);
   }
 
   @Patch(':id')

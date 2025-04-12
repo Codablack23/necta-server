@@ -1,5 +1,5 @@
 /* eslint-disable prettier/prettier */
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { UserEntity } from "./user.entity";
 
 @Entity({ name: "kyc" })
@@ -8,19 +8,15 @@ export class KycEntity {
     id: string;
 
     @Column("longtext")
-    firstname: string
+    id_type: string
+
+    @Column("boolean",{default: false})
+    is_verified: boolean
 
     @Column("longtext")
-    lastname: string
-
-    @Column("longtext")
-    phone_number: string
-
-    @Column("longtext")
-    country: string
+    id_number: string
 
     @OneToOne(()=>UserEntity,(user)=>user.kyc)
-    @JoinColumn()
     user:UserEntity
 
     @CreateDateColumn()

@@ -2,55 +2,185 @@
 import { Injectable } from '@nestjs/common';
 import { UserEntity } from 'src/entities/user.entity';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
-import { AddProfileDto, SelectAccountTypeDto } from './dto/onboarding.dto';
+import { AddPinDto, AddProfileDto, AddProfilePictureDto, SelectAccountTypeDto, AddSkillsDto, AddSecurityDto, CompleteKycDto, AddEngineeringTypeDto } from './dto/onboarding.dto';
 import { AuthUser } from 'src/types';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ClientEntity } from 'src/entities/client.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
+import { ResponseProvider } from 'src/providers/response.provider';
+import * as bcrypt from 'bcrypt';
+import { AccountType } from 'src/types/accounts.type';
+import { KycEntity } from 'src/entities/kyc.entity';
 
-
+interface RepoMap {
+    [key: string]: Repository<WorkerEntity | ClientEntity | ContractorEntity>
+}
 
 @Injectable()
 export class OnboardingService {
 
     constructor(
         @InjectRepository(UserEntity)
-        private userRepository:Repository<UserEntity>,
+        private userRepository: Repository<UserEntity>,
         @InjectRepository(ClientEntity)
-        private clientRepository:Repository<ClientEntity>,
+        private clientRepository: Repository<ClientEntity>,
         @InjectRepository(WorkerEntity)
-        private workerRepository:Repository<WorkerEntity>,
+        private workerRepository: Repository<WorkerEntity>,
         @InjectRepository(ContractorEntity)
-        private contractorRepository:Repository<ContractorEntity>,
-        private onboardingProvider: OnboardingProvider
-    ){}
+        private contractorRepository: Repository<ContractorEntity>,
 
-    getOnboardingStatus(user:Omit<UserEntity, "password">){
+        @InjectRepository(ContractorEntity)
+        private kycRepository: Repository<KycEntity>,
+
+        private onboardingProvider: OnboardingProvider
+    ) { }
+
+    getOnboardingStatus(user: Omit<UserEntity, "password">) {
         return this.onboardingProvider.getOnboardingStatus(user)
     }
 
-    addPin(){
+    async addPin(userId: string, addPin: AddPinDto) {
 
+        const pin = await bcrypt.hash(addPin.pin, 10)
+        await this.userRepository.update({ id: userId, }, { pin })
+        return ResponseProvider.getSuccessResponse({
+            data: {pin:addPin.pin},
+            message: "Pin added successfully"
+        })
     }
-    selectAccountType(selectAccountType:SelectAccountTypeDto,user:AuthUser){
-        
 
+    async selectAccountType(userId: string, selectAccountType: SelectAccountTypeDto) {
+
+        const account_type = selectAccountType.account_type
+
+        await this.userRepository.update({ id: userId, }, {
+            account_type
+        })
+        return ResponseProvider.getSuccessResponse({
+            data: { account_type },
+            message: "Account Type added successfully"
+        })
     }
-    addProfile(profileDto:AddProfileDto,user:AuthUser){
-
+    async addProfile(profileDto: AddProfileDto, user: AuthUser) {
+        const data = await this.updateProfile(user, profileDto)
+        return ResponseProvider.getSuccessResponse({
+            data,
+            message: "Profile Added successfully"
+        })
     }
-    addProfilePicture(){
-
+    async addProfilePicture(user: AuthUser, profilePictureDto: AddProfilePictureDto) {
+        const data = await this.updateProfilePicture(user, profilePictureDto)
+        return ResponseProvider.getSuccessResponse({
+            data,
+            message: "Profile picture updated successfully"
+        })
     }
-    addSecurityQuestion(){
+    async addSecurityQuestion(user: AuthUser, addSecurityDto: AddSecurityDto) {
 
+        const security_question_answer = await bcrypt.hash(addSecurityDto.security_question_answer, 10)
+        await this.userRepository.update({ id: user.id }, {
+            security_question: addSecurityDto.security_question,
+            security_question_answer
+        })
+
+        return ResponseProvider.getSuccessResponse({
+            data: {
+                security_question_details: addSecurityDto,
+            },
+            message: "Skills Updated successfully"
+        })
     }
-    addKYC(){
 
+
+    async addKYC(user: AuthUser, completeKycDto: CompleteKycDto) {
+        const kycInstance = this.kycRepository.create({
+            user,
+            id_number: completeKycDto.id_number,
+            id_type: completeKycDto.id_type
+        })
+
+        const kyc = await this.kycRepository.save(kycInstance)
+
+        return ResponseProvider.getSuccessResponse({
+            data: { kyc },
+            message: "Skills Updated successfully"
+        })
     }
-    addSkills(){
+    async addSkills(user: AuthUser, addSkillsDto: AddSkillsDto) {
 
+        const skills = addSkillsDto.skills.join(",")
+
+        const workerProfile = await this.workerRepository.findOne({
+            where: { user:{ id:user.id } },
+            relations: ["user"]
+        })
+
+        workerProfile.skills = skills
+
+        await this.workerRepository.save(workerProfile)
+
+        return ResponseProvider.getSuccessResponse({
+            message: "Skills Updated successfully"
+        })
+    }
+
+    async addEngineeringType(user: AuthUser, addSkillsDto: AddEngineeringTypeDto) {
+        const engineering_type = addSkillsDto.engineering_type
+
+        const engineeringProfile = await this.contractorRepository.findOne({
+            where: { user:{ id:user.id } },
+            relations: ["user"]
+        })
+
+        engineeringProfile.engineering_type = engineering_type
+
+        await this.contractorRepository.save(engineeringProfile)
+
+        return ResponseProvider.getSuccessResponse({
+            message: "Engineering profile updated successfully"
+        })
+    }
+
+    private getRepoMap(user: AuthUser) {
+        const repoMap: RepoMap = {
+            [AccountType.CLIENT]: this.clientRepository,
+            [AccountType.WORKER]: this.workerRepository,
+            [AccountType.CONTRACTOR]: this.contractorRepository
+        }
+
+        const repo = repoMap[user.account_type]
+        return repo
+    }
+
+    private async updateProfile(user: AuthUser, profileDto: AddProfileDto) {
+        const repo = this.getRepoMap(user)
+        const profileInstance = repo.create({
+            user:{
+                id:user.id
+            },
+            ...profileDto,
+        })
+        const profile = await repo.save(profileInstance)
+        return {
+            [user.account_type.toLowerCase()]: profile
+        }
+    }
+
+    private async updateProfilePicture(user: AuthUser, profilePictureDto: AddProfilePictureDto) {
+
+        const { profile_picture } = profilePictureDto
+        const repo = this.getRepoMap(user)
+        const profile = await repo.findOne({
+            where:{ user:{ id:user.id }},
+            relations:{ user:true }
+        })
+
+        profile.profile_picture = profile_picture
+
+        await repo.save(profile)
+
+        return { profile_picture }
     }
 }

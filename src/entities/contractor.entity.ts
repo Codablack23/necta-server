@@ -4,7 +4,6 @@ import {
     CreateDateColumn,
     DeleteDateColumn,
     Entity,
-    JoinColumn,
     OneToOne,
     PrimaryGeneratedColumn,
     UpdateDateColumn
@@ -38,7 +37,6 @@ export class ContractorEntity {
     profile_picture: string
 
     @OneToOne(() => UserEntity, (user) => user.contractor_profile)
-    @JoinColumn()
     user: UserEntity
 
     @CreateDateColumn()

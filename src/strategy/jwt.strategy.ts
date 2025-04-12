@@ -2,12 +2,19 @@
 
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ENVIRONMENT } from 'src/config/env.config';
+import { InjectRepository } from '@nestjs/typeorm';
+import { UserEntity } from 'src/entities/user.entity';
+import { Repository } from 'typeorm';
+import { UtilsProvider } from 'src/providers/utils.provider';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-    constructor() {
+    constructor(
+        @InjectRepository(UserEntity)
+        private userRepository: Repository<UserEntity>
+    ) {
         super({
             jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
@@ -16,6 +23,24 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     async validate(payload: any) {
-        return payload
+        const userAccount = await this.userRepository.findOne({
+            where: {
+                id: payload?.id
+            },
+            relations:{
+                client_profile:true,
+                worker_profile:true,
+                contractor_profile:true,
+                kyc:true
+            }
+        })
+
+        if (!userAccount) {
+            throw new UnauthorizedException({ status: "failed", message: "Invalid user account" });
+        }
+
+        const user = UtilsProvider.removePasswordFromUserObject(userAccount)
+
+        return user
     }
 }

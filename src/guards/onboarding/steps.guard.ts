@@ -2,10 +2,13 @@
 
 /* eslint-disable prettier/prettier */
 
-import { Injectable, CanActivate, ExecutionContext, BadRequestException } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { OnboardingRequest } from 'src/onboarding/onboarding.type';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
+import { ResponseProvider } from 'src/providers/response.provider';
+import { UtilsProvider } from 'src/providers/utils.provider';
+import { AccountType } from 'src/types/accounts.type';
 
 @Injectable()
 export class ProfileGuard implements CanActivate {
@@ -23,10 +26,38 @@ export class ProfileGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
+        console.log(user)
+
+        if(user.account_type === AccountType.PENDING){
+            throw new ForbiddenException(ResponseProvider.getFailedResponse({
+                message:"Please select your account type before proceeding"
+            }));
+        }
+
         if (userOnboardingStatus.completedStep.includes("profile")) {
             throw new BadRequestException("You have already completed your profile");
         }
 
+        return true
+    }
+}
+@Injectable()
+export class AccountSelectedGuard implements CanActivate {
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+
+        if(user.account_type === AccountType.PENDING){
+            throw new ForbiddenException(ResponseProvider.getFailedResponse({
+                message:"Please select your account type before proceeding"
+            }));
+        }
         return true
     }
 }
@@ -46,9 +77,15 @@ export class PinGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
-        if (userOnboardingStatus.completedStep.includes("profile")) {
+        if (userOnboardingStatus.completedStep.includes("pin")) {
             throw new BadRequestException("You have already added your pin, you change your pin on your profile");
         }
+        
+        UtilsProvider.getPreviousStepFromOnboarding(
+            "pin",
+            user.account_type,
+            userOnboardingStatus.completedStep
+        )
 
         return true
     }
@@ -72,6 +109,13 @@ export class SecurityQuestionGuard implements CanActivate {
         if (userOnboardingStatus.completedStep.includes("security_question")) {
             throw new BadRequestException("You have already set your security question.");
         }
+
+        UtilsProvider.getPreviousStepFromOnboarding(
+            "security_question",
+            user.account_type,
+            userOnboardingStatus.completedStep
+        )
+
 
         return true
     }
@@ -97,6 +141,13 @@ export class ProfilePictureGuard implements CanActivate {
             throw new BadRequestException("You have already uploaded a profile picture.");
         }
 
+        UtilsProvider.getPreviousStepFromOnboarding(
+            "profile_picture",
+            user.account_type,
+            userOnboardingStatus.completedStep
+        )
+
+
         return true
     }
 }
@@ -120,6 +171,12 @@ export class LicenseGuard implements CanActivate {
             throw new BadRequestException("ou have already submitted your license.");
         }
 
+        UtilsProvider.getPreviousStepFromOnboarding("license",
+            user.account_type,
+            userOnboardingStatus.completedStep
+        )
+
+
         return true
     }
 }
@@ -142,6 +199,12 @@ export class KycGuard implements CanActivate {
         if (userOnboardingStatus.completedStep.includes("kyc")) {
             throw new BadRequestException("You have already completed your KYC.");
         }
+
+        UtilsProvider.getPreviousStepFromOnboarding("kyc",
+            user.account_type,
+            userOnboardingStatus.completedStep
+        )
+
 
         return true
     }
@@ -186,6 +249,13 @@ export class SelectSkillsGuard implements CanActivate {
         if (userOnboardingStatus.completedStep.includes("skills")) {
             throw new BadRequestException("You have already selected your skills");
         }
+
+        UtilsProvider.getPreviousStepFromOnboarding(
+            "skills",
+            user.account_type,
+            userOnboardingStatus.completedStep
+        )
+
 
         return true
     }

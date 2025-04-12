@@ -31,7 +31,7 @@ export class OnboardingProvider {
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
             profile: !!profile,
-            profile_picture: !!profile.profile_picture,
+            profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
         }
@@ -48,11 +48,11 @@ export class OnboardingProvider {
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
             profile: !!profile,
-            profile_picture: !!profile.profile_picture,
+            profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
             kyc: !!user.kyc,
-            skills: !!profile.skills,
+            skills: profile ? !!profile.skills : false,
         }
 
         return this.getOnboardingSchemaObject(steps, userOnboardingStatus)
@@ -68,12 +68,12 @@ export class OnboardingProvider {
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
             profile: !!profile,
-            profile_picture: !!profile.profile_picture,
+            profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
             kyc: !!user.kyc,
-            license:!!profile.liscense,
-            select_engineering_type:!!profile.engineering_type,
+            license:profile ? !!profile.liscense : false,
+            select_engineering_type:profile ? !!profile.engineering_type :false,
         }
 
         return this.getOnboardingSchemaObject(steps, userOnboardingStatus)

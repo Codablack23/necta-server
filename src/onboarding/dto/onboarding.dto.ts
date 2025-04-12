@@ -44,15 +44,15 @@ export class AddProfilePictureDto {
     profile_picture: string;
 }
 export class AddSkillsDto {
-    @IsNotEmpty({ message: "Please provide your engineering type" })
+    @IsNotEmpty({ message: "Please worker skill"})
     @IsArray({})
     skills: string[];
 }
 export class CompleteKycDto {
     @IsNotEmpty({ message: "Please provide your id type" })
-    idType: string;
+    id_type: string;
 
     @IsNotEmpty({ message: "Please provide your Id Number type" })
-    idNumber: string;
+    id_number: string;
 }
 

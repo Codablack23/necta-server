@@ -1,5 +1,5 @@
 /* eslint-disable prettier/prettier */
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { UserEntity } from "./user.entity";
 
 @Entity({ name: "clients" })
@@ -23,7 +23,6 @@ export class ClientEntity {
     profile_picture: string
 
     @OneToOne(()=>UserEntity,(user)=>user.client_profile)
-    @JoinColumn()
     user:UserEntity
 
     @CreateDateColumn()

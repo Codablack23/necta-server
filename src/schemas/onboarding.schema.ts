@@ -69,6 +69,7 @@ export const onboardingStatus: OnboardingStatus = {
         completedStep: ["select_account_type"],
         steps: {
             select_account_type: true,
+            select_engineering_type: false,
             profile: false,
             pin: false,
             security_question: false,
@@ -94,3 +95,35 @@ export const onboardingStatus: OnboardingStatus = {
         accountType: AccountType.WORKER,
     },
 };
+
+const BASE_ONBOARDING_STEPS = [
+    "profile",
+    "pin",
+    "security_question",
+    "profile_picture"
+]
+
+interface OrdererdOnboardingSteps{
+    [key:string]:string[]
+}
+
+export const ordererdOnboardingSteps:OrdererdOnboardingSteps = {
+    [AccountType.CLIENT]: BASE_ONBOARDING_STEPS,
+    [AccountType.WORKER]: [
+        ...BASE_ONBOARDING_STEPS,
+        "skills",
+        "kyc"
+    ],
+    [AccountType.CONTRACTOR]: [
+        "select_engineering_type",
+        ...BASE_ONBOARDING_STEPS,
+        "license",
+        "kyc"
+    ],
+}
+
+export const getOrderedOnboardingSteps = (accountType:AccountType)=>{
+    const steps = ordererdOnboardingSteps[accountType]
+    if(steps) return steps
+    return []
+}

@@ -1,9 +1,10 @@
 /* eslint-disable prettier/prettier */
 
-import { Injectable, CanActivate, ExecutionContext, BadRequestException } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { OnboardingRequest } from 'src/onboarding/onboarding.type';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
+import { ResponseProvider } from 'src/providers/response.provider';
 import { UserStatus } from 'src/types/accounts.type';
 
 
@@ -20,7 +21,13 @@ export class OnboardingCompletedGuard implements CanActivate {
     }
 
     validateRequest(request: OnboardingRequest) {
+
         const user = request.user;
+
+        if(!user){
+            throw new UnauthorizedException(ResponseProvider.getFailedResponse({message:"Sorry you are not logged in"}))
+        }
+
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
         if (user.status !== UserStatus.ONBOARDING || userOnboardingStatus.completed) {

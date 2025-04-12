@@ -1,5 +1,6 @@
 /* eslint-disable prettier/prettier */
 import {Request} from "@nestjs/common";
-import { UserEntity } from "src/entities/user.entity";
+import { AuthUser } from "src/types";
 
-export type OnboardingRequest = Request & { user:Omit<UserEntity,"password">}
+export type OnboardingRequest = Request & { user:AuthUser}
+

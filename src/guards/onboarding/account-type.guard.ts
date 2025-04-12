@@ -17,6 +17,9 @@ export class AccountTypeGuard implements CanActivate {
 
   validateRequest(request:OnboardingRequest){
     const user = request.user;
+
+    console.log(user);
+
     if(user.account_type !== AccountType.PENDING){
         throw new BadRequestException("You have already selected your account type");
     }

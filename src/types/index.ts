@@ -1,6 +1,5 @@
 /* eslint-disable prettier/prettier */
-
-
+import {Request} from "@nestjs/common";
 import { UserEntity } from "src/entities/user.entity";
 
 export interface Data{
@@ -8,3 +7,5 @@ export interface Data{
 }
 
 export type AuthUser = Omit<UserEntity, "password">
+
+export type AuthRequest = Request & { user:AuthUser}
