@@ -13,6 +13,7 @@ import { CreateUserDto } from './dto/auth.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { ResponseProvider } from 'src/providers/response.provider';
+import { ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 
 
 
@@ -21,6 +22,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) { }
 
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @Get()
   getAuthStatus(@Request() request: Request & { user: any }) {
     const user = request.user
@@ -31,6 +33,7 @@ export class AuthController {
   }
 
   @UseGuards(AuthGuard("local"))
+  @ApiBody({ type:CreateUserDto})
   @Post("login")
   login(@Body() createUserDto: CreateUserDto, @Request() req:any) {
     return this.authService.loginUser(req.user);
