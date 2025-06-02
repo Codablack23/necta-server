@@ -1,6 +1,6 @@
 /* eslint-disable prettier/prettier */
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { CreateUserDto } from './dto/auth.dto';
+import { CreateUserDto } from '../dto/auth.dto';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -70,7 +70,7 @@ export class AuthService {
       where: { email }
     })
     if (user) {
-      throw new BadRequestException({ status: "failed", message: "user already exists" })
+      throw new BadRequestException({ status: "failed", message: "user already exist" })
     }
   }
 

@@ -20,3 +20,13 @@ export class CreateUserDto {
    })
    password:string
 }
+
+export class VerifyOtpDto {
+   @Length(6)
+   @ApiProperty({
+      example:"123456",
+      name: "password",
+      type:"string"
+   })
+   otp:string
+}

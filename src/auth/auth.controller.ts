@@ -4,22 +4,28 @@ import {
   Get,
   Post,
   Body,
-  Param,
   UseGuards,
   Request,
+  Param,
 } from '@nestjs/common';
-import { AuthService } from './auth.service';
-import { CreateUserDto } from './dto/auth.dto';
+import { AuthService } from './auth.services.ts/auth.service';
+import { CreateUserDto, VerifyOtpDto } from './dto/auth.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { ApiBearerAuth, ApiBody } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiParam } from '@nestjs/swagger';
+import { OtpService } from './auth.services.ts';
+import { MailProvider } from 'src/providers/mailer.provider';
+
 
 
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) { }
+  constructor(
+    private readonly authService: AuthService,
+    private readonly otpService: OtpService
+  ) { }
 
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -35,7 +41,7 @@ export class AuthController {
   @UseGuards(AuthGuard("local"))
   @ApiBody({ type:CreateUserDto})
   @Post("login")
-  login(@Body() createUserDto: CreateUserDto, @Request() req:any) {
+  login(@Request() req:any) {
     return this.authService.loginUser(req.user);
   }
 
@@ -46,17 +52,54 @@ export class AuthController {
   @Post("register")
   async register(@Body() createUserDto: CreateUserDto) {
     const response =  await this.authService.register(createUserDto);
+    const otp = await this.otpService.generateOtp(response.data.user)
+     await MailProvider.sendMail({
+      to:response.data.user.email,
+      subject:"Verify Otp",
+      html:`<p>Your Otp is ${otp} this expires in 5 minutes</p>`
+    })
     return response;
   }
 
-  @Post("otp-verification")
-  generateOtp(@Param("otp") otp: string) {
-    return otp
+  @ApiParam({ required:true,name:"email"})
+  @Post("verify-email/:email")
+  async verifyExistingEamil(@Param("email") email:string) {
+    await this.authService.checkForExistingUser(email);
+    return ResponseProvider.getSuccessResponse({message:"Email availble for use"});
   }
 
-  @Post("otp-verification/:otp")
-  verifyOtp(@Param("otp") otp: string) {
-    return otp
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post("otp")
+  async generateOtp(@Request() request: Request & { user: any }) {
+    const otp = await this.otpService.generateOtp(request.user)
+    await MailProvider.sendMail({
+      to:request.user.email,
+      subject:"Verify Otp",
+      html:`<p>Your Otp is ${otp} this expires in 5 minutes</p>`
+    })
+
+    return ResponseProvider.getSuccessResponse({message:"otp generated successfully"})
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiBody({ type:VerifyOtpDto})
+  @Post("otp/verify")
+  async verifyOtp(@Body() verifyOtpDto: VerifyOtpDto,@Request() request: Request & { user: any }) {
+    await this.otpService.verifyOtp(request.user.id,verifyOtpDto.otp)
+    return ResponseProvider.getSuccessResponse({message:"Otp Verified successfully"});
+  } 
+  
+  
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiBody({ type:VerifyOtpDto})
+  @Post("/verify")
+  async verifyUser(@Body() verifyOtpDto: VerifyOtpDto,@Request() request: Request & { user: any }) {
+    await this.otpService.verifyOtp(request.user.id,verifyOtpDto.otp)
+    await this.otpService.invalidateOtp(request.user.id)
+    return ResponseProvider.getSuccessResponse({message:"Otp Verified successfully"});
   }
 
   @Post("forgot-password")
@@ -66,11 +109,6 @@ export class AuthController {
 
   @Post("reset-password")
   resetPassword(@Body() createUserDto: CreateUserDto) {
-    return this.authService.register(createUserDto);
-  }
-
-  @Post("email-verification")
-  sendEmailVerification(@Body() createUserDto: CreateUserDto) {
     return this.authService.register(createUserDto);
   }
 }

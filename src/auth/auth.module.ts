@@ -1,6 +1,6 @@
 /* eslint-disable prettier/prettier */
 import { Module } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthService } from './auth.services.ts/auth.service';
 import { AuthController } from './auth.controller';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
@@ -11,10 +11,13 @@ import { UserEntity } from 'src/entities/user.entity';
 import { LocalStrategy } from 'src/strategy/local.strategy';
 import { JwtStrategy } from 'src/strategy/jwt.strategy';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
+import { OtpEntity } from 'src/entities/otp.entity';
+import { MailProvider } from 'src/providers/mailer.provider';
+import { OtpService } from './auth.services.ts';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([UserEntity]),
+    TypeOrmModule.forFeature([UserEntity,OtpEntity]),
     PassportModule,
     JwtModule.register({
       secret: ENVIRONMENT.SECRETS.JWT_SECRET,
@@ -22,6 +25,13 @@ import { OnboardingProvider } from 'src/providers/onboarding.provider';
     })
   ],
   controllers: [AuthController],
-  providers: [AuthService,LocalStrategy,JwtStrategy,OnboardingProvider],
+  providers: [
+    AuthService,
+    OtpService,
+    LocalStrategy,
+    JwtStrategy,
+    OnboardingProvider,
+    MailProvider
+  ],
 })
 export class AuthModule { }

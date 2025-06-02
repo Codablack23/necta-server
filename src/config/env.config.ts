@@ -6,7 +6,7 @@ export interface IEnvironment {
   MAILER: {
     SMTP: string;
     HOST: string;
-    PORT: string;
+    PORT: number;
     EMAIL: string;
     PASSWORD: string;
   };
@@ -23,11 +23,11 @@ export interface IEnvironment {
 
 export const ENVIRONMENT: IEnvironment = {
   MAILER: {
-    SMTP: process.env.AUTH_SMTP,
-    HOST: process.env.AUTH_HOST,
-    PORT: process.env.AUTH_PORT,
-    EMAIL: process.env.AUTH_EMAIL,
-    PASSWORD: process.env.AUTH_PASSWORD,
+    SMTP: process.env.MAILER_SMTP,
+    HOST: process.env.MAILER_HOST,
+    PORT: process.env.MAILER_PORT ? +process.env.MAILER_PORT:587,
+    EMAIL: process.env.MAILER_EMAIL,
+    PASSWORD: process.env.MAILER_PASSWORD,
   },
   DB: {
     HOST: process.env.DB_POST,

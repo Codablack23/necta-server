@@ -1,7 +1,7 @@
 /* eslint-disable prettier/prettier */
 
 import { AccountType, AuthType, UserStatus } from "src/types/accounts.type";
-import { BeforeInsert, JoinColumn, OneToOne } from 'typeorm';
+import { BeforeInsert, JoinColumn, OneToMany, OneToOne } from 'typeorm';
 import {
     Column,
     Entity,
@@ -15,6 +15,7 @@ import { ContractorEntity } from "./contractor.entity";
 import { WorkerEntity } from "./worker.entity";
 import * as bcrypt from 'bcrypt';
 import { KycEntity } from "./kyc.entity";
+import { OtpEntity } from "./otp.entity";
 
 @Entity({name: "users"})
 export class UserEntity {
@@ -67,8 +68,11 @@ export class UserEntity {
 
     @OneToOne(()=>ContractorEntity,(contractor)=>contractor.user)
     @JoinColumn()
-    contractor_profile:ContractorEntity
-
+    contractor_profile:ContractorEntity   
+    
+    @OneToMany(()=>OtpEntity,(otp)=>otp.user)
+    @JoinColumn()
+    otp:OtpEntity
     @OneToOne(()=>KycEntity,(kyc)=>kyc.user)
     @JoinColumn()
     kyc:KycEntity
