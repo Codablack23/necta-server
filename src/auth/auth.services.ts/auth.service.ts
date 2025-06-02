@@ -74,10 +74,7 @@ export class AuthService {
     }
   }
   async verifyUser(userId: string) {
-    const user = await this.userReposiory.update({ id:userId },{ email_verified:true })
-    if (user) {
-      throw new BadRequestException({ status: "failed", message: "user already exist" })
-    }
+    await this.userReposiory.update({ id:userId },{ email_verified:true })
   }
 
   private removePasswordFromUserObject<T extends Record<string, any>>(object: T) {
