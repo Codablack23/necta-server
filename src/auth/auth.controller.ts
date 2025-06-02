@@ -98,7 +98,9 @@ export class AuthController {
   @Post("/verify")
   async verifyUser(@Body() verifyOtpDto: VerifyOtpDto,@Request() request: Request & { user: any }) {
     await this.otpService.verifyOtp(request.user.id,verifyOtpDto.otp)
+    await this.authService.verifyUser(request.user.id)
     await this.otpService.invalidateOtp(request.user.id)
+    
     return ResponseProvider.getSuccessResponse({message:"Otp Verified successfully"});
   }
 
