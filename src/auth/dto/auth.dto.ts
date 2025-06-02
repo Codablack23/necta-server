@@ -22,9 +22,9 @@ export class CreateUserDto {
 }
 
 export class VerifyOtpDto {
-   @Length(6)
+   @Length(4)
    @ApiProperty({
-      example:"123456",
+      example:"1234",
       name: "password",
       type:"string"
    })

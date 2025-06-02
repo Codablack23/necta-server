@@ -20,7 +20,7 @@ export class OtpService {
    * Generates a new OTP, invalidates expired or verified ones
    */
   async generateOtp(user: UserEntity): Promise<string> {
-    const otpCode = randomInt(100000, 999999).toString();
+    const otpCode = randomInt(1000, 9999).toString();
 
     // Delete expired or verified OTPs before generating a new one
     await this.otpRepository.delete({
