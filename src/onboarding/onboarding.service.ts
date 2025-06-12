@@ -2,7 +2,7 @@
 import { Injectable } from '@nestjs/common';
 import { UserEntity } from 'src/entities/user.entity';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
-import { AddPinDto, AddProfileDto, AddProfilePictureDto, SelectAccountTypeDto, AddSkillsDto, AddSecurityDto, CompleteKycDto, AddEngineeringTypeDto } from './dto/onboarding.dto';
+import { AddPinDto, AddProfileDto, AddProfilePictureDto, SelectAccountTypeDto, AddSkillsDto, AddSecurityDto, CompleteKycDto, AddEngineeringTypeDto, AddClientPreferenceDto } from './dto/onboarding.dto';
 import { AuthUser } from 'src/types';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -140,6 +140,23 @@ export class OnboardingService {
 
         return ResponseProvider.getSuccessResponse({
             message: "Engineering profile updated successfully"
+        })
+    }
+    async addPreference(user: AuthUser, addClientPreferenceDto: AddClientPreferenceDto) {
+        const {worker_preference,contractor_preference} = addClientPreferenceDto
+
+        const clientProfile = await this.clientRepository.findOne({
+            where: { user:{ id:user.id } },
+            relations: ["user"]
+        })
+
+        clientProfile.worker_preference = worker_preference
+        clientProfile.contractor_preference = contractor_preference
+
+        await this.clientRepository.save(clientProfile)
+
+        return ResponseProvider.getSuccessResponse({
+            message: "Client preferences updated successfully"
         })
     }
 

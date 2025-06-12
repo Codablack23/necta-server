@@ -261,3 +261,31 @@ export class SelectSkillsGuard implements CanActivate {
     }
 }
 
+export class AddClientPreferenceGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+        const user = request.user;
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (userOnboardingStatus.completedStep.includes("preference")) {
+            throw new BadRequestException("You have already added preference you can change this later on your profile");
+        }
+
+        UtilsProvider.getPreviousStepFromOnboarding(
+            "preference",
+            user.account_type,
+            userOnboardingStatus.completedStep
+        )
+
+        return true
+    }
+}

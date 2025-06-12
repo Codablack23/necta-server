@@ -28,12 +28,16 @@ export class OnboardingProvider {
 
         const profile = user.client_profile
 
+        const preference =  profile.worker_preference.length > 0 && profile.contractor_preference.length > 0
+
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
             profile: !!profile,
             profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
+            preference,
+           
         }
         return this.getOnboardingSchemaObject(steps, userOnboardingStatus)
     }

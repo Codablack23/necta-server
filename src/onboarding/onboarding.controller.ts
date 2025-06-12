@@ -12,12 +12,13 @@ import {
   AddEngineeringTypeDto,
   AddSkillsDto,
   AddProfilePictureDto,
-  SelectAccountTypeDto
+  SelectAccountTypeDto,
+  AddClientPreferenceDto
 } from './dto/onboarding.dto';
 import { OnboardingRequest } from './onboarding.type';
 import { AccountTypeGuard } from 'src/guards/onboarding/account-type.guard';
 import { OnboardingCompletedGuard } from 'src/guards/onboarding/completed.guard';
-import { AccountSelectedGuard, PinGuard, ProfileGuard, ProfilePictureGuard, SecurityQuestionGuard, SelectEngineeringTypeGuard, SelectSkillsGuard } from 'src/guards/onboarding/steps.guard';
+import { AccountSelectedGuard, AddClientPreferenceGuard, PinGuard, ProfileGuard, ProfilePictureGuard, SecurityQuestionGuard, SelectEngineeringTypeGuard, SelectSkillsGuard } from 'src/guards/onboarding/steps.guard';
 
 @Controller('onboarding')
 @UseGuards(JwtAuthGuard,OnboardingCompletedGuard)
@@ -73,6 +74,12 @@ export class OnboardingController {
   @Post("kyc")
   addKYC(@Body() completeKycDto: CompleteKycDto, @Request() req: OnboardingRequest) {
     return this.onboardingService.addKYC(req.user,completeKycDto)
+
+  }
+  @UseGuards(AccountSelectedGuard,AddClientPreferenceGuard)
+  @Post("preference")
+  addClientPreference(@Body() addClientPreferenceDto:AddClientPreferenceDto , @Request() req: OnboardingRequest) {
+    return this.onboardingService.addPreference(req.user,addClientPreferenceDto)
 
   }
 

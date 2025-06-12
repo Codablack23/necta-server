@@ -1,0 +1,46 @@
+/* eslint-disable prettier/prettier */
+import { Controller, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { CommonService } from './common.service';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { FileSizeValidationPipe } from './pipes/common.upload-pipe';
+import { ResponseProvider } from 'src/providers/response.provider';
+import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+
+@ApiTags('Common') // Group this under 'Common' in Swagger UI
+@Controller('common')
+export class CommonController {
+  constructor(private readonly commonService: CommonService) {}
+
+  /**
+   * Handles file uploads from the frontend.
+   * Endpoint: POST /common/uploads
+   * Accepts single file as 'file' in multipart/form-data.
+   */
+  @Post('uploads')
+  @ApiOperation({ summary: 'Upload a file' })
+  @ApiConsumes('multipart/form-data') // Tells Swagger this expects multipart upload
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary', // This shows file input in Swagger
+        },
+      },
+    },
+  })
+  @UseInterceptors(FileInterceptor('file')) // Uses multer to handle file upload
+  async uploadFile(
+    @UploadedFile(new FileSizeValidationPipe) file: Express.Multer.File,
+  ) {
+    const upload_url = await this.commonService.uploadFile(file);
+
+    const response = ResponseProvider.getSuccessResponse({
+      data: { upload_url },
+      message: 'File uploaded successfully',
+    });
+
+    return response;
+  }
+}

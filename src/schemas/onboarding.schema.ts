@@ -10,10 +10,12 @@ export type StepKey =
     | "license"
     | "skills"
     | "kyc"
-    | "select_engineering_type";
+    | "select_engineering_type"
+    | "preference"
 
 export interface StepObject {
     "select_account_type": boolean,
+    "preference"?: boolean,
     "profile": boolean,
     "pin": boolean,
     "security_question": boolean,
@@ -60,6 +62,7 @@ export const onboardingStatus: OnboardingStatus = {
             pin: false,
             security_question: false,
             profile_picture: false,
+            preference: false,
         },
         accountType: AccountType.CLIENT,
     },
@@ -103,11 +106,11 @@ const BASE_ONBOARDING_STEPS = [
     "profile_picture"
 ]
 
-interface OrdererdOnboardingSteps{
-    [key:string]:string[]
+interface OrdererdOnboardingSteps {
+    [key: string]: string[]
 }
 
-export const ordererdOnboardingSteps:OrdererdOnboardingSteps = {
+export const ordererdOnboardingSteps: OrdererdOnboardingSteps = {
     [AccountType.CLIENT]: BASE_ONBOARDING_STEPS,
     [AccountType.WORKER]: [
         ...BASE_ONBOARDING_STEPS,
@@ -122,8 +125,8 @@ export const ordererdOnboardingSteps:OrdererdOnboardingSteps = {
     ],
 }
 
-export const getOrderedOnboardingSteps = (accountType:AccountType)=>{
+export const getOrderedOnboardingSteps = (accountType: AccountType) => {
     const steps = ordererdOnboardingSteps[accountType]
-    if(steps) return steps
+    if (steps) return steps
     return []
 }
