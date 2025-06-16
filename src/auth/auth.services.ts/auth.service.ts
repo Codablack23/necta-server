@@ -17,7 +17,7 @@ export class AuthService {
     @InjectRepository(UserEntity)
     private userReposiory: Repository<UserEntity>,
     private jwtService: JwtService,
-    private onboardingProvider:OnboardingProvider
+    private onboardingProvider: OnboardingProvider
   ) { }
 
   async register(createUserDto: CreateUserDto) {
@@ -31,17 +31,10 @@ export class AuthService {
 
     const user = this.removePasswordFromUserObject(newUser)
 
-    const data = await this.loginUser(user)
-    const onboarding = this.onboardingProvider.getOnboardingStatus(user)
+    const res = await this.loginUser(user)
 
     return ResponseProvider.getSuccessResponse({
-      data:{
-        ...data,
-        user:{
-          ...data.user,
-          onboarding,
-        }
-      },
+      data: res.data,
       message: "registration completed successfully"
     })
   }
@@ -50,13 +43,20 @@ export class AuthService {
     const token = this.jwtService.sign(user)
     const onboarding = this.onboardingProvider.getOnboardingStatus(user)
 
-    return {
-      token,
-      user:{
-        ...user,
-        onboarding,
-      }
+
+    const userData = {...user}
+    if(!onboarding.completed){
+      userData.onboarding = onboarding
     }
+
+
+    return ResponseProvider.getSuccessResponse({
+      data: {
+        token,
+        user:userData
+      },
+      message: "Login successfull"
+    })
   }
   sendEmailVerification() {
     return `This action returns all auth`;
@@ -74,7 +74,7 @@ export class AuthService {
     }
   }
   async verifyUser(userId: string) {
-    await this.userReposiory.update({ id:userId },{ email_verified:true })
+    await this.userReposiory.update({ id: userId }, { email_verified: true })
   }
 
   private removePasswordFromUserObject<T extends Record<string, any>>(object: T) {
