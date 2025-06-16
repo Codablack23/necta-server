@@ -28,7 +28,7 @@ export class OnboardingProvider {
 
         const profile = user.client_profile
 
-        const preference =  profile.worker_preference.length > 0 && profile.contractor_preference.length > 0
+        const preference =  profile?.worker_preference?.length > 0 && profile?.contractor_preference?.length > 0
 
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
