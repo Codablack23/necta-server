@@ -2,7 +2,6 @@
    - [GET] - "/auth" ✅✅✅
    - [POST] - "/auth/login" ✅✅✅
    - [POST] - "/auth/register" ✅✅✅
+   - [POST] - "/auth/verify" ✅✅✅
 - Onboarding
    - [GET] - "/onboarding"
-   - [POST] - "/auth/login"
-   - [POST] - "/auth/register"

@@ -37,3 +37,33 @@ export class OnboardingCompletedGuard implements CanActivate {
         return true
     }
 }
+
+@Injectable()
+export class OnboardingInCompleteGuard implements CanActivate {
+
+    constructor(private onboardingProvider: OnboardingProvider) { }
+
+    canActivate(
+        context: ExecutionContext,
+    ): boolean | Promise<boolean> | Observable<boolean> {
+        const request = context.switchToHttp().getRequest();
+        return this.validateRequest(request);
+    }
+
+    validateRequest(request: OnboardingRequest) {
+
+        const user = request.user;
+
+        if(!user){
+            throw new UnauthorizedException(ResponseProvider.getFailedResponse({message:"Sorry you are not logged in"}))
+        }
+
+        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
+
+        if (!(user.status !== UserStatus.ONBOARDING || userOnboardingStatus.completed)) {
+            throw new BadRequestException("Please complete your onboarding before proceeding ");
+        }
+
+        return true
+    }
+}

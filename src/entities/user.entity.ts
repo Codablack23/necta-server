@@ -16,6 +16,7 @@ import { WorkerEntity } from "./worker.entity";
 import * as bcrypt from 'bcrypt';
 import { KycEntity } from "./kyc.entity";
 import { OtpEntity } from "./otp.entity";
+import { WalletEntity } from "./wallet.entity";
 
 @Entity({name: "users"})
 export class UserEntity {
@@ -66,10 +67,14 @@ export class UserEntity {
     @JoinColumn()
     client_profile:ClientEntity
 
+    @OneToOne(()=>WalletEntity,(wallet)=>wallet.user)
+    @JoinColumn()
+    wallet:WalletEntity
+
     @OneToOne(()=>ContractorEntity,(contractor)=>contractor.user)
     @JoinColumn()
-    contractor_profile:ContractorEntity   
-    
+    contractor_profile:ContractorEntity
+
     @OneToMany(()=>OtpEntity,(otp)=>otp.user)
     @JoinColumn()
     otp:OtpEntity

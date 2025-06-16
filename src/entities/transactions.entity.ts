@@ -1,98 +1,121 @@
 /* eslint-disable prettier/prettier */
-
-import { AccountType, AuthType, UserStatus } from "src/types/accounts.type";
-import { BeforeInsert, JoinColumn, OneToMany, OneToOne } from 'typeorm';
 import {
-    Column,
-    Entity,
-    PrimaryGeneratedColumn,
-    CreateDateColumn,
-    DeleteDateColumn,
-    UpdateDateColumn
+  Entity,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+  DeleteDateColumn,
+  ManyToOne,
+  JoinColumn,
+  Column,
+  ValueTransformer,
 } from 'typeorm';
-import { ClientEntity } from "./client.entity";
-import { ContractorEntity } from "./contractor.entity";
-import { WorkerEntity } from "./worker.entity";
-import * as bcrypt from 'bcrypt';
-import { KycEntity } from "./kyc.entity";
-import { OtpEntity } from "./otp.entity";
 
-@Entity({name: "users"})
-export class UserEntity {
+import { WalletEntity } from './wallet.entity';
 
-    @PrimaryGeneratedColumn("uuid")
-    id:string
+/**
+ * Enum representing if the transaction is a debit or credit.
+ */
+export enum TransactionType {
+  DEBIT = 'DEBIT',
+  CREDIT = 'CREDIT',
+}
 
-    @Column("longtext",{unique: true})
-    email:string
+/**
+ * Enum indicating the business purpose of a transaction.
+ */
+export enum TransactionPurpose {
+  FUNDING = 'FUNDING',
+  PAYMENT = 'PAYMENT',
+  ESCROW = 'ESCROW',
+  ESCROW_RELEASE = 'ESCROW_RELEASE',
+  REFUND = 'REFUND',
+  CHARGE = 'CHARGE',
+  WITHDRAWAL = 'WITHDRAWAL',
+  OTHER = 'OTHER',
+}
 
-    @Column("longtext",{nullable: true})
-    security_question:string
+/**
+ * Enum to classify the type of user involved in a transaction.
+ */
+export enum UserType {
+  SYSTEM = 'SYSTEM',
+  CLIENT = 'CLIENT',
+  WORKER = 'WORKER',
+  CONTRACTOR = 'CONTRACTOR',
+}
 
-    @Column("longtext",{nullable: true})
-    security_question_answer:string
+/**
+ * Converts between float amounts and integer smallest currency units (e.g., kobo).
+ */
+const amountTransformer: ValueTransformer = {
+  to: (entityValue: number) => Math.round(entityValue * 100),
+  from: (databaseValue: number) => databaseValue / 100,
+};
 
-    @Column("longtext")
-    password:string
+/**
+ * Represents a wallet transaction (credit or debit).
+ * Supports escrow logic with `isEscrow` and `held` flags.
+ */
+@Entity({ name: 'transactions' })
+export class TransactionEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-    @Column("boolean",{default:false})
-    email_verified:boolean
+  @CreateDateColumn()
+  created_at: Date;
 
-    @Column({
-        type:"enum",
-        enum:AccountType,
-        default:AccountType.PENDING
-    })
-    account_type:AccountType
+  @UpdateDateColumn()
+  updated_at: Date;
 
-    @Column({
-        type:"enum",
-        enum:UserStatus,
-        default:UserStatus.ONBOARDING
-    })
-    status:UserStatus
+  @DeleteDateColumn()
+  deleted_at?: Date;
 
-    @Column({
-        type:"enum",
-        enum:AuthType,
-        default:AuthType.FORM
-    })
-    auth_type:AuthType
+  /**
+   * The wallet involved in the transaction.
+   * May be null for system transactions.
+   */
+  @ManyToOne(() => WalletEntity, (wallet) => wallet.transactions, { nullable: true })
+  @JoinColumn()
+  wallet?: WalletEntity;
 
-    @Column("longtext",{nullable:true})
-    pin:string
+  @Column({ type: 'enum', enum: TransactionType })
+  type: TransactionType;
 
-    @OneToOne(()=>ClientEntity,(client)=>client.user)
-    @JoinColumn()
-    client_profile:ClientEntity
+  @Column({ type: 'enum', enum: TransactionPurpose })
+  purpose: TransactionPurpose;
 
-    @OneToOne(()=>ContractorEntity,(contractor)=>contractor.user)
-    @JoinColumn()
-    contractor_profile:ContractorEntity   
-    
-    @OneToMany(()=>OtpEntity,(otp)=>otp.user)
-    @JoinColumn()
-    otp:OtpEntity
-    @OneToOne(()=>KycEntity,(kyc)=>kyc.user)
-    @JoinColumn()
-    kyc:KycEntity
+  @Column({
+    type: 'bigint',
+    transformer: amountTransformer,
+  })
+  amount: number;
 
-    @OneToOne(()=>WorkerEntity,(worker)=>worker.user)
-    @JoinColumn()
-    worker_profile:WorkerEntity
+  @Column({ type: 'varchar', length: 3 })
+  currency: string;
 
-    @CreateDateColumn()
-    created_at:string
+  @Column({ type: 'enum', enum: UserType })
+  userType: UserType;
 
-    @DeleteDateColumn()
-    deleted_at:string
+  /**
+   * Optional invoice or service this transaction is related to.
+   */
+  @Column({ type: 'uuid', nullable: true })
+  invoiceId?: string;
 
-    @UpdateDateColumn()
-    updated_at:string
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  description?: string;
 
-    @BeforeInsert()
-    async hashPassword() {
-      this.password = await bcrypt.hash(this.password, 10);
-    }
+  /**
+   * Indicates whether this transaction is related to an escrow process.
+   */
+  @Column({ type: 'boolean', default: false })
+  isEscrow: boolean;
 
+  /**
+   * If true, this escrow transaction is still holding funds.
+   * Used to calculate held funds separately.
+   */
+  @Column({ type: 'boolean', default: false })
+  held: boolean;
 }

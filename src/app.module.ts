@@ -9,6 +9,7 @@ import { UserModule } from './user/user.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { WalletModule } from './wallet/wallet.module';
 import { CommonModule } from './common/common.module';
+import { ServicesModule } from './services/services.module';
 import dbConfig from './config/db.config';
 
 @Module({
@@ -21,6 +22,7 @@ import dbConfig from './config/db.config';
     UserModule,
     WalletModule,
     CommonModule,
+    ServicesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

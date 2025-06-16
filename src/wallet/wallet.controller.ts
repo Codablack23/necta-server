@@ -1,34 +1,43 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+/* eslint-disable prettier/prettier */
+import { Controller, Get, Post, Body, Param, Request, UseGuards } from '@nestjs/common';
 import { WalletService } from './wallet.service';
-import { CreateWalletDto } from './dto/create-wallet.dto';
-import { UpdateWalletDto } from './dto/update-wallet.dto';
+import { FundWalletDto, WithdrawFundDto } from './dto/fund-wallet.dto';
+import { AuthRequest } from 'src/types';
+import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
+import { OnboardingInCompleteGuard } from 'src/guards/onboarding/completed.guard';
 
 @Controller('wallet')
+@UseGuards(JwtAuthGuard,OnboardingInCompleteGuard)
 export class WalletController {
-  constructor(private readonly walletService: WalletService) {}
+  constructor(private readonly walletService: WalletService) { }
 
-  @Post()
-  create(@Body() createWalletDto: CreateWalletDto) {
-    return this.walletService.create(createWalletDto);
+  @Post("create-wallet")
+  createWallet(@Request() req: AuthRequest) {
+    return this.walletService.createWallet(req.user);
+  }
+  @Post("fund")
+  fundWallet(@Body() fundWalletDto: FundWalletDto, @Request() req: AuthRequest) {
+    return this.walletService.fundWallet(req.user.wallet.id, fundWalletDto);
   }
 
-  @Get()
-  findAll() {
-    return this.walletService.findAll();
+  @Get("balance")
+  getBalance( @Request() req: AuthRequest) {
+    return this.walletService.getBalance(req.user.wallet.id)
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.walletService.findOne(+id);
+  @Post("withdraw")
+  withdrawFunds(@Body() withdrawFundDto: WithdrawFundDto, @Request() req: AuthRequest) {
+    return this.walletService.withdrawFunds(req.user.wallet.id, withdrawFundDto);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateWalletDto: UpdateWalletDto) {
-    return this.walletService.update(+id, updateWalletDto);
+  @Get("transactions")
+  getWalletTransactions(@Request() req: AuthRequest) {
+    return this.walletService.getWalletTransactions(req.user.wallet.id);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.walletService.remove(+id);
+  @Get('transactions/:id')
+  getTransactionDetails(@Param('id') id: string) {
+    return this.walletService.getWalletTransaction(id);
   }
+
 }

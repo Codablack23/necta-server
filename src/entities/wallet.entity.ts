@@ -1,98 +1,107 @@
 /* eslint-disable prettier/prettier */
-
-import { AccountType, AuthType, UserStatus } from "src/types/accounts.type";
-import { BeforeInsert, JoinColumn, OneToMany, OneToOne } from 'typeorm';
 import {
-    Column,
     Entity,
     PrimaryGeneratedColumn,
     CreateDateColumn,
+    UpdateDateColumn,
     DeleteDateColumn,
-    UpdateDateColumn
+    OneToOne,
+    OneToMany,
+    JoinColumn,
+    Column,
 } from 'typeorm';
-import { ClientEntity } from "./client.entity";
-import { ContractorEntity } from "./contractor.entity";
-import { WorkerEntity } from "./worker.entity";
-import * as bcrypt from 'bcrypt';
-import { KycEntity } from "./kyc.entity";
-import { OtpEntity } from "./otp.entity";
+import { UserEntity } from './user.entity';
+import { TransactionEntity, TransactionType } from './transactions.entity';
 
-@Entity({name: "users"})
-export class UserEntity {
+/**
+ * WalletEntity represents a user wallet.
+ * System transactions do not use wallets.
+ */
+@Entity({ name: 'wallets' })
+export class WalletEntity {
+    private static readonly WITHDRAWAL_FEE_PERCENTAGE = 0.05;
 
-    @PrimaryGeneratedColumn("uuid")
-    id:string
+    @PrimaryGeneratedColumn('uuid')
+    id: string;
 
-    @Column("longtext",{unique: true})
-    email:string
+    @OneToOne(() => UserEntity, (user) => user.wallet)
+    @JoinColumn()
+    user: UserEntity;
 
-    @Column("longtext",{nullable: true})
-    security_question:string
-
-    @Column("longtext",{nullable: true})
-    security_question_answer:string
-
-    @Column("longtext")
-    password:string
-
-    @Column("boolean",{default:false})
-    email_verified:boolean
-
-    @Column({
-        type:"enum",
-        enum:AccountType,
-        default:AccountType.PENDING
+    @OneToMany(() => TransactionEntity, (transaction) => transaction.wallet, {
+        cascade: true,
     })
-    account_type:AccountType
+    transactions: TransactionEntity[];
 
-    @Column({
-        type:"enum",
-        enum:UserStatus,
-        default:UserStatus.ONBOARDING
-    })
-    status:UserStatus
-
-    @Column({
-        type:"enum",
-        enum:AuthType,
-        default:AuthType.FORM
-    })
-    auth_type:AuthType
-
-    @Column("longtext",{nullable:true})
-    pin:string
-
-    @OneToOne(()=>ClientEntity,(client)=>client.user)
-    @JoinColumn()
-    client_profile:ClientEntity
-
-    @OneToOne(()=>ContractorEntity,(contractor)=>contractor.user)
-    @JoinColumn()
-    contractor_profile:ContractorEntity   
-    
-    @OneToMany(()=>OtpEntity,(otp)=>otp.user)
-    @JoinColumn()
-    otp:OtpEntity
-    @OneToOne(()=>KycEntity,(kyc)=>kyc.user)
-    @JoinColumn()
-    kyc:KycEntity
-
-    @OneToOne(()=>WorkerEntity,(worker)=>worker.user)
-    @JoinColumn()
-    worker_profile:WorkerEntity
+    @Column({ type: 'varchar', length: 3, default: 'NGN' })
+    currency: string;
 
     @CreateDateColumn()
-    created_at:string
-
-    @DeleteDateColumn()
-    deleted_at:string
+    created_at: Date;
 
     @UpdateDateColumn()
-    updated_at:string
+    updated_at: Date;
 
-    @BeforeInsert()
-    async hashPassword() {
-      this.password = await bcrypt.hash(this.password, 10);
+    @DeleteDateColumn()
+    deleted_at?: Date;
+
+    /**
+     * Total balance = sum of (credits - debits), including escrow funds.
+     */
+    async getBalance(): Promise<number> {
+        if (!this.transactions || this.transactions.length === 0) return 0;
+
+        let balance = 0;
+        for (const tx of this.transactions) {
+            if (
+                tx.type === TransactionType.DEBIT &&
+                tx.isEscrow &&
+                tx.held === true
+            ) {
+                continue;
+            }
+
+            if (tx.type === TransactionType.CREDIT) balance += tx.amount;
+            else if (tx.type === TransactionType.DEBIT) balance -= tx.amount;
+        }
+
+        return balance;
+    }
+    /**
+     * Held escrow funds = DEBIT where isEscrow === true && held === true
+     *                    minus DEBIT where isEscrow === true && held === false
+     */
+    async getHeldFunds(): Promise<number> {
+        if (!this.transactions || this.transactions.length === 0) return 0;
+
+        let held = 0;
+        for (const tx of this.transactions) {
+            if (tx.type === TransactionType.DEBIT && tx.isEscrow) {
+                if (tx.held === true) held += tx.amount;
+                else if (tx.held === false) held -= tx.amount;
+            }
+        }
+
+        return held;
     }
 
+    /**
+     * Available balance = getBalance() - getHeldFunds()
+     */
+    async getAvailableBalance(): Promise<number> {
+        const balance = await this.getBalance();
+        const held = await this.getHeldFunds();
+        return balance - held;
+    }
+
+    /**
+     * Checks if user can withdraw a given amount, including 5% fee.
+     */
+    async canWithdraw(requestedAmount: number): Promise<boolean> {
+        const fee = requestedAmount * WalletEntity.WITHDRAWAL_FEE_PERCENTAGE;
+        const total = requestedAmount + fee;
+
+        const available = await this.getAvailableBalance();
+        return available >= total;
+    }
 }
