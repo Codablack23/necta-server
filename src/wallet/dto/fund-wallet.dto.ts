@@ -7,7 +7,7 @@ export class FundWalletDto{
     amount:number
 
     @IsNotEmpty()
-    trx_id:string
+    txn_id:string
 }
 export class WithdrawFundDto{
     @IsNotEmpty()

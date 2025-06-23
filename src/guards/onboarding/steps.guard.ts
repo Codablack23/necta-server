@@ -209,6 +209,8 @@ export class KycGuard implements CanActivate {
         return true
     }
 }
+
+@Injectable()
 export class SelectEngineeringTypeGuard implements CanActivate {
 
     constructor(private onboardingProvider: OnboardingProvider) { }
@@ -231,6 +233,7 @@ export class SelectEngineeringTypeGuard implements CanActivate {
         return true
     }
 }
+@Injectable()
 export class SelectSkillsGuard implements CanActivate {
 
     constructor(private onboardingProvider: OnboardingProvider) { }
@@ -261,6 +264,7 @@ export class SelectSkillsGuard implements CanActivate {
     }
 }
 
+@Injectable()
 export class AddClientPreferenceGuard implements CanActivate {
 
     constructor(private onboardingProvider: OnboardingProvider) { }

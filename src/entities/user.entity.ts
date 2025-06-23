@@ -78,6 +78,7 @@ export class UserEntity {
     @OneToMany(()=>OtpEntity,(otp)=>otp.user)
     @JoinColumn()
     otp:OtpEntity
+
     @OneToOne(()=>KycEntity,(kyc)=>kyc.user)
     @JoinColumn()
     kyc:KycEntity

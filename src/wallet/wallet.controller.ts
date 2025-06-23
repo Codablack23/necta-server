@@ -13,26 +13,26 @@ export class WalletController {
 
   @Post("create-wallet")
   createWallet(@Request() req: AuthRequest) {
-    return this.walletService.createWallet(req.user);
+    return this.walletService.createWallet(req.user.id);
   }
   @Post("fund")
   fundWallet(@Body() fundWalletDto: FundWalletDto, @Request() req: AuthRequest) {
-    return this.walletService.fundWallet(req.user.wallet.id, fundWalletDto);
+    return this.walletService.fundWallet(req.user.id, fundWalletDto);
   }
 
   @Get("balance")
   getBalance( @Request() req: AuthRequest) {
-    return this.walletService.getBalance(req.user.wallet.id)
+    return this.walletService.getBalance(req.user.id)
   }
 
   @Post("withdraw")
   withdrawFunds(@Body() withdrawFundDto: WithdrawFundDto, @Request() req: AuthRequest) {
-    return this.walletService.withdrawFunds(req.user.wallet.id, withdrawFundDto);
+    return this.walletService.withdrawFunds(req.user.id, withdrawFundDto);
   }
 
   @Get("transactions")
   getWalletTransactions(@Request() req: AuthRequest) {
-    return this.walletService.getWalletTransactions(req.user.wallet.id);
+    return this.walletService.getWalletTransactions(req.user.id);
   }
 
   @Get('transactions/:id')

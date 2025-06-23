@@ -103,7 +103,8 @@ const BASE_ONBOARDING_STEPS = [
     "profile",
     "pin",
     "security_question",
-    "profile_picture"
+    "profile_picture",
+    "preference"
 ]
 
 interface OrdererdOnboardingSteps {
@@ -113,8 +114,8 @@ interface OrdererdOnboardingSteps {
 export const ordererdOnboardingSteps: OrdererdOnboardingSteps = {
     [AccountType.CLIENT]: BASE_ONBOARDING_STEPS,
     [AccountType.WORKER]: [
-        ...BASE_ONBOARDING_STEPS,
         "skills",
+        ...BASE_ONBOARDING_STEPS,
         "kyc"
     ],
     [AccountType.CONTRACTOR]: [

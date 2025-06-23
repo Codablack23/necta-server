@@ -1,6 +1,6 @@
 /* eslint-disable prettier/prettier */
 
-import { ArrayMinSize, ArrayNotEmpty, IsArray, IsEnum, IsNotEmpty, IsString, IsUrl, Length } from "class-validator";
+import { ArrayMinSize, ArrayNotEmpty, IsArray, IsEnum, IsNotEmpty, IsString, Length } from "class-validator";
 import { AccountType } from '../../types/accounts.type';
 
 export class AddProfileDto {
@@ -52,8 +52,7 @@ export class AddEngineeringTypeDto {
     engineering_type: string;
 }
 export class AddProfilePictureDto {
-    @IsNotEmpty({ message: "Please provide your engineering type" })
-    @IsUrl()
+    @IsNotEmpty({ message: "Please provide your profile picture" })
     profile_picture: string;
 }
 export class AddSkillsDto {

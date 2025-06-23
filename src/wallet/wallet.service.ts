@@ -6,7 +6,8 @@ import { Repository } from 'typeorm';
 import { TransactionEntity, TransactionPurpose, TransactionType, UserType } from 'src/entities/transactions.entity';
 import { WalletEntity } from 'src/entities/wallet.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { AuthUser } from 'src/types';
+import { UserEntity } from 'src/entities/user.entity';
+
 
 @Injectable()
 export class WalletService {
@@ -16,21 +17,29 @@ export class WalletService {
     private transactionRepository: Repository<TransactionEntity>,
 
     @InjectRepository(WalletEntity)
-    private walletRepository: Repository<WalletEntity>,
+    private walletRepository: Repository<WalletEntity>, 
+    
+    @InjectRepository(UserEntity)
+    private userRepositoey: Repository<UserEntity>,
   ) { }
 
-  async createWallet(user:AuthUser) {
-    const userWallet = this.walletRepository.findOne({
+  async createWallet(userId:string) {
+    const userWallet = await this.walletRepository.findOne({
       where:{
         user:{
-          id:user.id
+          id:userId
         }
       },
       relations:{user:true}
     })
 
+    console.log(userWallet)
+
     if(userWallet) throw new BadRequestException("Wallet has been created already");
-    const wallet = this.walletRepository.create({user:user})
+
+    const user  = await this.userRepositoey.findOne({where:{id:userId}})
+
+    const wallet = this.walletRepository.create({user})
     await this.walletRepository.save(wallet)
 
     return ResponseProvider.getSuccessResponse({
@@ -41,14 +50,21 @@ export class WalletService {
     })
   }
 
-  async fundWallet(walletId:string, fundWalletDto: FundWalletDto) {
-  const wallet = await this.walletRepository.findOne({
-      where: { id: walletId},
-      relations: {
-        transactions:true,
-        user:true
-      },
-    });
+  async fundWallet(userId:string, fundWalletDto: FundWalletDto) {
+
+    console.log({userId})
+
+    const wallet = await this.walletRepository.findOne({
+        where: {
+          user:{
+            id:userId
+          }
+        },
+        relations: {
+          transactions:true,
+          user:true
+        },
+      });
 
     if (!wallet) throw new NotFoundException("Wallet not found");
 
@@ -92,9 +108,9 @@ export class WalletService {
     });
   }
 
-  async withdrawFunds(walletId:string, withdrawDto: WithdrawFundDto) {
+  async withdrawFunds(userId:string, withdrawDto: WithdrawFundDto) {
     const wallet = await this.walletRepository.findOne({
-      where: { id: walletId},
+      where: { user: {id:userId}},
       relations: {
         transactions:true,
         user:true
@@ -124,9 +140,9 @@ export class WalletService {
     });
   }
 
-  async getBalance(walletId: string) {
+  async getBalance(userId: string) {
     const wallet = await this.walletRepository.findOne({
-      where: { id: walletId },
+      where: { user:{id:userId} },
       relations: ['transactions'],
     });
 
@@ -148,9 +164,9 @@ export class WalletService {
       message: "Balance retrieved successfully"
     })
   }
-  async getWalletTransactions(walletId: string) {
+  async getWalletTransactions(userId: string) {
     const wallet = await this.walletRepository.findOne({
-      where: { id: walletId },
+      where: { user:{id:userId} },
       relations: ['transactions'],
     });
 

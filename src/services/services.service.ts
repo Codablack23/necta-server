@@ -5,12 +5,14 @@ import { UserEntity } from 'src/entities/user.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { AccountType } from 'src/types';
 import { In, Repository } from 'typeorm';
+import { WorkerSeeder } from '../seeders/seeders.services';
 
 @Injectable()
 export class ServicesService {
     constructor(
         @InjectRepository(UserEntity)
-        private userRepository:Repository<UserEntity>
+        private userRepository:Repository<UserEntity>,
+        private readonly workerSeeder:WorkerSeeder
     ){}
     async getAllServices(){
 
@@ -34,6 +36,13 @@ export class ServicesService {
         return ResponseProvider.getSuccessResponse({
             data:{services},
             message:"services retrieved successfully"
+        })
+    }
+
+    async seedServiceList(){
+        await this.workerSeeder.seedContractorsAndWorkersFull()
+        return ResponseProvider.getSuccessResponse({
+            message:"service list seeded successfully"
         })
     }
 }

@@ -5,14 +5,24 @@ import { ServicesController } from './services.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserEntity } from 'src/entities/user.entity';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
+import { WalletEntity } from 'src/entities/wallet.entity';
+import { ContractorEntity } from '../entities/contractor.entity';
+import { WorkerEntity } from 'src/entities/worker.entity';
+import { KycEntity } from 'src/entities/kyc.entity';
+import { WorkerSeeder } from 'src/seeders/seeders.services';
 
 @Module({
   imports:[
     TypeOrmModule.forFeature([
-      UserEntity
+      UserEntity,
+      WalletEntity,
+      ContractorEntity,
+      WorkerEntity,
+      KycEntity,
+      WalletEntity,
     ])
   ],
   controllers: [ServicesController],
-  providers: [ServicesService,OnboardingProvider],
+  providers: [ServicesService,OnboardingProvider,WorkerSeeder],
 })
 export class ServicesModule {}

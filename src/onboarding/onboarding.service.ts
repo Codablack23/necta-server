@@ -31,7 +31,7 @@ export class OnboardingService {
         @InjectRepository(ContractorEntity)
         private contractorRepository: Repository<ContractorEntity>,
 
-        @InjectRepository(ContractorEntity)
+        @InjectRepository(KycEntity)
         private kycRepository: Repository<KycEntity>,
 
         private onboardingProvider: OnboardingProvider
@@ -46,7 +46,7 @@ export class OnboardingService {
         const pin = await bcrypt.hash(addPin.pin, 10)
         await this.userRepository.update({ id: userId, }, { pin })
         return ResponseProvider.getSuccessResponse({
-            data: {pin:addPin.pin},
+            data: { pin: addPin.pin },
             message: "Pin added successfully"
         })
     }
@@ -96,7 +96,9 @@ export class OnboardingService {
 
     async addKYC(user: AuthUser, completeKycDto: CompleteKycDto) {
         const kycInstance = this.kycRepository.create({
-            user,
+            user:{
+                id:user.id
+            },
             id_number: completeKycDto.id_number,
             id_type: completeKycDto.id_type
         })
@@ -105,19 +107,26 @@ export class OnboardingService {
 
         return ResponseProvider.getSuccessResponse({
             data: { kyc },
-            message: "Skills Updated successfully"
+            message: "KYC Updated successfully"
         })
     }
     async addSkills(user: AuthUser, addSkillsDto: AddSkillsDto) {
 
-        const skills = addSkillsDto.skills.join(",")
+        const skills = addSkillsDto.skills
 
-        const workerProfile = await this.workerRepository.findOne({
-            where: { user:{ id:user.id } },
+        let workerProfile = await this.workerRepository.findOne({
+            where: { user: { id: user.id } },
             relations: ["user"]
         })
 
-        workerProfile.skills = skills
+        if (!workerProfile) {
+            workerProfile = this.workerRepository.create({
+                user,
+                skills,
+            })
+        } else {
+            workerProfile.skills = skills
+        }
 
         await this.workerRepository.save(workerProfile)
 
@@ -130,7 +139,7 @@ export class OnboardingService {
         const engineering_type = addSkillsDto.engineering_type
 
         const engineeringProfile = await this.contractorRepository.findOne({
-            where: { user:{ id:user.id } },
+            where: { user: { id: user.id } },
             relations: ["user"]
         })
 
@@ -143,10 +152,10 @@ export class OnboardingService {
         })
     }
     async addPreference(user: AuthUser, addClientPreferenceDto: AddClientPreferenceDto) {
-        const {worker_preference,contractor_preference} = addClientPreferenceDto
+        const { worker_preference, contractor_preference } = addClientPreferenceDto
 
         const clientProfile = await this.clientRepository.findOne({
-            where: { user:{ id:user.id } },
+            where: { user: { id: user.id } },
             relations: ["user"]
         })
 
@@ -173,12 +182,26 @@ export class OnboardingService {
 
     private async updateProfile(user: AuthUser, profileDto: AddProfileDto) {
         const repo = this.getRepoMap(user)
-        const profileInstance = repo.create({
-            user:{
-                id:user.id
-            },
-            ...profileDto,
+        let profileInstance = await repo.findOne({
+            where: {
+                user: {
+                    id: user.id
+                }
+            }
         })
+
+        if (profileInstance) {
+            profileInstance.country = profileDto.country
+            profileInstance.firstname = profileDto.firstname
+            profileInstance.lastname = profileDto.lastname
+            profileInstance.phone_number = profileDto.phone_number
+        } else {
+            profileInstance = repo.create({
+                user,
+                ...profileDto,
+            })
+        }
+
         const profile = await repo.save(profileInstance)
         return {
             [user.account_type.toLowerCase()]: profile
@@ -190,8 +213,8 @@ export class OnboardingService {
         const { profile_picture } = profilePictureDto
         const repo = this.getRepoMap(user)
         const profile = await repo.findOne({
-            where:{ user:{ id:user.id }},
-            relations:{ user:true }
+            where: { user: { id: user.id } },
+            relations: { user: true }
         })
 
         profile.profile_picture = profile_picture

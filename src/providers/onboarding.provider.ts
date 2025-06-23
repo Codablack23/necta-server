@@ -51,7 +51,7 @@ export class OnboardingProvider {
 
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
-            profile: !!profile,
+            profile: (!!profile) && (!!profile.country) && (!!profile.firstname) && (!!profile.lastname) && (!!profile.phone_number),
             profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
@@ -76,7 +76,7 @@ export class OnboardingProvider {
             security_question: !!user.security_question,
             pin: !!user.pin,
             kyc: !!user.kyc,
-            license:profile ? !!profile.liscense : false,
+            license:profile ? !!profile.license : false,
             select_engineering_type:profile ? !!profile.engineering_type :false,
         }
 
