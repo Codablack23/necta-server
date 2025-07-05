@@ -154,8 +154,6 @@ export class OnboardingService {
             engineeringProfile = this.contractorRepository.create({engineering_type})
         }
 
-        
-
         await this.contractorRepository.save(engineeringProfile)
 
         return ResponseProvider.getSuccessResponse({
