@@ -37,7 +37,7 @@ export class ContractorEntity {
     description: string
 
     @Column("json", { nullable: true })
-    license: Record<string, any>
+    license?: Record<string, any>[]
 
     @Column("longtext")
     profile_picture: string 

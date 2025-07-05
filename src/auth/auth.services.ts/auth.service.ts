@@ -44,8 +44,8 @@ export class AuthService {
     const onboarding = this.onboardingProvider.getOnboardingStatus(user)
 
 
-    const userData = {...user}
-    if(!onboarding.completed){
+    const userData = { ...user }
+    if (!onboarding.completed) {
       userData.onboarding = onboarding
     }
 
@@ -53,7 +53,7 @@ export class AuthService {
     return ResponseProvider.getSuccessResponse({
       data: {
         token,
-        user:userData
+        user: userData
       },
       message: "Login successfull"
     })
@@ -86,9 +86,17 @@ export class AuthService {
     }, {} as Omit<T, "password">)
   }
 
+
   async validateLoginDetails(createUserDto: CreateUserDto) {
     const user = await this.userReposiory.findOne({
-      where: { email: createUserDto.email }
+      where: { email: createUserDto.email },
+      relations: {
+        client_profile: true,
+        worker_profile: true,
+        contractor_profile: true,
+        kyc: true,
+        wallet: true
+      }
     })
 
     if (!user) throw new UnauthorizedException({

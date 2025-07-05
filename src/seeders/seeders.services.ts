@@ -68,10 +68,10 @@ export class WorkerSeeder {
           
           country: p.country,
           engineering_type: i % 2 === 0 ? 'Electrical' : 'Mechanical',
-          license: {
+          license: [{
             number: `LIC-${i}-${Date.now()}`,
             issued: new Date().toISOString(),
-          },
+          }],
           profile_picture: `https://picsum.photos/seed/contractor${i}/200/200`,
           user
         }));

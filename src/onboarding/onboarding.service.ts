@@ -1,8 +1,8 @@
 /* eslint-disable prettier/prettier */
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { UserEntity } from 'src/entities/user.entity';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
-import { AddPinDto, AddProfileDto, AddProfilePictureDto, SelectAccountTypeDto, AddSkillsDto, AddSecurityDto, CompleteKycDto, AddEngineeringTypeDto, AddClientPreferenceDto } from './dto/onboarding.dto';
+import { AddPinDto, AddProfileDto, AddProfilePictureDto, SelectAccountTypeDto, AddSkillsDto, AddSecurityDto, CompleteKycDto, AddEngineeringTypeDto, AddClientPreferenceDto, AddLicenseDto } from './dto/onboarding.dto';
 import { AuthUser } from 'src/types';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -37,6 +37,12 @@ export class OnboardingService {
         private onboardingProvider: OnboardingProvider
     ) { }
 
+    private repoMap: RepoMap = {
+        [AccountType.CLIENT]: this.clientRepository,
+        [AccountType.WORKER]: this.workerRepository,
+        [AccountType.CONTRACTOR]: this.contractorRepository
+    }
+
     getOnboardingStatus(user: Omit<UserEntity, "password">) {
         return this.onboardingProvider.getOnboardingStatus(user)
     }
@@ -58,9 +64,34 @@ export class OnboardingService {
         await this.userRepository.update({ id: userId, }, {
             account_type
         })
+
+        const repo = this.repoMap[account_type]
+        const profile = repo.create({})
+        await repo.save(profile)
+
         return ResponseProvider.getSuccessResponse({
             data: { account_type },
             message: "Account Type added successfully"
+        })
+    }
+
+    async addEngineeringLicense(userId: string, addLicenseDto: AddLicenseDto) {
+
+        const contractor_profile = await this.contractorRepository.findOne({
+            where: {
+                user: { id: userId }
+            },
+            relations: { user: true }
+        })
+
+        if (!contractor_profile) throw new BadRequestException("Invalid user account");
+        contractor_profile.license = addLicenseDto.license_files
+
+        await this.contractorRepository.save(contractor_profile)
+
+        return ResponseProvider.getSuccessResponse({
+            data: { addLicenseDto },
+            message: "License added successfully"
         })
     }
     async addProfile(profileDto: AddProfileDto, user: AuthUser) {
@@ -96,13 +127,13 @@ export class OnboardingService {
 
     async addKYC(user: AuthUser, completeKycDto: CompleteKycDto) {
         const kycInstance = this.kycRepository.create({
-            user:{
-                id:user.id
+            user: {
+                id: user.id
             },
             id_number: completeKycDto.id_number,
             id_type: completeKycDto.id_type,
-            id_selfie:completeKycDto.id_photo,
-            is_verified:true
+            id_selfie: completeKycDto.id_photo,
+            is_verified: true
         })
 
         const kyc = await this.kycRepository.save(kycInstance)
@@ -115,9 +146,6 @@ export class OnboardingService {
     async addSkills(user: AuthUser, addSkillsDto: AddSkillsDto) {
 
         const skills = addSkillsDto.skills
-
-        console.log({skills})
-
         let workerProfile = await this.workerRepository.findOne({
             where: { user: { id: user.id } },
             relations: ["user"]
@@ -142,21 +170,26 @@ export class OnboardingService {
     async addEngineeringType(user: AuthUser, addSkillsDto: AddEngineeringTypeDto) {
         const engineering_type = addSkillsDto.engineering_type
 
+
+
         let engineeringProfile = await this.contractorRepository.findOne({
             where: { user: { id: user.id } },
             relations: ["user"]
         })
 
-        if(engineeringProfile){
+        if (engineeringProfile) {
             engineeringProfile.engineering_type = engineering_type
 
-        }else{
-            engineeringProfile = this.contractorRepository.create({engineering_type})
+        } else {
+            engineeringProfile = this.contractorRepository.create({ engineering_type })
         }
 
         await this.contractorRepository.save(engineeringProfile)
+        await this.userRepository.update({ id: user.id }, { contractor_profile: engineeringProfile })
+
 
         return ResponseProvider.getSuccessResponse({
+            data: { engineeringProfile },
             message: "Engineering profile updated successfully"
         })
     }
@@ -177,6 +210,8 @@ export class OnboardingService {
             message: "Client preferences updated successfully"
         })
     }
+
+
 
     private getRepoMap(user: AuthUser) {
         const repoMap: RepoMap = {

@@ -32,7 +32,7 @@ export class OnboardingProvider {
 
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
-            profile: !!profile,
+            profile: (!!profile) && (!!profile.country) && (!!profile.firstname) && (!!profile.lastname) && (!!profile.phone_number),
             profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
@@ -71,7 +71,7 @@ export class OnboardingProvider {
 
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
-            profile: !!profile,
+            profile:(!!profile) && (!!profile.country) && (!!profile.firstname) && (!!profile.lastname) && (!!profile.phone_number),
             profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
