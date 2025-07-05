@@ -2,6 +2,8 @@
 
 import { ArrayMinSize, ArrayNotEmpty, IsArray, IsEnum, IsNotEmpty, IsString, Length } from "class-validator";
 import { AccountType } from '../../types/accounts.type';
+import { IdType } from "src/types";
+import { IsWordArray } from "../validators/validator.word";
 
 export class AddProfileDto {
     @IsNotEmpty({ message: "Please firstname is required" })
@@ -57,14 +59,22 @@ export class AddProfilePictureDto {
 }
 export class AddSkillsDto {
     @IsNotEmpty({ message: "Please worker skill"})
-    @IsArray({})
+    @IsArray({ message: "Skills must be an array" })
+    @ArrayNotEmpty({ message: "Please provide at least one skill" })
+    @ArrayMinSize(3, { message: "Please provide at least 3 skills" })
+    @IsString({ each: true, message: "Each skill must be a string" })
+    @IsWordArray({ message: 'Each skill must be a valid word' })
     skills: string[];
 }
 export class CompleteKycDto {
     @IsNotEmpty({ message: "Please provide your id type" })
-    id_type: string;
+    @IsEnum(IdType)
+    id_type: IdType;
 
-    @IsNotEmpty({ message: "Please provide your Id Number type" })
+    @IsNotEmpty({ message: "Please provide your ID Number" })
     id_number: string;
+
+    @IsNotEmpty({ message: "Please provide a selfie photo of you holding your ID" })
+    id_photo: string;
 }
 

@@ -1,0 +1,258 @@
+/* eslint-disable prettier/prettier */
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { CreateJobOfferDto } from './dto/create-job-offer.dto';
+import { UpdateJobOfferDto } from './dto/update-job-offer.dto';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { JobOffersEntity } from 'src/entities/offers.entity';
+import { DataSource, In, Repository } from 'typeorm';
+import { AccountType, AuthUser } from 'src/types';
+import { ResponseProvider } from 'src/providers/response.provider';
+import { UserEntity } from 'src/entities/user.entity';
+import { Sanitizer } from 'src/providers/utils.provider';
+import { MilestoneEntity } from 'src/entities/milestones.entity';
+import { WalletEntity } from 'src/entities/wallet.entity';
+import { TransactionEntity, TransactionPurpose, TransactionType, UserType } from 'src/entities/transactions.entity';
+import { JOB_OFFER_FEE } from 'src/constants';
+
+
+
+@Injectable()
+export class JobOffersService {
+
+  constructor(
+    @InjectRepository(JobOffersEntity)
+    private jobOfferRepository: Repository<JobOffersEntity>,
+
+    @InjectRepository(UserEntity)
+    private userRepository: Repository<UserEntity>,
+
+    @InjectRepository(MilestoneEntity)
+    private milestoneRepository: Repository<MilestoneEntity>,
+
+    @InjectRepository(WalletEntity)
+    private walletRepository: Repository<WalletEntity>,
+
+    @InjectRepository(TransactionEntity)
+    private transactionRepository: Repository<TransactionEntity>,
+
+    // Inject the DataSource to use for manual transactions
+    @InjectDataSource()
+    private dataSource: DataSource,
+  ) { }
+
+  async create(user: AuthUser, createJobOfferDto: CreateJobOfferDto) {
+
+    const service = await this.userRepository.findOne({
+      where: {
+        id: createJobOfferDto.service_provider_id,
+        account_type: In([AccountType.CONTRACTOR, AccountType.WORKER])
+      }
+    })
+
+    if (!service) {
+      throw new BadRequestException("Sorry this service can't be found and doesn't exist")
+    }
+
+    const sanitizedJobOfferDto = Sanitizer.sanitizeObject(createJobOfferDto, ["milestones", "service_provider_id"])
+
+    const milestones = createJobOfferDto.milestones ?? []
+
+    const jobOfferData = this.jobOfferRepository.create({
+      ...sanitizedJobOfferDto,
+      sender: user,
+      service,
+    })
+
+    const jobOffer = await this.jobOfferRepository.save(jobOfferData)
+
+    await Promise.all(milestones.map((milestone) => {
+      const newMilestone = this.milestoneRepository.create({
+        budget: milestone.budget,
+        start_date: milestone.start_date,
+        end_date: milestone.end_date,
+        description: milestone.description,
+        job_offer: jobOffer
+      })
+
+      return this.milestoneRepository.save(newMilestone)
+    }))
+
+
+
+    return ResponseProvider.getSuccessResponse({
+      data: {
+        job_offer: createJobOfferDto,
+        message: "Job Offer sent successfully"
+      }
+    })
+  }
+
+  async findAll(user: AuthUser) {
+    if (user.account_type === AccountType.CLIENT) {
+      const jobOffers = await this.jobOfferRepository.find({
+        where: {
+          sender: {
+            id: user.id
+          }
+        }
+      })
+
+      return ResponseProvider.getSuccessResponse({
+        data: { jobOffers },
+        message: "Job Offers retrived successfully"
+      })
+    }
+    const jobOffers = await this.jobOfferRepository.find({
+      where: {
+        service: {
+          id: user.id
+        }
+      }
+    })
+
+    return ResponseProvider.getSuccessResponse({
+      data: { jobOffers },
+      message: "Job Offers retrived successfully"
+    })
+  }
+
+  async findOne(user: AuthUser, id: string) {
+    if (user.account_type === AccountType.CLIENT) {
+      const jobOffer = await this.jobOfferRepository.findOne({
+        where: {
+          id,
+          sender: {
+            id: user.id
+          }
+        }
+      })
+
+      if (!jobOffer) throw new NotFoundException("Sorry this job offer cannot be found");
+
+      return ResponseProvider.getSuccessResponse({
+        data: { jobOffer },
+        message: "Job Offers retrived successfully"
+      })
+    }
+    const jobOffer = await this.jobOfferRepository.findOne({
+      where: {
+        id,
+        service: {
+          id: user.id
+        }
+      }
+    })
+
+    if (!jobOffer) throw new NotFoundException("Sorry this job offer cannot be found");
+
+
+    return ResponseProvider.getSuccessResponse({
+      data: { jobOffer },
+      message: "Job Offers retrived successfully"
+    })
+  }
+
+  update(id: number, updateJobOfferDto: UpdateJobOfferDto) {
+    return `This action updates a #${id} jobOffer ${updateJobOfferDto}`;
+  }
+
+  rejectOffer(id: string) {
+    return `This action updates a #${id} jobOffer`;
+  }
+  cancelOffer(id: string) {
+    return `This action updates a #${id} jobOffer`;
+  }
+
+  /**
+  * Creates all necessary debit and credit transactions for a job offer.
+  * Wraps all operations in a database transaction to ensure atomicity.
+  *
+  * @param userId - The ID of the user sending the offer
+  * @param budget - The base project budget
+  * @param jobOffer - The related job offer entity (already saved)
+  * @throws NotFoundException - if the user's wallet is not found
+  * @throws BadRequestException - if the user has insufficient balance
+  */
+  private async createOfferTransactions(
+    userId: string,
+    budget: number,
+    jobOffer?: JobOffersEntity
+  ) {
+    // Fetch user's wallet with related transactions and user info
+    const wallet = await this.walletRepository.findOne({
+      where: { user: { id: userId } },
+      relations: { transactions: true, user: true },
+    });
+
+    if (!wallet) {
+      throw new NotFoundException("Wallet not found");
+    }
+
+    // Calculate the system/platform fee
+    const systemChargeAmount = budget * JOB_OFFER_FEE;
+
+    // Total amount to withdraw = project budget + platform charge
+    const totalAmount = budget + systemChargeAmount;
+
+    // Ensure user has enough balance to proceed
+    if (!wallet.canWithdraw(totalAmount)) {
+      throw new BadRequestException(
+        "Insufficient available balance to create this offer"
+      );
+    }
+
+    // Begin DB transaction to ensure atomic save of all 4 transactions
+    await this.dataSource.transaction(async (manager) => {
+      // Debit: Client sends money to escrow
+      const offerTransaction = this.transactionRepository.create({
+        amount: budget,
+        wallet,
+        purpose: TransactionPurpose.ESCROW,
+        userType: (wallet.user.account_type as unknown) as UserType,
+        type: TransactionType.DEBIT,
+        job_offer: jobOffer,
+        currency: "NGN",
+      });
+
+      // Debit: Client pays platform fee
+      const chargeTransaction = this.transactionRepository.create({
+        amount: systemChargeAmount,
+        wallet,
+        purpose: TransactionPurpose.CHARGE,
+        userType: (wallet.user.account_type as unknown) as UserType,
+        type: TransactionType.DEBIT,
+        job_offer: jobOffer,
+        currency: "NGN",
+      });
+
+      // Credit: Escrow receives the project budget
+      const escrowCredit = this.transactionRepository.create({
+        amount: budget,
+        purpose: TransactionPurpose.ESCROW,
+        userType: UserType.SYSTEM,
+        type: TransactionType.CREDIT,
+        job_offer: jobOffer,
+        currency: "NGN",
+      });
+
+      // Credit: Platform receives the charge
+      const platformCredit = this.transactionRepository.create({
+        amount: systemChargeAmount,
+        purpose: TransactionPurpose.FUNDING,
+        userType: UserType.SYSTEM,
+        type: TransactionType.CREDIT,
+        job_offer: jobOffer,
+        currency: "NGN",
+      });
+
+      // Save all 4 transactions atomically
+      await manager.save([
+        offerTransaction,
+        chargeTransaction,
+        escrowCredit,
+        platformCredit,
+      ]);
+    });
+  }
+
+}

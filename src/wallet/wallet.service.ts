@@ -33,8 +33,6 @@ export class WalletService {
       relations:{user:true}
     })
 
-    console.log(userWallet)
-
     if(userWallet) throw new BadRequestException("Wallet has been created already");
 
     const user  = await this.userRepositoey.findOne({where:{id:userId}})
@@ -51,8 +49,6 @@ export class WalletService {
   }
 
   async fundWallet(userId:string, fundWalletDto: FundWalletDto) {
-
-    console.log({userId})
 
     const wallet = await this.walletRepository.findOne({
         where: {

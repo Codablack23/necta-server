@@ -10,6 +10,7 @@ import { ContractorEntity } from '../entities/contractor.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { KycEntity } from 'src/entities/kyc.entity';
 import { WorkerSeeder } from 'src/seeders/seeders.services';
+import { WorkerJobsEntity } from 'src/entities/works.entity';
 
 @Module({
   imports:[
@@ -17,6 +18,7 @@ import { WorkerSeeder } from 'src/seeders/seeders.services';
       UserEntity,
       WalletEntity,
       ContractorEntity,
+      WorkerJobsEntity,
       WorkerEntity,
       KycEntity,
       WalletEntity,

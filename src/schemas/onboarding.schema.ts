@@ -88,11 +88,11 @@ export const onboardingStatus: OnboardingStatus = {
         completedStep: ["select_account_type"],
         steps: {
             select_account_type: true,
+            skills: false,
             profile: false,
             pin: false,
             security_question: false,
             profile_picture: false,
-            skills: false,
             kyc: false,
         },
         accountType: AccountType.WORKER,

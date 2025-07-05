@@ -100,7 +100,9 @@ export class OnboardingService {
                 id:user.id
             },
             id_number: completeKycDto.id_number,
-            id_type: completeKycDto.id_type
+            id_type: completeKycDto.id_type,
+            id_selfie:completeKycDto.id_photo,
+            is_verified:true
         })
 
         const kyc = await this.kycRepository.save(kycInstance)
@@ -113,6 +115,8 @@ export class OnboardingService {
     async addSkills(user: AuthUser, addSkillsDto: AddSkillsDto) {
 
         const skills = addSkillsDto.skills
+
+        console.log({skills})
 
         let workerProfile = await this.workerRepository.findOne({
             where: { user: { id: user.id } },
@@ -138,12 +142,19 @@ export class OnboardingService {
     async addEngineeringType(user: AuthUser, addSkillsDto: AddEngineeringTypeDto) {
         const engineering_type = addSkillsDto.engineering_type
 
-        const engineeringProfile = await this.contractorRepository.findOne({
+        let engineeringProfile = await this.contractorRepository.findOne({
             where: { user: { id: user.id } },
             relations: ["user"]
         })
 
-        engineeringProfile.engineering_type = engineering_type
+        if(engineeringProfile){
+            engineeringProfile.engineering_type = engineering_type
+
+        }else{
+            engineeringProfile = this.contractorRepository.create({engineering_type})
+        }
+
+        
 
         await this.contractorRepository.save(engineeringProfile)
 

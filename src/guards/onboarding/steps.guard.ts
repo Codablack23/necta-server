@@ -280,6 +280,10 @@ export class AddClientPreferenceGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
+        if(userOnboardingStatus.accountType !== AccountType.CLIENT){
+            throw new BadRequestException("Sorry only users client accounts can set their preferences");
+        }
+
         if (userOnboardingStatus.completedStep.includes("preference")) {
             throw new BadRequestException("You have already added preference you can change this later on your profile");
         }

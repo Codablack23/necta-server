@@ -4,11 +4,14 @@ import {
     CreateDateColumn,
     DeleteDateColumn,
     Entity,
+    JoinColumn,
+    OneToMany,
     OneToOne,
     PrimaryGeneratedColumn,
     UpdateDateColumn
 } from "typeorm";
 import { UserEntity } from "./user.entity";
+import { WorkerJobsEntity } from "./works.entity";
 
 @Entity({ name: "contractors" })
 export class ContractorEntity {
@@ -30,17 +33,24 @@ export class ContractorEntity {
     @Column("longtext")
     engineering_type: string
 
-    @Column("longtext",{nullable:true,default:`Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.`})
+    @Column("longtext", { nullable: true })
     description: string
 
-    @Column("json",{nullable:true})
-    license: Record<string,any>
+    @Column("json", { nullable: true })
+    license: Record<string, any>
 
     @Column("longtext")
-    profile_picture: string
+    profile_picture: string 
+
+    @Column("longtext")
+    banner: string
 
     @OneToOne(() => UserEntity, (user) => user.contractor_profile)
     user: UserEntity
+
+    @OneToMany(() => WorkerJobsEntity, (jobs) => jobs.contractor, { nullable: true })
+    @JoinColumn()
+    jobs: WorkerJobsEntity[]
 
     @CreateDateColumn()
     created_at: string

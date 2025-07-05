@@ -56,7 +56,7 @@ export class OnboardingProvider {
             security_question: !!user.security_question,
             pin: !!user.pin,
             kyc: !!user.kyc,
-            skills: profile ? !!profile.skills : false,
+            skills: profile ? (!!profile.skills) && (profile.skills?.length >=3) && profile.skills.every(skill=>!!skill): false,
         }
 
         return this.getOnboardingSchemaObject(steps, userOnboardingStatus)

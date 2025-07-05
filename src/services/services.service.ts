@@ -1,48 +1,249 @@
 /* eslint-disable prettier/prettier */
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { In, Repository } from 'typeorm';
+
 import { UserEntity } from 'src/entities/user.entity';
+import { WorkerEntity } from 'src/entities/worker.entity';
+import { ContractorEntity } from 'src/entities/contractor.entity';
+import { WorkerJobsEntity } from 'src/entities/works.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { AccountType } from 'src/types';
-import { In, Repository } from 'typeorm';
 import { WorkerSeeder } from '../seeders/seeders.services';
+
+import {
+  AddPastJobDto,
+  AddServiceBannerDto,
+  AddServiceDescriptionDto,
+} from './dto/dto.service';
 
 @Injectable()
 export class ServicesService {
-    constructor(
-        @InjectRepository(UserEntity)
-        private userRepository:Repository<UserEntity>,
-        private readonly workerSeeder:WorkerSeeder
-    ){}
-    async getAllServices(){
+  constructor(
+    @InjectRepository(UserEntity)
+    private userRepo: Repository<UserEntity>,
 
-        const servicesRes = await this.userRepository.find({
-            where:{
-                account_type:In([AccountType.CONTRACTOR,AccountType.WORKER])
-            },
-            relations:{
-                contractor_profile:true,
-                worker_profile:true
-            }
-        })
+    @InjectRepository(WorkerEntity)
+    private workerRepo: Repository<WorkerEntity>,
 
-        const services = servicesRes.map(service=>{
-            return {
-                service_type:service.account_type,
-                profile:(service.worker_profile ?? service.contractor_profile)
-            }
-        })
+    @InjectRepository(ContractorEntity)
+    private contractorRepo: Repository<ContractorEntity>,
 
-        return ResponseProvider.getSuccessResponse({
-            data:{services},
-            message:"services retrieved successfully"
-        })
+    @InjectRepository(WorkerJobsEntity)
+    private jobRepo: Repository<WorkerJobsEntity>,
+
+    private readonly workerSeeder: WorkerSeeder,
+  ) {}
+
+  /**
+   * Retrieves all worker and contractor services with their profiles and reviews.
+   */
+  async getAllServices() {
+    const users = await this.userRepo.find({
+      where: {
+        account_type: In([AccountType.CONTRACTOR, AccountType.WORKER]),
+      },
+      relations: {
+        contractor_profile: { jobs: true },
+        worker_profile: { jobs: true },
+        received_reviews: true,
+        sent_reviews: true,
+      },
+    });
+
+    const services = users.map(user => ({
+      service_type: user.account_type,
+      id: user.id,
+      profile: {
+        ...(user.worker_profile ?? user.contractor_profile),
+        reviews: user.received_reviews,
+      },
+    }));
+
+    return ResponseProvider.getSuccessResponse({
+      data: { services },
+      message: 'Services retrieved successfully',
+    });
+  }
+
+  /**
+   * Retrieves detailed info for a specific service by user ID.
+   * @param id User ID
+   */
+  async getServiceDetails(id: string) {
+    const user = await this.userRepo.findOne({
+      where: {
+        id,
+        account_type: In([AccountType.CONTRACTOR, AccountType.WORKER]),
+      },
+      relations: {
+        contractor_profile: { jobs: true },
+        worker_profile: { jobs: true },
+        received_reviews: true,
+        sent_reviews: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Service not found or has been deleted');
     }
 
-    async seedServiceList(){
-        await this.workerSeeder.seedContractorsAndWorkersFull()
-        return ResponseProvider.getSuccessResponse({
-            message:"service list seeded successfully"
-        })
+    return ResponseProvider.getSuccessResponse({
+      data: { service_details: user },
+      message: 'Service details retrieved successfully',
+    });
+  }
+
+  /**
+   * Seeds mock data for workers and contractors using the workerSeeder service.
+   */
+  async seedServiceList() {
+    await this.workerSeeder.seedContractorsAndWorkersFull();
+    return ResponseProvider.getSuccessResponse({
+      message: 'Service list seeded successfully',
+    });
+  }
+
+  /**
+   * Helper method to fetch both worker and contractor profiles for a user.
+   * @param userId ID of the user
+   */
+  private async findProfile(userId: string) {
+    const [worker, contractor] = await Promise.all([
+      this.workerRepo.findOne({ where: { user: { id: userId } }, relations: { user: true } }),
+      this.contractorRepo.findOne({ where: { user: { id: userId } }, relations: { user: true } }),
+    ]);
+    return { worker, contractor };
+  }
+
+  /**
+   * Generic profile updater for a specific field.
+   * @param userId ID of the user
+   * @param field Field to update ('description' or 'banner')
+   * @param value New value
+   * @param successMessage Message to return on success
+   */
+  private async updateProfileField(
+    userId: string,
+    field: 'description' | 'banner',
+    value: string,
+    successMessage: string,
+  ) {
+    const { worker, contractor } = await this.findProfile(userId);
+
+    if (worker) {
+      worker[field] = value;
+      await this.workerRepo.save(worker);
+    } else if (contractor) {
+      contractor[field] = value;
+      await this.contractorRepo.save(contractor);
+    } else {
+      throw new BadRequestException('Invalid service account');
     }
+
+    return ResponseProvider.getSuccessResponse({ message: successMessage });
+  }
+
+  /**
+   * Adds a service description to the user's profile.
+   */
+  async addServiceDescription(userId: string, dto: AddServiceDescriptionDto) {
+    return this.updateProfileField(userId, 'description', dto.description, 'Description added successfully');
+  }
+
+  /**
+   * Updates a service description for the user's profile.
+   */
+  async updateServiceDescription(userId: string, dto: AddServiceDescriptionDto) {
+    return this.updateProfileField(userId, 'description', dto.description, 'Description updated successfully');
+  }
+
+  /**
+   * Adds a service banner to the user's profile.
+   */
+  async addServiceBanner(userId: string, dto: AddServiceBannerDto) {
+    return this.updateProfileField(userId, 'banner', dto.banner_url, 'Banner added successfully');
+  }
+
+  /**
+   * Updates a service banner on the user's profile.
+   */
+  async updateServiceBanner(userId: string, dto: AddServiceBannerDto) {
+    return this.updateProfileField(userId, 'banner', dto.banner_url, 'Banner updated successfully');
+  }
+
+  /**
+   * Retrieves a past job entry by ID, or throws if not found.
+   */
+  private async findPastJob(jobId: string) {
+    const job = await this.jobRepo.findOneBy({ id: jobId });
+    if (!job) throw new BadRequestException('Job not found');
+    return job;
+  }
+
+  /**
+   * Gets a specific past job entry.
+   */
+  async getPastJob(jobId: string) {
+    const job = await this.findPastJob(jobId);
+    return ResponseProvider.getSuccessResponse({
+      data: { job },
+      message: 'Past job details retrieved successfully',
+    });
+  }
+
+  /**
+   * Adds a past job for either a worker or contractor.
+   */
+  async addPastJobs(userId: string, dto: AddPastJobDto) {
+    const { worker, contractor } = await this.findProfile(userId);
+
+    const job = this.jobRepo.create({
+      ...dto,
+      worker: worker ?? undefined,
+      contractor: contractor ?? undefined,
+    });
+
+    await this.jobRepo.save(job);
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'Job added successfully',
+    });
+  }
+
+  /**
+   * Deletes a past job by ID.
+   */
+  async deletePastJobs(jobId: string) {
+    const job = await this.findPastJob(jobId);
+    await this.jobRepo.delete({ id: job.id });
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'Job deleted successfully',
+    });
+  }
+
+  /**
+   * Updates a past job's fields.
+   */
+  async updatePastJobs(jobId: string, dto: Partial<AddPastJobDto>) {
+    const job = await this.findPastJob(jobId);
+
+    Object.assign(job, {
+      title: dto.title,
+      description: dto.description,
+      images: dto.images,
+    });
+
+    await this.jobRepo.save(job);
+
+    return ResponseProvider.getSuccessResponse({
+      data: dto,
+      message: 'Job updated successfully',
+    });
+  }
 }

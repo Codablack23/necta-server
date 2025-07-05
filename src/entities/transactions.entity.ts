@@ -12,6 +12,7 @@ import {
 } from 'typeorm';
 
 import { WalletEntity } from './wallet.entity';
+import { JobOffersEntity } from './offers.entity';
 
 /**
  * Enum representing if the transaction is a debit or credit.
@@ -48,7 +49,7 @@ export enum UserType {
 /**
  * Converts between float amounts and integer smallest currency units (e.g., kobo).
  */
-const amountTransformer: ValueTransformer = {
+export const amountTransformer: ValueTransformer = {
   to: (entityValue: number) => Math.round(entityValue * 100),
   from: (databaseValue: number) => databaseValue / 100,
 };
@@ -100,8 +101,9 @@ export class TransactionEntity {
   /**
    * Optional invoice or service this transaction is related to.
    */
-  @Column({ type: 'uuid', nullable: true })
-  invoiceId?: string;
+  @ManyToOne(()=>JobOffersEntity,(jobOffer)=>jobOffer.transactions,{nullable:true})
+  job_offer:JobOffersEntity
+
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   description?: string;

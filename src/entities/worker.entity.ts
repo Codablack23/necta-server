@@ -1,6 +1,7 @@
 /* eslint-disable prettier/prettier */
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, OneToMany, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { UserEntity } from "./user.entity";
+import { WorkerJobsEntity } from "./works.entity";
 
 @Entity({ name: "workers" })
 export class WorkerEntity {
@@ -19,17 +20,24 @@ export class WorkerEntity {
     @Column("longtext")
     country: string
 
-    @Column("json")
-    skills: string[]
+    @Column("json", { nullable: true })
+    skills?: string[]
 
     @Column("longtext")
     profile_picture: string
 
-    @Column("longtext",{nullable:true,default:`Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.`})
+    @Column("longtext")
+    banner: string
+
+    @Column("longtext", { nullable: true })
     description: string
 
     @OneToOne(() => UserEntity, (user) => user.worker_profile)
     user: UserEntity
+
+    @OneToMany(() => WorkerJobsEntity, (jobs) => jobs.worker, { nullable: true })
+    @JoinColumn()
+    jobs: WorkerJobsEntity[]
 
     @CreateDateColumn()
     created_at: string
