@@ -42,6 +42,24 @@ export class JobOffersEntity {
     @Column("datetime")
     start_date: Date;
 
+    @Column("datetime",{nullable:true})
+    accepted_at?: Date;
+
+    @Column("datetime",{nullable:true})
+    ended_at?: Date;
+
+    @Column("datetime",{nullable:true})
+    rejected_at?: Date;
+
+    @Column("datetime",{nullable:true})
+    completed_at?: Date;
+
+    @Column("datetime",{nullable:true})
+    cancelled_at?: Date;
+
+    @Column("datetime",{nullable:true})
+    disputed_at?: Date;
+
     @Column("datetime")
     end_date: Date;
 
@@ -61,7 +79,7 @@ export class JobOffersEntity {
     @JoinColumn()
     sender: UserEntity;
 
-    @OneToMany(() => UserEntity, (user) => user.received_job_offers)
+    @ManyToOne(() => UserEntity, (user) => user.received_job_offers)
     @JoinColumn()
     service: UserEntity;
 

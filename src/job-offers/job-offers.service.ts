@@ -1,11 +1,11 @@
 /* eslint-disable prettier/prettier */
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateJobOfferDto } from './dto/create-job-offer.dto';
 import { UpdateJobOfferDto } from './dto/update-job-offer.dto';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { JobOffersEntity } from 'src/entities/offers.entity';
 import { DataSource, In, Repository } from 'typeorm';
-import { AccountType, AuthUser } from 'src/types';
+import { AccountType, AuthUser, JobOfferStatus } from 'src/types';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { UserEntity } from 'src/entities/user.entity';
 import { Sanitizer } from 'src/providers/utils.provider';
@@ -156,11 +156,108 @@ export class JobOffersService {
     return `This action updates a #${id} jobOffer ${updateJobOfferDto}`;
   }
 
-  rejectOffer(id: string) {
-    return `This action updates a #${id} jobOffer`;
+  async rejectOffer(id: string, userId: string) {
+    const jobOffer = await this.jobOfferRepository.findOne({
+      where: {
+        id,
+        service: {
+          id: userId
+        }
+      },
+      relations: {
+        service: true
+      }
+    })
+
+    if (!jobOffer) {
+      throw new ForbiddenException(
+        'You cannot reject this offer. It may not exist or you are not authorized to act on it.'
+      );
+    }
+    if(jobOffer.status !== JobOfferStatus.PENDING){
+      throw new ForbiddenException("You cannot reject this offer. Only pending job offers can be rejected.")
+    }
+
+    jobOffer.status = JobOfferStatus.REJECTED
+    jobOffer.rejected_at = new Date()
+
+    await this.jobOfferRepository.save(jobOffer)
+
+    return ResponseProvider.getSuccessResponse({
+      data:{
+        job_offer_id:id,
+      },
+      message:"Job Offer Rejected successfully"
+    })
   }
-  cancelOffer(id: string) {
-    return `This action updates a #${id} jobOffer`;
+  async acceptOffer(id: string, userId: string) {
+    const jobOffer = await this.jobOfferRepository.findOne({
+      where: {
+        id,
+        service: {
+          id: userId
+        }
+      },
+      relations: {
+        service: true
+      }
+    })
+
+    if (!jobOffer) {
+      throw new ForbiddenException(
+        'You cannot reject this offer. It may not exist or you are not authorized to act on it.'
+      );
+    }
+    if(jobOffer.status !== JobOfferStatus.PENDING){
+      throw new ForbiddenException("You cannot accept this offer. Only pending job offers can be accepted.")
+    }
+
+    jobOffer.status = JobOfferStatus.IN_PROGRESS
+    jobOffer.accepted_at = new Date()
+
+    await this.jobOfferRepository.save(jobOffer)
+
+    return ResponseProvider.getSuccessResponse({
+      data:{
+        job_offer_id:id,
+      },
+      message:"Job Offer Accepted successfully"
+    })
+  }
+
+  async cancelOffer(id: string,userId:string) {
+    const jobOffer = await this.jobOfferRepository.findOne({
+      where: {
+        id,
+        sender: {
+          id: userId
+        }
+      },
+      relations: {
+        sender: true
+      }
+    })
+
+    if (!jobOffer) {
+      throw new ForbiddenException(
+        'You cannot reject this offer. It may not exist or you are not authorized to act on it.'
+      );
+    }
+    if(jobOffer.status !== JobOfferStatus.PENDING){
+      throw new ForbiddenException("You cannot cancel this offer. Only pending job offers can be cancelled.")
+    }
+
+    jobOffer.status = JobOfferStatus.CANCELLED
+    jobOffer.cancelled_at = new Date()
+
+    await this.jobOfferRepository.save(jobOffer)
+
+    return ResponseProvider.getSuccessResponse({
+      data:{
+        job_offer_id:id,
+      },
+      message:"Job Offer Cancelled successfully"
+    })
   }
 
   /**

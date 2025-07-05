@@ -25,7 +25,7 @@ export class IssueEntity {
     @OneToMany(() => ConversationEntity, (conversation) => conversation.issue)
     @JoinColumn()
     conversation: ConversationEntity[];
-    
+
     @OneToOne(() => DisputeEntity, (dispute) => dispute.issue)
     @JoinColumn()
     dispute: DisputeEntity;
