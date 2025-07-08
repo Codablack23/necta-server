@@ -13,7 +13,8 @@ import {
   AddSkillsDto,
   AddProfilePictureDto,
   SelectAccountTypeDto,
-  AddClientPreferenceDto
+  AddClientPreferenceDto,
+  AddLicenseDto
 } from './dto/onboarding.dto';
 import { OnboardingRequest } from './onboarding.type';
 import { AccountTypeGuard } from 'src/guards/onboarding/account-type.guard';
@@ -83,6 +84,12 @@ export class OnboardingController {
   @Post("preference")
   addClientPreference(@Body() addClientPreferenceDto:AddClientPreferenceDto , @Request() req: OnboardingRequest) {
     return this.onboardingService.addPreference(req.user,addClientPreferenceDto)
+
+  }
+  @UseGuards(OnboardingCompletedGuard,AccountSelectedGuard)
+  @Post("license")
+  aaddContractorLicense(@Body() addLicenseDto:AddLicenseDto , @Request() req: OnboardingRequest) {
+    return this.onboardingService.addEngineeringLicense(req.user.id,addLicenseDto)
 
   }
 
