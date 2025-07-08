@@ -55,7 +55,7 @@ export class OnboardingProvider {
             profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
-            kyc: !!user.kyc,
+            kyc: true,
             skills: profile ? (!!profile.skills) && (profile.skills?.length >=3) && profile.skills.every(skill=>!!skill): false,
         }
 
@@ -75,7 +75,7 @@ export class OnboardingProvider {
             profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
-            kyc: !!user.kyc,
+            kyc: true,
             license:profile ? !!profile.license : false,
             select_engineering_type:profile ? !!profile.engineering_type :false,
         }
