@@ -7,25 +7,53 @@ import {
     JoinColumn,
     ManyToOne,
     OneToMany,
+    OneToOne,
     PrimaryGeneratedColumn,
     UpdateDateColumn,
 } from "typeorm";
 import { MessageEntity } from "./messages.entity";
 import { UserEntity } from "./user.entity";
 import { IssueEntity } from "./issues.entity";
+import { JobOffersEntity } from "./offers.entity";
+import { ConversationStatus, ConversationType } from "src/types";
+import { BlockedConversationEntity } from "./blocked_conversations.entity";
+import { MutedConversationEntity } from "./muted_conversations.entity";
+import { PinnedConversationEntity } from "./pinned_conversations.entity";
 
 
 @Entity({ name: "conversations" })
 export class ConversationEntity {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn("uuid")
     id: string;
 
     @Column("datetime",{nullable:true})
     closed_at?: Date;
 
-    @ManyToOne(() => IssueEntity, (issue) => issue.conversation)
+    @Column({enum:ConversationType,type:"enum",default:ConversationType.DIRECT_MESSAGE})
+    type:ConversationType
+
+    @Column({enum:ConversationStatus,type:"enum",default:ConversationStatus.OPEN})
+    status:ConversationStatus
+
+    @ManyToOne(() => IssueEntity, (issue) => issue.conversation,{nullable:true,cascade:["remove"]})
     @JoinColumn()
     issue: IssueEntity[];
+
+    @OneToOne(() => JobOffersEntity, (jobOffer) => jobOffer.conversation,{nullable:true,cascade:["remove"]})
+    @JoinColumn()
+    job_offer: JobOffersEntity
+
+    @OneToMany(() => BlockedConversationEntity, (blocked) => blocked.conversation,{cascade:["remove"]})
+    @JoinColumn()
+    blocked_conversation: BlockedConversationEntity[]
+
+    @OneToMany(() => MutedConversationEntity, (muted) => muted.conversation,{cascade:["remove"]})
+    @JoinColumn()
+    muted_conversation: MutedConversationEntity[]
+
+    @OneToMany(() => PinnedConversationEntity, (pinned) => pinned.conversation,{cascade:["remove"]})
+    @JoinColumn()
+    pinned_conversation: PinnedConversationEntity[]
 
     @OneToMany(() => MessageEntity, (message) => message.conversation)
     @JoinColumn()

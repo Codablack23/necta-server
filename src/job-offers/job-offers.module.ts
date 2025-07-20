@@ -8,12 +8,14 @@ import { MilestoneEntity } from 'src/entities/milestones.entity';
 import { WalletEntity } from 'src/entities/wallet.entity';
 import { TransactionEntity } from 'src/entities/transactions.entity';
 import { UserEntity } from 'src/entities/user.entity';
+import { ConversationEntity } from 'src/entities/conversations.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       JobOffersEntity,
       MilestoneEntity,
+      ConversationEntity,
       UserEntity,
       WalletEntity,
       TransactionEntity,

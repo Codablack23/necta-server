@@ -37,7 +37,6 @@ export class OnboardingProvider {
             security_question: !!user.security_question,
             pin: !!user.pin,
             preference,
-           
         }
         return this.getOnboardingSchemaObject(steps, userOnboardingStatus)
     }
@@ -55,7 +54,7 @@ export class OnboardingProvider {
             profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
-            kyc: true,
+            kyc: !!user.kyc,
             skills: profile ? (!!profile.skills) && (profile.skills?.length >=3) && profile.skills.every(skill=>!!skill): false,
         }
 
@@ -69,13 +68,15 @@ export class OnboardingProvider {
 
         const profile = user.contractor_profile
 
+        console.log({profile});
+
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
             profile:(!!profile) && (!!profile.country) && (!!profile.firstname) && (!!profile.lastname) && (!!profile.phone_number),
             profile_picture: profile ? !!profile.profile_picture : false,
             security_question: !!user.security_question,
             pin: !!user.pin,
-            kyc: true,
+            kyc: !!user.kyc,
             license:profile ? !!profile.license : false,
             select_engineering_type:profile ? !!profile.engineering_type :false,
         }

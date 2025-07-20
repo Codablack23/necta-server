@@ -13,29 +13,12 @@ export enum IssueStatus{
     UNDER_REVIEW = "UNDER_REVIEW",
     CLOSED = "CLOSED",
 }
-export enum ConversationStatus{
-    OPEN = "OPEN",
-    CLOSED = "CLOSED",
-}
-
-export enum ConversationRole{
-    CLIENT = "CLIENT",
-    PROVIDER = "PROVIDER",
-    SYSTEM = "SYSTEM",
-    ADMIN = "ADMIN"
-}
 
 export enum IssueType{
     SUPPORT = "SUPPORT",
     DISPUTE = "DISPUTE"
 }
 
-export enum ConversationType{
-    ISSUE = "ISSUE",
-    JOB_OFFER = "JOB_OFFER",
-    SUPPORT = "SUPPORT",
-    BROADCAST = "BROADCAST",
-}
 
 export enum MilestoneStatus{
     PENDING="PENDING",

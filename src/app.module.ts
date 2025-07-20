@@ -11,6 +11,8 @@ import { WalletModule } from './wallet/wallet.module';
 import { CommonModule } from './common/common.module';
 import { ServicesModule } from './services/services.module';
 import { JobOffersModule } from './job-offers/job-offers.module';
+import { ConversationsModule } from './conversations/conversations.module';
+import { SocketsModule } from './sockets/sockets.module';
 import dbConfig from './config/db.config';
 
 @Module({
@@ -25,6 +27,8 @@ import dbConfig from './config/db.config';
     CommonModule,
     ServicesModule,
     JobOffersModule,
+    ConversationsModule,
+    SocketsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

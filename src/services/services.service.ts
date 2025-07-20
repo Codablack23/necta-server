@@ -52,6 +52,7 @@ export class ServicesService {
         worker_profile: { jobs: true },
         received_reviews: true,
         sent_reviews: true,
+        kyc:true,
       },
     });
 
@@ -61,6 +62,7 @@ export class ServicesService {
       profile: {
         ...(user.worker_profile ?? user.contractor_profile),
         reviews: user.received_reviews,
+        is_verified: user.kyc ?"Verified" : "Unverified"
       },
     }));
 
@@ -85,6 +87,7 @@ export class ServicesService {
         worker_profile: { jobs: true },
         received_reviews: true,
         sent_reviews: true,
+        kyc:true,
       },
     });
 

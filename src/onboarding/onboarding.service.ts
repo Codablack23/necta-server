@@ -1,5 +1,5 @@
 /* eslint-disable prettier/prettier */
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserEntity } from 'src/entities/user.entity';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
 import { AddPinDto, AddProfileDto, AddProfilePictureDto, SelectAccountTypeDto, AddSkillsDto, AddSecurityDto, CompleteKycDto, AddEngineeringTypeDto, AddClientPreferenceDto, AddLicenseDto } from './dto/onboarding.dto';
@@ -77,6 +77,11 @@ export class OnboardingService {
 
     async addEngineeringLicense(userId: string, addLicenseDto: AddLicenseDto) {
 
+        const userProfile = await this.userRepository.findOne({
+            where:{
+                id:userId
+            }
+        })
         const contractor_profile = await this.contractorRepository.findOne({
             where: {
                 user: { id: userId }
@@ -84,10 +89,14 @@ export class OnboardingService {
             relations: { user: true }
         })
 
+        if(!userProfile) throw new UnauthorizedException("Invalid User Account")
+
         if (!contractor_profile) throw new BadRequestException("Invalid user account");
         contractor_profile.license = addLicenseDto.license_files
+        userProfile.contractor_profile = contractor_profile;
 
         await this.contractorRepository.save(contractor_profile)
+        await this.userRepository.save(userProfile);
 
         return ResponseProvider.getSuccessResponse({
             data: { addLicenseDto },
@@ -137,6 +146,7 @@ export class OnboardingService {
         })
 
         const kyc = await this.kycRepository.save(kycInstance)
+        await this.userRepository.update({ id: user.id }, { kyc:kycInstance })
 
         return ResponseProvider.getSuccessResponse({
             data: { kyc },
@@ -161,6 +171,7 @@ export class OnboardingService {
         }
 
         await this.workerRepository.save(workerProfile)
+        await this.userRepository.update({ id: user.id }, { worker_profile: workerProfile })
 
         return ResponseProvider.getSuccessResponse({
             message: "Skills Updated successfully"

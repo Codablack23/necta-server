@@ -1,0 +1,55 @@
+/* eslint-disable prettier/prettier */
+import {
+  Controller,
+  Get,
+  Post, Body, Param,
+  Request,
+  Patch,
+  Delete,
+} from '@nestjs/common';
+import { ConversationsService } from './conversations.service';
+import { CreateConversationDto, CreateConversationWithMessageDto } from './dto/create-conversation.dto';
+import { AuthRequest } from 'src/types';
+import { UpdateConversationDto } from './dto/update-conversation.dto';
+import { SendMessageDto } from './dto/send-message.dto';
+// import { UpdateConversationDto } from './dto/update-conversation.dto';
+
+@Controller('conversations')
+export class ConversationsController {
+  constructor(private readonly conversationsService: ConversationsService) { }
+
+  @Post()
+  create(@Body() createConversationDto: CreateConversationDto, @Request() req: AuthRequest) {
+    return this.conversationsService.create(req.user, createConversationDto);
+  }
+
+  @Post("with-message")
+  initiateConversation(@Body() createConversationDto: CreateConversationWithMessageDto, @Request() req: AuthRequest) {
+    return this.conversationsService.createConversationWithMessage(req.user, createConversationDto);
+  }
+
+  @Get()
+  findAll(@Request() req: AuthRequest) {
+    return this.conversationsService.findAll(req.user.id);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.conversationsService.findOne(req.user.id, id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Request() req: AuthRequest, @Body() updateConversationDto: UpdateConversationDto) {
+    return this.conversationsService.updateConversation(req.user, id, updateConversationDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.conversationsService.deleteConversation(req.user.id, id);
+  }
+
+  @Post(":id/message")
+  sendMessage(@Param('id') id: string, @Body() sendMessageDto: SendMessageDto, @Request() req: AuthRequest) {
+    return this.conversationsService.sendMessage(req.user, id, sendMessageDto);
+  }
+}

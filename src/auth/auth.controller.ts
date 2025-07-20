@@ -9,7 +9,7 @@ import {
   Param,
 } from '@nestjs/common';
 import { AuthService } from './auth.services.ts/auth.service';
-import { CreateUserDto, VerifyOtpDto } from './dto/auth.dto';
+import { CreateUserDto, ForgotPasswordDto, ResetPasswordDto, VerifyOtpDto } from './dto/auth.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { ResponseProvider } from 'src/providers/response.provider';
@@ -100,17 +100,16 @@ export class AuthController {
     await this.otpService.verifyOtp(request.user.id,verifyOtpDto.otp)
     await this.authService.verifyUser(request.user.id)
     await this.otpService.invalidateOtp(request.user.id)
-    
     return ResponseProvider.getSuccessResponse({message:"Otp Verified successfully"});
   }
 
   @Post("forgot-password")
-  initiateForgotPassword(@Body() createUserDto: CreateUserDto) {
-    return this.authService.register(createUserDto);
+  initiateForgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(forgotPasswordDto);
   }
 
   @Post("reset-password")
-  resetPassword(@Body() createUserDto: CreateUserDto) {
-    return this.authService.register(createUserDto);
+  resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
+    return this.authService.resetPassword(resetPasswordDto);
   }
 }

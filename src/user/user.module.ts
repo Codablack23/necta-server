@@ -7,12 +7,14 @@ import { UserEntity } from 'src/entities/user.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
 import { ClientEntity } from 'src/entities/client.entity';
+import { KycEntity } from 'src/entities/kyc.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       UserEntity,
       WorkerEntity,
+      KycEntity,
       ContractorEntity,
       ClientEntity,
     ])

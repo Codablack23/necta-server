@@ -7,6 +7,7 @@ import {
     JoinColumn,
     ManyToOne,
     OneToMany,
+    OneToOne,
     PrimaryGeneratedColumn,
     UpdateDateColumn,
 } from "typeorm";
@@ -15,10 +16,11 @@ import { MilestoneEntity } from "./milestones.entity";
 import { JobOfferPaymentType, JobOfferStatus } from "src/types/offers.types";
 import { DisputeEntity } from "./disputes.entity";
 import { amountTransformer, TransactionEntity } from "./transactions.entity";
+import { ConversationEntity } from "./conversations.entity";
 
 @Entity({ name: "job_offers" })
 export class JobOffersEntity {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn("uuid")
     id: string;
 
     @Column("longtext")
@@ -78,6 +80,10 @@ export class JobOffersEntity {
     @ManyToOne(() => UserEntity, (user) => user.sent_job_offers)
     @JoinColumn()
     sender: UserEntity;
+
+    @OneToOne(() => ConversationEntity, (conversation) => conversation.job_offer)
+    @JoinColumn()
+    conversation: ConversationEntity;
 
     @ManyToOne(() => UserEntity, (user) => user.received_job_offers)
     @JoinColumn()

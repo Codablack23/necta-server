@@ -1,0 +1,371 @@
+/* eslint-disable prettier/prettier */
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+
+import { CreateConversationDto, CreateConversationWithMessageDto } from './dto/create-conversation.dto';
+import { UserEntity } from 'src/entities/user.entity';
+import { ConversationEntity } from 'src/entities/conversations.entity';
+import { MessageEntity } from 'src/entities/messages.entity';
+import { ResponseProvider } from 'src/providers/response.provider';
+import { AuthUser, ConversationAction, MessageType } from 'src/types';
+import { UpdateConversationDto } from './dto/update-conversation.dto';
+import { MutedConversationEntity } from 'src/entities/muted_conversations.entity';
+import { BlockedConversationEntity } from 'src/entities/blocked_conversations.entity';
+import { PinnedConversationEntity } from 'src/entities/pinned_conversations.entity';
+import { MessageAttachmentEntity } from 'src/entities/attachments.entity';
+import { MessageVoiceNoteEntity } from 'src/entities/voice_notes.entity';
+import { SendMessageDto } from './dto/send-message.dto';
+
+@Injectable()
+export class ConversationsService {
+  constructor(
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
+
+    @InjectRepository(ConversationEntity)
+    private readonly conversationRepository: Repository<ConversationEntity>,
+
+    @InjectRepository(MessageEntity)
+    private readonly messageRepository: Repository<MessageEntity>,
+
+    @InjectRepository(MutedConversationEntity)
+    private readonly mutedConversationRepo: Repository<MutedConversationEntity>,
+
+    @InjectRepository(BlockedConversationEntity)
+    private readonly blockedConversationRepo: Repository<BlockedConversationEntity>,
+
+    @InjectRepository(PinnedConversationEntity)
+    private readonly pinnedConversationRepository: Repository<PinnedConversationEntity>,
+
+    @InjectRepository(MessageAttachmentEntity)
+    private readonly attachmentRepository: Repository<MessageAttachmentEntity>,
+
+    @InjectRepository(MessageVoiceNoteEntity)
+    private readonly voiceNoteRepository: Repository<MessageVoiceNoteEntity>,
+
+  ) { }
+
+  /**
+   * Creates a new conversation between the authenticated user and a receiver.
+   * @param authUser Authenticated user initiating the conversation
+   * @param dto DTO containing the receiver's ID
+   */
+  async create(authUser: AuthUser, dto: CreateConversationDto) {
+    const receiver = await this.userRepository.findOne({
+      where: { id: dto.receiver_id },
+    });
+
+    if (!receiver) {
+      throw new BadRequestException('Sorry, receiver account does not exist');
+    }
+
+    const conversation = this.conversationRepository.create({
+      initiator: authUser,
+      receiver,
+    });
+
+    await this.conversationRepository.save(conversation);
+
+    return ResponseProvider.getSuccessResponse({
+      data: { conversation },
+      message: 'Conversation created successfully',
+    });
+  }
+
+  /**
+   * Creates a conversation and sends the first message in the same transaction.
+   * @param authUser Authenticated user initiating the conversation
+   * @param dto DTO containing receiver ID and initial message content
+   */
+  async createConversationWithMessage(authUser: AuthUser, dto: CreateConversationWithMessageDto) {
+    const receiver = await this.userRepository.findOne({
+      where: { id: dto.receiver_id },
+    });
+
+    if (!receiver) {
+      throw new BadRequestException('Sorry, receiver account does not exist');
+    }
+
+    const conversation = this.conversationRepository.create({
+      initiator: authUser,
+      receiver,
+    });
+
+    await this.conversationRepository.save(conversation);
+
+    const message = this.messageRepository.create({
+      message: dto.message,
+      sender: authUser,
+      conversation,
+      receiver,
+    });
+
+    await this.messageRepository.save(message);
+
+    return ResponseProvider.getSuccessResponse({
+      data: { conversation, message },
+      message: 'Conversation and message created successfully',
+    });
+  }
+  async sendMessage(authUser: AuthUser, conversationId: string, requestData: SendMessageDto) {
+    const res = await this.findOne(authUser.id, conversationId)
+    const { conversation } = res.data
+
+    const replyMessage = await this.messageRepository.findOne({
+      where: {
+        id: requestData.reply_to_message_id
+      }
+    })
+
+
+    const message = this.messageRepository.create({
+      message: requestData.message ?? "",
+      conversation,
+      sender: authUser,
+      reply_to: replyMessage ?? undefined,
+      receiver: conversation.initiator.id == authUser.id ? conversation.receiver : conversation.initiator
+    })
+
+    await this.messageRepository.save(message)
+
+    if (requestData.message_type === MessageType.ATTACHMENT) {
+      const attachments = await Promise.all(requestData.attachments.map(async (attachment) => {
+        const newAttachment = this.attachmentRepository.create({
+          message,
+          type: attachment.attachment_type,
+          file_type: attachment.file_type,
+          file_size: attachment.file_size,
+          file_name: attachment.file_name,
+          file_url: attachment.file_url,
+          file_duration: attachment.file_duration,
+        })
+
+        await this.attachmentRepository.save(newAttachment);
+        return newAttachment
+      }))
+
+      return ResponseProvider.getSuccessResponse({
+        data: {
+          message: {
+            ...message,
+            attachments,
+          }
+        }
+      })
+    }
+    if (requestData.message_type === MessageType.VOICE_NOTE) {
+      const voiceNote = this.voiceNoteRepository.create({
+        message,
+        file_type: requestData.voice_note.file_type,
+        file_size: requestData.voice_note.file_size,
+        file_name: requestData.voice_note.file_name,
+        file_url: requestData.voice_note.file_url,
+        file_duration: requestData.voice_note.file_duration,
+      })
+
+      await this.voiceNoteRepository.save(voiceNote);
+      return ResponseProvider.getSuccessResponse({
+        data: {
+          message: {
+            ...message,
+            voice_note: voiceNote
+          }
+        },
+        message: "Message sent successfully"
+      })
+    }
+
+
+    return ResponseProvider.getSuccessResponse({
+      data: { message },
+      message: "Message sent successfully"
+    })
+
+
+  }
+
+  /**
+   * Retrieves all active conversations involving the authenticated user.
+   * @param userId Authenticated user ID
+   */
+  async findAll(userId: string) {
+    const conversations = await this.conversationRepository
+      .createQueryBuilder('conversation')
+      .leftJoinAndSelect('conversation.messages', 'messages')
+      .leftJoinAndSelect('conversation.issue', 'issue')
+      .leftJoinAndSelect('conversation.receiver', 'receiver')
+      .leftJoinAndSelect('conversation.initiator', 'initiator')
+      .where('initiator.id = :userId OR receiver.id = :userId', { userId })
+      .andWhere('conversation.status = :status', { status: 'ACTIVE' })
+      .getMany();
+
+    return ResponseProvider.getSuccessResponse({
+      data: { conversations },
+      message: 'Conversations retrieved successfully',
+    });
+  }
+
+  /**
+   * Retrieves a single conversation by ID if the user is a participant.
+   * @param userId Authenticated user ID
+   * @param conversationId ID of the conversation to retrieve
+   */
+  async findOne(userId: string, conversationId: string) {
+    const conversation = await this.conversationRepository
+      .createQueryBuilder('conversation')
+      .leftJoinAndSelect('conversation.messages', 'messages')
+      .leftJoinAndSelect('conversation.issue', 'issue')
+      .leftJoinAndSelect('conversation.receiver', 'receiver')
+      .leftJoinAndSelect('conversation.initiator', 'initiator')
+      .leftJoinAndSelect('conversation.pinned_conversation', 'pined_conversation')
+      .leftJoinAndSelect('conversation.muted_conversation', 'muted_conversation')
+      .leftJoinAndSelect('conversation.blocked_conversation', 'blocked_conversation')
+      .where('initiator.id = :userId OR receiver.id = :userId', { userId })
+      .andWhere('conversation.id = :id', { id: conversationId })
+      .getOne();
+
+    if (!conversation) {
+      throw new NotFoundException('No conversation found');
+    }
+
+    const messages = await this.messageRepository.find({
+      where:{
+        conversation:{
+          id:conversation.id
+        }
+      },
+      relations:{
+        call_attempt:true,
+        attachments:true,
+        receiver:true,
+        voice_note:true
+      }
+    })
+
+    const conversationData = {
+      ...conversation,
+      messages
+    }
+
+    return ResponseProvider.getSuccessResponse({
+      data: { conversation:conversationData },
+      message: 'Conversation retrieved successfully',
+    });
+  }
+  async deleteConversation(userId: string, conversationId: string) {
+    await this.findOne(userId, conversationId)
+
+    await this.messageRepository.delete({
+      conversation: {
+        id: conversationId
+      }
+    })
+    await this.conversationRepository.delete({
+      id: conversationId
+    })
+
+    return ResponseProvider.getSuccessResponse({
+      data: { conversationId },
+      message: 'Conversation deleted successfully',
+    });
+  }
+  async updateConversation(authUser: AuthUser, conversationId: string, updateConversationDto: UpdateConversationDto) {
+    const res = await this.findOne(authUser.id, conversationId)
+
+    const { conversation } = res.data
+
+    if (updateConversationDto.action === ConversationAction.BLOCK) {
+      const blockedConversation = await this.blockedConversationRepo.findOne({
+        where: {
+          conversation: { id: conversation.id },
+          blocked_by: { id: authUser.id }
+        }
+      })
+      if (blockedConversation) throw new BadRequestException("Sorry this conversation is already blocked please try to unblock");
+      const newBlockedConversation = this.blockedConversationRepo.create({
+        conversation,
+        blocked_by: authUser
+      })
+      await this.blockedConversationRepo.save(newBlockedConversation);
+    }
+    if (updateConversationDto.action === ConversationAction.UNBLOCK) {
+      const blockedConversation = await this.blockedConversationRepo.findOne({
+        where: {
+          conversation: { id: conversation.id },
+          blocked_by: { id: authUser.id }
+        }
+      })
+      if (!blockedConversation) throw new BadRequestException("Sorry you cannot unblock a conversation that has not been blocked");
+      await this.blockedConversationRepo.delete({
+        conversation:{
+          id:conversationId
+        }
+      })
+    }
+    if (updateConversationDto.action === ConversationAction.MUTE) {
+      const muted = await this.mutedConversationRepo.findOne({
+        where: {
+          conversation: { id: conversation.id },
+          muted_by: { id: authUser.id }
+        }
+      })
+      if (muted) throw new BadRequestException("Sorry this conversation is already muted please try to unmute");
+      const newMutedConversation = this.mutedConversationRepo.create({
+        conversation,
+        muted_by: authUser
+      })
+      await this.mutedConversationRepo.save(newMutedConversation);
+    }
+    if (updateConversationDto.action === ConversationAction.UNMUTE) {
+      const mutedConversation = await this.mutedConversationRepo.findOne({
+        where: {
+          conversation: { id: conversation.id },
+          muted_by: { id: authUser.id }
+        }
+      })
+      if (!mutedConversation) throw new BadRequestException("Sorry this conversation is not muted please try to mute");
+      await this.mutedConversationRepo.delete({
+        conversation:{
+          id:conversationId
+        }
+      })
+
+    }
+    if (updateConversationDto.action === ConversationAction.PIN) {
+      const pinnedConversation = await this.pinnedConversationRepository.findOne({
+        where: {
+          conversation: { id: conversation.id },
+          pinned_by: { id: authUser.id }
+        }
+      })
+      if (pinnedConversation) throw new BadRequestException("Sorry this conversation is already pinned please try to unpin");
+      const newPinnedConversation = this.pinnedConversationRepository.create({
+        conversation,
+        pinned_by: authUser
+      })
+      await this.pinnedConversationRepository.save(newPinnedConversation);
+    }
+    if (updateConversationDto.action === ConversationAction.UNPIN) {
+      const pinnedConversation = await this.pinnedConversationRepository.findOne({
+        where: {
+          conversation: { id: conversation.id },
+          pinned_by: { id: authUser.id }
+        }
+      })
+      if (!pinnedConversation) throw new BadRequestException("Sorry this conversation is not pinned please try to pin");
+      await this.pinnedConversationRepository.delete({
+        conversation:{id:conversationId},
+      })
+    }
+
+    return ResponseProvider.getSuccessResponse({
+      data: { conversationId },
+      message: 'Conversation updated successfully',
+    });
+  }
+}

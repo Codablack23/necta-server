@@ -5,7 +5,7 @@ import { ContractorEntity } from "./contractor.entity";
 
 @Entity({ name: "worker_jobs" })
 export class WorkerJobsEntity {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn("uuid")
     id: string;
 
     @Column("longtext")

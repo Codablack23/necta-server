@@ -4,7 +4,7 @@ import { UserEntity } from "./user.entity";
 
 @Entity({ name: "worker_reviews" })
 export class WorkerReviews {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn("uuid")
     id: string;
 
     @Column("int")

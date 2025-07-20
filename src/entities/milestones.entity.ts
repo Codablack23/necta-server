@@ -16,7 +16,7 @@ import { MilestoneStatus } from "src/types";
 
 @Entity({ name: "job_offers_milestones" })
 export class MilestoneEntity {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn("uuid")
     id: string;
 
     @Column("bigint",{transformer:amountTransformer})

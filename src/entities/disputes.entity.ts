@@ -21,7 +21,7 @@ import { JobOffer } from '../job-offers/entities/job-offer.entity';
 
 @Entity({ name: "disputes" })
 export class DisputeEntity {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn("uuid")
     id: string;
 
     @OneToOne(() => IssueEntity, (issue) => issue.dispute)

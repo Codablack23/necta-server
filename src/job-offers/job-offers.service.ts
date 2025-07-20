@@ -13,6 +13,7 @@ import { MilestoneEntity } from 'src/entities/milestones.entity';
 import { WalletEntity } from 'src/entities/wallet.entity';
 import { TransactionEntity, TransactionPurpose, TransactionType, UserType } from 'src/entities/transactions.entity';
 import { JOB_OFFER_FEE } from 'src/constants';
+import { ConversationEntity } from 'src/entities/conversations.entity';
 
 
 
@@ -22,6 +23,9 @@ export class JobOffersService {
   constructor(
     @InjectRepository(JobOffersEntity)
     private jobOfferRepository: Repository<JobOffersEntity>,
+    
+    @InjectRepository(ConversationEntity)
+    private conversationRepository: Repository<ConversationEntity>,
 
     @InjectRepository(UserEntity)
     private userRepository: Repository<UserEntity>,
@@ -42,12 +46,16 @@ export class JobOffersService {
 
   async create(user: AuthUser, createJobOfferDto: CreateJobOfferDto) {
 
+    console.log(createJobOfferDto.service_provider_id)
+
     const service = await this.userRepository.findOne({
       where: {
         id: createJobOfferDto.service_provider_id,
         account_type: In([AccountType.CONTRACTOR, AccountType.WORKER])
       }
     })
+
+
 
     if (!service) {
       throw new BadRequestException("Sorry this service can't be found and doesn't exist")
@@ -61,9 +69,18 @@ export class JobOffersService {
       ...sanitizedJobOfferDto,
       sender: user,
       service,
-    })
+    }) 
+
 
     const jobOffer = await this.jobOfferRepository.save(jobOfferData)
+
+    const newConversation = this.conversationRepository.create({
+      job_offer:jobOffer,
+      initiator:user,
+      receiver:service,
+    })
+
+    this.conversationRepository.save(newConversation);
 
     await Promise.all(milestones.map((milestone) => {
       const newMilestone = this.milestoneRepository.create({
@@ -94,8 +111,19 @@ export class JobOffersService {
           sender: {
             id: user.id
           }
+        },
+        relations: {
+          milestones: true,
+          disputes: true,
+          service: {
+            worker_profile:true,
+            contractor_profile:true,
+          },
         }
-      })
+      }
+
+      )
+
 
       return ResponseProvider.getSuccessResponse({
         data: { jobOffers },
@@ -118,32 +146,86 @@ export class JobOffersService {
 
   async findOne(user: AuthUser, id: string) {
     if (user.account_type === AccountType.CLIENT) {
-      const jobOffer = await this.jobOfferRepository.findOne({
+      const jobOfferRes = await this.jobOfferRepository.findOne({
         where: {
           id,
           sender: {
             id: user.id
           }
+        },
+        relations: {
+          milestones: true,
+          conversation:true,
+          disputes: true,
+          sender:{
+            client_profile:true,
+          },
+          service: {
+            worker_profile:true,
+            contractor_profile:true,
+          },
         }
       })
 
-      if (!jobOffer) throw new NotFoundException("Sorry this job offer cannot be found");
+      if (!jobOfferRes) throw new NotFoundException("Sorry this job offer cannot be found");
+
+      const jobService = jobOfferRes.service
+
+      const profile = {
+        email:jobService.email,
+        service_id:jobService.id,
+        account_type:jobService.account_type,
+        ...jobService.worker_profile,
+        ...jobService.contractor_profile,
+      }
+
+
+      const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes,["service","conversation"])
+
+      const jobOffer = {
+        ...cleanedJobOffer,
+        service_id:profile.service_id,
+        profile,
+        conversation_id:jobOfferRes.conversation?.id
+      }
 
       return ResponseProvider.getSuccessResponse({
         data: { jobOffer },
         message: "Job Offers retrived successfully"
       })
     }
-    const jobOffer = await this.jobOfferRepository.findOne({
+    const jobOfferRes = await this.jobOfferRepository.findOne({
       where: {
         id,
         service: {
           id: user.id
         }
+      },
+      relations: {
+        conversation:true,
+        milestones: true,
+        sender:{
+          client_profile:true,
+        },
+        disputes: true,
       }
     })
 
-    if (!jobOffer) throw new NotFoundException("Sorry this job offer cannot be found");
+    if (!jobOfferRes) throw new NotFoundException("Sorry this job offer cannot be found");
+    const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes,["sender","conversation"])
+
+
+
+    const client = jobOfferRes.sender.client_profile
+
+    const jobOffer = {
+      ...cleanedJobOffer,
+      client_id:jobOfferRes.sender.id,
+      conversation_id:jobOfferRes.conversation?.id,
+      client
+    }
+
+    console.log({client})
 
 
     return ResponseProvider.getSuccessResponse({
@@ -174,7 +256,7 @@ export class JobOffersService {
         'You cannot reject this offer. It may not exist or you are not authorized to act on it.'
       );
     }
-    if(jobOffer.status !== JobOfferStatus.PENDING){
+    if (jobOffer.status !== JobOfferStatus.PENDING) {
       throw new ForbiddenException("You cannot reject this offer. Only pending job offers can be rejected.")
     }
 
@@ -184,10 +266,10 @@ export class JobOffersService {
     await this.jobOfferRepository.save(jobOffer)
 
     return ResponseProvider.getSuccessResponse({
-      data:{
-        job_offer_id:id,
+      data: {
+        job_offer_id: id,
       },
-      message:"Job Offer Rejected successfully"
+      message: "Job Offer Rejected successfully"
     })
   }
   async acceptOffer(id: string, userId: string) {
@@ -208,7 +290,7 @@ export class JobOffersService {
         'You cannot reject this offer. It may not exist or you are not authorized to act on it.'
       );
     }
-    if(jobOffer.status !== JobOfferStatus.PENDING){
+    if (jobOffer.status !== JobOfferStatus.PENDING) {
       throw new ForbiddenException("You cannot accept this offer. Only pending job offers can be accepted.")
     }
 
@@ -218,14 +300,14 @@ export class JobOffersService {
     await this.jobOfferRepository.save(jobOffer)
 
     return ResponseProvider.getSuccessResponse({
-      data:{
-        job_offer_id:id,
+      data: {
+        job_offer_id: id,
       },
-      message:"Job Offer Accepted successfully"
+      message: "Job Offer Accepted successfully"
     })
   }
 
-  async cancelOffer(id: string,userId:string) {
+  async cancelOffer(id: string, userId: string) {
     const jobOffer = await this.jobOfferRepository.findOne({
       where: {
         id,
@@ -243,7 +325,7 @@ export class JobOffersService {
         'You cannot reject this offer. It may not exist or you are not authorized to act on it.'
       );
     }
-    if(jobOffer.status !== JobOfferStatus.PENDING){
+    if (jobOffer.status !== JobOfferStatus.PENDING) {
       throw new ForbiddenException("You cannot cancel this offer. Only pending job offers can be cancelled.")
     }
 
@@ -253,10 +335,10 @@ export class JobOffersService {
     await this.jobOfferRepository.save(jobOffer)
 
     return ResponseProvider.getSuccessResponse({
-      data:{
-        job_offer_id:id,
+      data: {
+        job_offer_id: id,
       },
-      message:"Job Offer Cancelled successfully"
+      message: "Job Offer Cancelled successfully"
     })
   }
 

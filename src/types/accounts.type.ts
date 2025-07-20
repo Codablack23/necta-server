@@ -17,3 +17,17 @@ export enum UserStatus{
     SUSPENDED = "SUSPENDED",
     BLOCKED = "BLOCKED"
 }
+
+export enum KycStatus{
+    UNVERIFIED="UNVERIFIED",
+    VERIFIED="VERIFIED",
+    REJECTED="REJECTED",
+    PENDING="PENDING",
+    EXPIRED="EXPIRED",
+}
+export enum KYCStatus{
+    VERIFIED="VERIFIED",
+    REJECTED="REJECTED",
+    PENDING="PENDING",
+    EXPIRED="EXPIRED",
+}

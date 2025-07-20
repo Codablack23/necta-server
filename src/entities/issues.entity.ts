@@ -16,7 +16,7 @@ import { DisputeEntity } from "./disputes.entity";
 
 @Entity({ name: "issues" })
 export class IssueEntity {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn("uuid")
     id: string;
 
     @Column("datetime")

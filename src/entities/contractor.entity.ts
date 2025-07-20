@@ -15,7 +15,7 @@ import { WorkerJobsEntity } from "./works.entity";
 
 @Entity({ name: "contractors" })
 export class ContractorEntity {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn("uuid")
     id: string;
 
     @Column("longtext")
@@ -40,7 +40,7 @@ export class ContractorEntity {
     license?: Record<string, any>[]
 
     @Column("longtext")
-    profile_picture: string 
+    profile_picture: string
 
     @Column("longtext")
     banner: string

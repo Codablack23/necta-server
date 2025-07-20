@@ -12,7 +12,7 @@ import { UserEntity } from "./user.entity";
 
 @Entity({ name: "clients" })
 export class ClientEntity {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn("uuid")
     id: string;
 
     @Column("longtext")

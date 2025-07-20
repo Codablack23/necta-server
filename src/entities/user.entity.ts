@@ -26,6 +26,11 @@ import { JobOffersEntity } from "./offers.entity";
 import { MessageEntity } from "./messages.entity";
 import { ConversationEntity } from "./conversations.entity";
 import { DisputeEntity } from "./disputes.entity";
+import { KycRetryEntity } from "./kyc_retries.entity";
+import { BlockedConversationEntity } from "./blocked_conversations.entity";
+import { MutedConversationEntity } from "./muted_conversations.entity";
+import { CallAttemptEntity } from "./call_attempt.entity";
+import { PinnedConversationEntity } from "./pinned_conversations.entity";
 
 @Entity({ name: "users" })
 export class UserEntity {
@@ -86,6 +91,9 @@ export class UserEntity {
   @JoinColumn({ name: "contractor_profile_id" })
   contractor_profile: ContractorEntity;
 
+  @OneToMany(() => KycRetryEntity, (kycRetries) => kycRetries.user)
+  kyc_retries: KycRetryEntity[];
+
   @OneToMany(() => OtpEntity, (otp) => otp.user)
   otp: OtpEntity[];
 
@@ -105,7 +113,13 @@ export class UserEntity {
   sent_reviews: WorkerReviews[];
 
   @OneToMany(() => WorkerReviews, (review) => review.receiver)
-  received_reviews: WorkerReviews[];
+  received_reviews: WorkerReviews[]; 
+
+  @OneToMany(() => CallAttemptEntity, (callAttempt) => callAttempt.from)
+  caller: CallAttemptEntity[];
+
+  @OneToMany(() => CallAttemptEntity, (callAttempt) => callAttempt.to)
+  callee: CallAttemptEntity[];
 
   @OneToMany(() => MessageEntity, (message) => message.sender)
   sent_messages: MessageEntity[];
@@ -118,6 +132,15 @@ export class UserEntity {
 
   @OneToMany(() => ConversationEntity, (conversation) => conversation.receiver)
   received_conversations: ConversationEntity[];
+
+  @OneToMany(() => BlockedConversationEntity, (conversation) => conversation.blocked_by)
+  blocked_conversations: BlockedConversationEntity[];
+
+  @OneToMany(() => PinnedConversationEntity, (conversation) => conversation.pinned_by)
+  pinned_conversations: PinnedConversationEntity[];
+
+  @OneToMany(() => MutedConversationEntity, (conversation) => conversation.muted_by)
+  muted_conversations: MutedConversationEntity[];
 
   @OneToOne(() => KycEntity, (kyc) => kyc.user)
   @JoinColumn({ name: "kyc_id" })

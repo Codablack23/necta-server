@@ -75,6 +75,28 @@ export class OtpService {
     otpEntry.verified = true;
     await this.otpRepository.save(otpEntry);
   }
+async validateOtp(userId: string, code: string): Promise<void> {
+    const otpEntry = await this.otpRepository.findOne({
+      where: {
+        user: { id: userId },
+        verified: true,
+      },
+      order: { created_at: "DESC" },
+      relations: ["user"],
+    });
+
+    if (!otpEntry) throw new NotFoundException("OTP not found");
+
+    if (otpEntry.expires_at < new Date()) {
+      throw new UnauthorizedException("OTP has expired");
+    }
+
+    const isMatch = await bcrypt.compare(code, otpEntry.otp_hash);
+    if (!isMatch) {
+      throw new UnauthorizedException("Invalid OTP");
+    }
+
+  }
 
   /**
    * Invalidates (deletes) all OTPs after successful use
