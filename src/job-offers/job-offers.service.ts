@@ -80,7 +80,7 @@ export class JobOffersService {
       receiver:service,
     })
 
-    this.conversationRepository.save(newConversation);
+    await this.conversationRepository.save(newConversation);
 
     await Promise.all(milestones.map((milestone) => {
       const newMilestone = this.milestoneRepository.create({
