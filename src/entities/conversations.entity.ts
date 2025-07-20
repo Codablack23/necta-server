@@ -44,26 +44,22 @@ export class ConversationEntity {
     job_offer: JobOffersEntity
 
     @OneToMany(() => BlockedConversationEntity, (blocked) => blocked.conversation,{cascade:["remove"]})
-    @JoinColumn()
     blocked_conversation: BlockedConversationEntity[]
 
     @OneToMany(() => MutedConversationEntity, (muted) => muted.conversation,{cascade:["remove"]})
-    @JoinColumn()
     muted_conversation: MutedConversationEntity[]
 
     @OneToMany(() => PinnedConversationEntity, (pinned) => pinned.conversation,{cascade:["remove"]})
-    @JoinColumn()
     pinned_conversation: PinnedConversationEntity[]
 
     @OneToMany(() => MessageEntity, (message) => message.conversation)
-    @JoinColumn()
     messages: MessageEntity[];
 
-    @OneToMany(() => UserEntity, (user) => user.initiated_conversations)
+    @ManyToOne(() => UserEntity, (user) => user.initiated_conversations)
     @JoinColumn()
     initiator: UserEntity;
 
-    @OneToMany(() => UserEntity, (user) => user.received_conversations)
+    @ManyToOne(() => UserEntity, (user) => user.received_conversations)
     @JoinColumn()
     receiver: UserEntity;
 

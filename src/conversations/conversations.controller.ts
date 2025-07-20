@@ -6,14 +6,17 @@ import {
   Request,
   Patch,
   Delete,
+  UseGuards,
 } from '@nestjs/common';
 import { ConversationsService } from './conversations.service';
 import { CreateConversationDto, CreateConversationWithMessageDto } from './dto/create-conversation.dto';
 import { AuthRequest } from 'src/types';
 import { UpdateConversationDto } from './dto/update-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
+import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 // import { UpdateConversationDto } from './dto/update-conversation.dto';
 
+@UseGuards(JwtAuthGuard)
 @Controller('conversations')
 export class ConversationsController {
   constructor(private readonly conversationsService: ConversationsService) { }

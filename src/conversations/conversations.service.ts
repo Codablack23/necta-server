@@ -3,6 +3,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -216,40 +217,41 @@ export class ConversationsService {
    * @param conversationId ID of the conversation to retrieve
    */
   async findOne(userId: string, conversationId: string) {
-    const conversation = await this.conversationRepository
-      .createQueryBuilder('conversation')
-      .leftJoinAndSelect('conversation.messages', 'messages')
-      .leftJoinAndSelect('conversation.issue', 'issue')
-      .leftJoinAndSelect('conversation.receiver', 'receiver')
-      .leftJoinAndSelect('conversation.initiator', 'initiator')
-      .leftJoinAndSelect('conversation.pinned_conversation', 'pined_conversation')
-      .leftJoinAndSelect('conversation.muted_conversation', 'muted_conversation')
-      .leftJoinAndSelect('conversation.blocked_conversation', 'blocked_conversation')
-      .where('initiator.id = :userId OR receiver.id = :userId', { userId })
-      .andWhere('conversation.id = :id', { id: conversationId })
-      .getOne();
+
+    console.log({userId,conversationId})
+
+    const conversation = await this.conversationRepository.findOne({
+      where:{
+        id:conversationId
+      },
+      relations:{
+        muted_conversation:true,
+        pinned_conversation:true,
+        blocked_conversation:true,
+        initiator:true,
+        receiver:true,
+        messages:{
+          call_attempt:true,
+          sender:true,
+          receiver:true
+        }
+      }
+    })
+
+
 
     if (!conversation) {
       throw new NotFoundException('No conversation found');
     }
 
-    const messages = await this.messageRepository.find({
-      where:{
-        conversation:{
-          id:conversation.id
-        }
-      },
-      relations:{
-        call_attempt:true,
-        attachments:true,
-        receiver:true,
-        voice_note:true
-      }
-    })
+    console.log(conversation)
+
+    if(conversation.initiator?.id != userId && conversation.receiver?.id != userId) throw new UnauthorizedException("Invalid Conversation")
+
+
 
     const conversationData = {
       ...conversation,
-      messages
     }
 
     return ResponseProvider.getSuccessResponse({

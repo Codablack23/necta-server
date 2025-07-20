@@ -82,7 +82,6 @@ export class JobOffersEntity {
     sender: UserEntity;
 
     @OneToOne(() => ConversationEntity, (conversation) => conversation.job_offer)
-    @JoinColumn()
     conversation: ConversationEntity;
 
     @ManyToOne(() => UserEntity, (user) => user.received_job_offers)

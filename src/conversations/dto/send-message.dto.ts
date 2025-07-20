@@ -54,9 +54,6 @@ export class VoiceNoteDto {
 }
 
 export class SendMessageDto {
-  @IsUUID()
-  conversation_id: string;
-
   @IsEnum(MessageType)
   message_type: MessageType;
 

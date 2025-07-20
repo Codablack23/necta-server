@@ -69,7 +69,7 @@ export class JobOffersService {
       ...sanitizedJobOfferDto,
       sender: user,
       service,
-    }) 
+    })
 
 
     const jobOffer = await this.jobOfferRepository.save(jobOfferData)
@@ -169,6 +169,14 @@ export class JobOffersService {
 
       if (!jobOfferRes) throw new NotFoundException("Sorry this job offer cannot be found");
 
+      const conversation = await this.conversationRepository.findOne({
+        where:{
+          job_offer:{
+            id:jobOfferRes.id
+          }
+        }
+      });
+
       const jobService = jobOfferRes.service
 
       const profile = {
@@ -186,8 +194,10 @@ export class JobOffersService {
         ...cleanedJobOffer,
         service_id:profile.service_id,
         profile,
-        conversation_id:jobOfferRes.conversation?.id
+        conversation_id:conversation?.id
       }
+
+      console.log({jobOffer,jobOfferRes})
 
       return ResponseProvider.getSuccessResponse({
         data: { jobOffer },
@@ -214,18 +224,22 @@ export class JobOffersService {
     if (!jobOfferRes) throw new NotFoundException("Sorry this job offer cannot be found");
     const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes,["sender","conversation"])
 
-
+    const conversation = await this.conversationRepository.findOne({
+        where:{
+          job_offer:{
+            id:jobOfferRes.id
+          }
+        }
+      });
 
     const client = jobOfferRes.sender.client_profile
 
     const jobOffer = {
       ...cleanedJobOffer,
       client_id:jobOfferRes.sender.id,
-      conversation_id:jobOfferRes.conversation?.id,
+      conversation_id:conversation?.id,
       client
     }
-
-    console.log({client})
 
 
     return ResponseProvider.getSuccessResponse({
