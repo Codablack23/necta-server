@@ -34,13 +34,17 @@ export class CommonController {
   async uploadFile(
     @UploadedFile(new FileSizeValidationPipe) file: Express.Multer.File,
   ) {
-    const upload_url = await this.commonService.uploadFile(file);
+    try {
+        const upload_url = await this.commonService.uploadFile(file);
 
-    const response = ResponseProvider.getSuccessResponse({
-      data: { upload_url },
-      message: 'File uploaded successfully',
-    });
+      const response = ResponseProvider.getSuccessResponse({
+        data: { upload_url },
+        message: 'File uploaded successfully',
+      });
 
-    return response;
+      return response;
+    } catch (error) {
+      throw error;
+    }
   }
 }

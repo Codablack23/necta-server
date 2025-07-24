@@ -84,6 +84,9 @@ export class ConversationsService {
    * @param dto DTO containing receiver ID and initial message content
    */
   async createConversationWithMessage(authUser: AuthUser, dto: CreateConversationWithMessageDto) {
+
+    const requestData = dto;
+
     const receiver = await this.userRepository.findOne({
       where: { id: dto.receiver_id },
     });
@@ -108,9 +111,59 @@ export class ConversationsService {
 
     await this.messageRepository.save(message);
 
+    if (requestData.message_type === MessageType.ATTACHMENT) {
+      const attachments = await Promise.all(requestData.attachments.map(async (attachment) => {
+        const newAttachment = this.attachmentRepository.create({
+          message,
+          type: attachment.attachment_type,
+          file_type: attachment.file_type,
+          file_size: attachment.file_size,
+          file_name: attachment.file_name,
+          file_url: attachment.file_url,
+          file_duration: attachment.file_duration,
+        })
+
+        await this.attachmentRepository.save(newAttachment);
+        return newAttachment
+      }))
+
+      return ResponseProvider.getSuccessResponse({
+        data: {
+          conversation,
+          message: {
+            ...message,
+            attachments,
+          }
+        }
+      })
+    }
+    if (requestData.message_type === MessageType.VOICE_NOTE) {
+      const voiceNote = this.voiceNoteRepository.create({
+        message,
+        file_type: requestData.voice_note.file_type,
+        file_size: requestData.voice_note.file_size,
+        file_name: requestData.voice_note.file_name,
+        file_url: requestData.voice_note.file_url,
+        file_duration: requestData.voice_note.file_duration,
+      })
+
+      await this.voiceNoteRepository.save(voiceNote);
+      return ResponseProvider.getSuccessResponse({
+        data: {
+          conversation,
+          message: {
+            ...message,
+            voice_note: voiceNote
+          }
+        },
+        message: "Message sent successfully"
+      })
+    }
+
+
     return ResponseProvider.getSuccessResponse({
       data: { conversation, message },
-      message: 'Conversation and message created successfully',
+      message: 'Message sent successfully',
     });
   }
   async sendMessage(authUser: AuthUser, conversationId: string, requestData: SendMessageDto) {
@@ -127,6 +180,7 @@ export class ConversationsService {
     const message = this.messageRepository.create({
       message: requestData.message ?? "",
       conversation,
+      type: requestData.message_type,
       sender: authUser,
       reply_to: replyMessage ?? undefined,
       receiver: conversation.initiator.id == authUser.id ? conversation.receiver : conversation.initiator
@@ -145,6 +199,8 @@ export class ConversationsService {
           file_url: attachment.file_url,
           file_duration: attachment.file_duration,
         })
+
+        console.log({ newAttachment })
 
         await this.attachmentRepository.save(newAttachment);
         return newAttachment
@@ -195,15 +251,36 @@ export class ConversationsService {
    * @param userId Authenticated user ID
    */
   async findAll(userId: string) {
-    const conversations = await this.conversationRepository
+    const conversationsRes = await this.conversationRepository
       .createQueryBuilder('conversation')
       .leftJoinAndSelect('conversation.messages', 'messages')
       .leftJoinAndSelect('conversation.issue', 'issue')
       .leftJoinAndSelect('conversation.receiver', 'receiver')
+      .leftJoinAndSelect('receiver.contractor_profile', 'receiver_contractor_profile')
+      .leftJoinAndSelect('receiver.worker_profile', 'receiver_worker_profile')
+      .leftJoinAndSelect('receiver.client_profile', 'receiver_client_profile')
       .leftJoinAndSelect('conversation.initiator', 'initiator')
+      .leftJoinAndSelect('initiator.contractor_profile', 'initiator_contractor_profile')
+      .leftJoinAndSelect('initiator.worker_profile', 'initiator_worker_profile')
+      .leftJoinAndSelect('initiator.client_profile', 'initiator_client_profile')
       .where('initiator.id = :userId OR receiver.id = :userId', { userId })
       .andWhere('conversation.status = :status', { status: 'ACTIVE' })
       .getMany();
+
+
+    const conversations = conversationsRes.map((conversation) => {
+      return {
+        ...conversation,
+        receiver: {
+          id: conversation.receiver.id,
+          ...(conversation.receiver.client_profile ?? conversation.receiver.worker_profile ?? conversation.receiver.contractor_profile)
+        },
+        initiator: {
+          id: conversation.initiator.id,
+          ...(conversation.initiator.client_profile ?? conversation.initiator.worker_profile ?? conversation.initiator.contractor_profile)
+        }
+      }
+    })
 
     return ResponseProvider.getSuccessResponse({
       data: { conversations },
@@ -218,22 +295,24 @@ export class ConversationsService {
    */
   async findOne(userId: string, conversationId: string) {
 
-    console.log({userId,conversationId})
+    console.log({ userId, conversationId })
 
     const conversation = await this.conversationRepository.findOne({
-      where:{
-        id:conversationId
+      where: {
+        id: conversationId
       },
-      relations:{
-        muted_conversation:true,
-        pinned_conversation:true,
-        blocked_conversation:true,
-        initiator:true,
-        receiver:true,
-        messages:{
-          call_attempt:true,
-          sender:true,
-          receiver:true
+      relations: {
+        muted_conversation: true,
+        pinned_conversation: true,
+        blocked_conversation: true,
+        initiator: true,
+        receiver: true,
+        messages: {
+          call_attempt: true,
+          sender: true,
+          attachments: true,
+          voice_note: true,
+          receiver: true
         }
       }
     })
@@ -245,8 +324,11 @@ export class ConversationsService {
     }
 
     console.log(conversation)
+    conversation.messages.sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    );
 
-    if(conversation.initiator?.id != userId && conversation.receiver?.id != userId) throw new UnauthorizedException("Invalid Conversation")
+    if (conversation.initiator?.id != userId && conversation.receiver?.id != userId) throw new UnauthorizedException("Invalid Conversation")
 
 
 
@@ -255,7 +337,7 @@ export class ConversationsService {
     }
 
     return ResponseProvider.getSuccessResponse({
-      data: { conversation:conversationData },
+      data: { conversation: conversationData },
       message: 'Conversation retrieved successfully',
     });
   }
@@ -304,8 +386,8 @@ export class ConversationsService {
       })
       if (!blockedConversation) throw new BadRequestException("Sorry you cannot unblock a conversation that has not been blocked");
       await this.blockedConversationRepo.delete({
-        conversation:{
-          id:conversationId
+        conversation: {
+          id: conversationId
         }
       })
     }
@@ -332,8 +414,8 @@ export class ConversationsService {
       })
       if (!mutedConversation) throw new BadRequestException("Sorry this conversation is not muted please try to mute");
       await this.mutedConversationRepo.delete({
-        conversation:{
-          id:conversationId
+        conversation: {
+          id: conversationId
         }
       })
 
@@ -361,7 +443,7 @@ export class ConversationsService {
       })
       if (!pinnedConversation) throw new BadRequestException("Sorry this conversation is not pinned please try to pin");
       await this.pinnedConversationRepository.delete({
-        conversation:{id:conversationId},
+        conversation: { id: conversationId },
       })
     }
 

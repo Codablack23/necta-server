@@ -20,6 +20,7 @@ import {
   AddServiceBannerDto,
   AddServiceDescriptionDto,
 } from './dto/dto.service';
+import { ConversationEntity } from 'src/entities/conversations.entity';
 
 @Injectable()
 export class ServicesService {
@@ -35,6 +36,9 @@ export class ServicesService {
 
     @InjectRepository(WorkerJobsEntity)
     private jobRepo: Repository<WorkerJobsEntity>,
+    
+    @InjectRepository(ConversationEntity)
+    private conversationRepo: Repository<ConversationEntity>,
 
     private readonly workerSeeder: WorkerSeeder,
   ) {}
@@ -76,7 +80,7 @@ export class ServicesService {
    * Retrieves detailed info for a specific service by user ID.
    * @param id User ID
    */
-  async getServiceDetails(id: string) {
+  async getServiceDetails(id: string,userId:string) {
     const user = await this.userRepo.findOne({
       where: {
         id,
@@ -95,8 +99,24 @@ export class ServicesService {
       throw new NotFoundException('Service not found or has been deleted');
     }
 
+    const conversation = await this.conversationRepo.findOne({
+      where:{
+        initiator:{
+          id:userId
+        },
+        receiver:{
+          id:user.id
+        }
+      }
+    })
+
+    const service_details = {
+      ...user,
+      conversation
+    }
+
     return ResponseProvider.getSuccessResponse({
-      data: { service_details: user },
+      data: { service_details },
       message: 'Service details retrieved successfully',
     });
   }

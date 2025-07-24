@@ -2,23 +2,37 @@
 import { BadRequestException } from "@nestjs/common";
 import { ValidationError } from "class-validator";
 
-interface ErrorsObject{
-    [key: string]: string;
+interface ErrorsObject {
+  [key: string]: string;
 }
 
-export const useValidationException = (validationErrors:ValidationError[])=>{
+function extractErrors(errors: ValidationError[], parentPath = ''): ErrorsObject {
+  const result: ErrorsObject = {};
 
-    const errors:ErrorsObject = {};
+  for (const error of errors) {
+    const path = parentPath ? `${parentPath}.${error.property}` : error.property;
 
-    for(const error of validationErrors){
-        const constraints = Object.keys(error.constraints)
-        errors[error.property] = error.constraints[constraints[0]]
+    if (error.constraints) {
+      const messages = Object.values(error.constraints);
+      if (messages.length) result[path] = messages[0]; // Only first error message
     }
 
-    return new BadRequestException({
-        errors,
-        status:"failed",
-        message:errors[Object.keys(errors)[0]],
-        data:null
-    })
+    if (error.children && error.children.length > 0) {
+      const childErrors = extractErrors(error.children, path);
+      Object.assign(result, childErrors);
+    }
+  }
+
+  return result;
 }
+
+export const useValidationException = (validationErrors: ValidationError[]) => {
+  const errors = extractErrors(validationErrors);
+
+  return new BadRequestException({
+    errors,
+    status: "failed",
+    message: Object.values(errors)[0] || "Validation failed",
+    data: null,
+  });
+};

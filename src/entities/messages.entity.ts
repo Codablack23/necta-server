@@ -26,6 +26,9 @@ export class MessageEntity {
     @Column("longtext")
     message: string;
 
+    @Column("boolean",{default:false})
+    is_read: boolean;
+
     @ManyToOne(() => ConversationEntity, (conversation) => conversation.messages)
     @JoinColumn()
     conversation: ConversationEntity;

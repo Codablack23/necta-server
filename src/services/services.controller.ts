@@ -143,7 +143,7 @@ export class ServicesController {
   @ApiParam({ name: 'id', description: 'User ID of service provider' })
   @ApiOperation({ summary: 'Get detailed information about a single service provider' })
   @ApiResponse({ status: 200, description: 'Service details retrieved successfully.' })
-  async getServiceDetails(@Param('id') id: string) {
-    return this.servicesService.getServiceDetails(id);
+  async getServiceDetails(@Param('id') id: string, @Request() req:AuthRequest) {
+    return this.servicesService.getServiceDetails(id,req.user?.id);
   }
 }
