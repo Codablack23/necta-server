@@ -59,6 +59,7 @@ export class WalletController {
     return this.walletService.getWalletTransactions(req.user.id);
   }
 
+
   @Get('transactions/:id')
   @ApiOperation({ summary: 'Get details of a specific transaction' })
   @ApiResponse({ status: 200, description: 'Transaction detail retrieved successfully' })

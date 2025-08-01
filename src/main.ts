@@ -4,9 +4,14 @@ import { AppModule } from './app.module';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { useValidationException } from './middleware/validation.middleware';
 import { setupSwagger } from './swagger';
+import { join } from 'path';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  app.setBaseViewsDir(join(__dirname, '../..', 'views'));
+  app.setViewEngine('ejs'); // or 'ejs', 'pug'
 
   app.useGlobalPipes(
     new ValidationPipe({

@@ -31,6 +31,7 @@ import { BlockedConversationEntity } from "./blocked_conversations.entity";
 import { MutedConversationEntity } from "./muted_conversations.entity";
 import { CallAttemptEntity } from "./call_attempt.entity";
 import { PinnedConversationEntity } from "./pinned_conversations.entity";
+import { PaymentEntity } from "./payment.entity";
 
 @Entity({ name: "users" })
 export class UserEntity {
@@ -93,6 +94,9 @@ export class UserEntity {
 
   @OneToMany(() => KycRetryEntity, (kycRetries) => kycRetries.user)
   kyc_retries: KycRetryEntity[];
+
+  @OneToMany(() => PaymentEntity, (payments) => payments.user)
+  payments: PaymentEntity[];
 
   @OneToMany(() => OtpEntity, (otp) => otp.user)
   otp: OtpEntity[];

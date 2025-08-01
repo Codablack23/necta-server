@@ -13,6 +13,7 @@ import { ServicesModule } from './services/services.module';
 import { JobOffersModule } from './job-offers/job-offers.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { SocketsModule } from './sockets/sockets.module';
+import { PaymentsModule } from './payments/payments.module';
 import dbConfig from './config/db.config';
 
 @Module({
@@ -29,6 +30,7 @@ import dbConfig from './config/db.config';
     JobOffersModule,
     ConversationsModule,
     SocketsModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -18,5 +18,6 @@ import { OnboardingProvider } from 'src/providers/onboarding.provider';
   ],
   controllers: [WalletController],
   providers: [WalletService,OnboardingProvider],
+  exports:[WalletService]
 })
 export class WalletModule { }

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Redirecting to Paystack...</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        font-family: sans-serif;
+        background-color: #f7f7f7;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .spinner {
+        border: 6px solid #eee;
+        border-top: 6px solid #3498db;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      .message {
+        font-size: 16px;
+        color: #333;
+        margin-bottom: 20px;
+      }
+
+      .btn {
+        padding: 10px 20px;
+        background-color: #05c46b;
+        border: none;
+        color: white;
+        font-weight: bold;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      .btn:hover {
+        background-color: #04b360;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="spinner"></div>
+    <div class="message">
+      You’re being redirected to Paystack. If it doesn't happen automatically, click below:
+    </div>
+    <button class="btn" onclick="redirectToPaystack()">Pay Now</button>
+
+    <script>
+      function redirectToPaystack() {
+        window.location.href = "<%= authorization_url %>";
+      }
+
+      // Auto-redirect after 3 seconds
+      setTimeout(() => {
+        redirectToPaystack();
+      }, 3000);
+    </script>
+  </body>
+</html>

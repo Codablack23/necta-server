@@ -26,6 +26,9 @@ export interface IEnvironment {
   };
   SECRETS:{
     JWT_SECRET:string
+  },
+  PAYSTACK:{
+    PAYSTACK_SECRET:string
   }
 }
 
@@ -45,6 +48,9 @@ export const ENVIRONMENT: IEnvironment = {
   },
   SECRETS:{
     JWT_SECRET:process.env.JWT_SECRET
+  },
+  PAYSTACK:{
+    PAYSTACK_SECRET:process.env.PAYSTACK_SECRET
   },
   STORAGE:{
     BACKBLAZE_STORAGE_BUCKET:process.env.BACKBLAZE_STORAGE_BUCKET,

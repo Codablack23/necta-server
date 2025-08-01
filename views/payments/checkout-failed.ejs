@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Payment Failed</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: #ffe6e6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      text-align: center;
+      background: white;
+      padding: 2rem;
+      border-radius: 8px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.1);
+    }
+    .fail-icon {
+      font-size: 48px;
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="fail-icon">❌</div>
+    <h1>Payment Failed</h1>
+    <p>We were unable to process your payment.</p>
+    <% if (message) { %>
+      <p><strong>Reason:</strong> <%= message %></p>
+    <% } %>
+    <a href="/api/v1/payments/checkout/<%= paymentId %>">Try again</a>
+  </div>
+</body>
+</html>
+

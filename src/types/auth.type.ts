@@ -1,5 +1,5 @@
 /* eslint-disable prettier/prettier */
-import {Request} from "@nestjs/common";
+import { Request } from "express";
 import { UserEntity } from "src/entities/user.entity";
 
 export interface Data{

@@ -251,24 +251,51 @@ export class ConversationsService {
    * @param userId Authenticated user ID
    */
   async findAll(userId: string) {
-    const conversationsRes = await this.conversationRepository
-      .createQueryBuilder('conversation')
-      .leftJoinAndSelect('conversation.messages', 'messages')
-      .leftJoinAndSelect('conversation.issue', 'issue')
-      .leftJoinAndSelect('conversation.receiver', 'receiver')
-      .leftJoinAndSelect('receiver.contractor_profile', 'receiver_contractor_profile')
-      .leftJoinAndSelect('receiver.worker_profile', 'receiver_worker_profile')
-      .leftJoinAndSelect('receiver.client_profile', 'receiver_client_profile')
-      .leftJoinAndSelect('conversation.initiator', 'initiator')
-      .leftJoinAndSelect('initiator.contractor_profile', 'initiator_contractor_profile')
-      .leftJoinAndSelect('initiator.worker_profile', 'initiator_worker_profile')
-      .leftJoinAndSelect('initiator.client_profile', 'initiator_client_profile')
-      .where('initiator.id = :userId OR receiver.id = :userId', { userId })
-      .andWhere('conversation.status = :status', { status: 'ACTIVE' })
-      .getMany();
+
+    const conversationList = await this.conversationRepository.find({
+      where:[
+        {initiator:{id:userId}},
+        {receiver:{id:userId}},
+      ],
+      relations:{
+        initiator:{
+          worker_profile:true,
+          client_profile:true,
+          contractor_profile:true,
+        },
+        receiver:{
+          worker_profile:true,
+          client_profile:true,
+          contractor_profile:true,
+        },
+        messages:true,
+        job_offer:true,
+      }
+    });
+
+    // const conversationsRes = await this.conversationRepository
+    //   .createQueryBuilder('conversation')
+    //   .leftJoinAndSelect('conversation.messages', 'messages')
+    //   .leftJoinAndSelect('conversation.job_offer', 'job_offer')
+    //   .leftJoinAndSelect('conversation.issue', 'issue')
+    //   .leftJoinAndSelect('conversation.receiver', 'receiver')
+    //   .leftJoinAndSelect('receiver.contractor_profile', 'receiver_contractor_profile')
+    //   .leftJoinAndSelect('receiver.worker_profile', 'receiver_worker_profile')
+    //   .leftJoinAndSelect('receiver.client_profile', 'receiver_client_profile')
+    //   .leftJoinAndSelect('conversation.initiator', 'initiator')
+    //   .leftJoinAndSelect('initiator.contractor_profile', 'initiator_contractor_profile')
+    //   .leftJoinAndSelect('initiator.worker_profile', 'initiator_worker_profile')
+    //   .leftJoinAndSelect('initiator.client_profile', 'initiator_client_profile')
+    //   .where('initiator.id = :userId OR receiver.id = :userId', { userId })
+    //   .andWhere('conversation.status = :status', { status: 'ACTIVE' })
+    //   .getMany();
 
 
-    const conversations = conversationsRes.map((conversation) => {
+      // console.log({conversationList,conversationsRes})
+
+    const conversations = conversationList
+    .filter(conversation=>!conversation.job_offer)
+    .map((conversation) => {
       return {
         ...conversation,
         receiver: {

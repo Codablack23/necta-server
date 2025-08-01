@@ -48,61 +48,64 @@ export class WalletService {
     })
   }
 
-  async fundWallet(userId:string, fundWalletDto: FundWalletDto) {
+ async fundWallet(userId: string, fundWalletDto: FundWalletDto) {
+  let wallet = await this.walletRepository.findOne({
+    where: { user: { id: userId } },
+    relations: { transactions: true, user: true },
+  });
 
-    const wallet = await this.walletRepository.findOne({
-        where: {
-          user:{
-            id:userId
-          }
-        },
-        relations: {
-          transactions:true,
-          user:true
-        },
-      });
+  // Auto-create wallet if not found
+  if (!wallet) {
+    const user = await this.userRepositoey.findOneBy({ id: userId });
+    if (!user) throw new NotFoundException('User not found');
 
-    if (!wallet) throw new NotFoundException("Wallet not found");
-
-    const systemChargeAmount = fundWalletDto.amount * 0.05;
-
-    const fundTransaction = this.transactionRepository.create({
-      amount: fundWalletDto.amount,
-      wallet,
-      purpose: TransactionPurpose.FUNDING,
-      userType: (wallet.user.account_type as unknown) as UserType,
-      type: TransactionType.CREDIT,
-      currency: "NGN"
+    wallet = this.walletRepository.create({
+      user,
     });
 
-    const chargeTransaction = this.transactionRepository.create({
-      amount: systemChargeAmount,
-      wallet,
-      purpose: TransactionPurpose.FUNDING,
-      userType: (wallet.user.account_type as unknown) as UserType,
-      type: TransactionType.DEBIT,
-      currency: "NGN"
-    });
-
-    const systemChargeTransaction = this.transactionRepository.create({
-      amount: systemChargeAmount,
-      purpose: TransactionPurpose.FUNDING,
-      userType: UserType.SYSTEM,
-      type: TransactionType.CREDIT,
-      currency: "NGN"
-    });
-
-    await this.transactionRepository.save([
-      fundTransaction,
-      chargeTransaction,
-      systemChargeTransaction
-    ]);
-
-    return ResponseProvider.getSuccessResponse({
-      data: { transaction: fundTransaction },
-      message: "Wallet funded successfully"
-    });
+    await this.walletRepository.save(wallet);
   }
+
+  const systemChargeAmount = fundWalletDto.amount * 0.05;
+
+  const fundTransaction = this.transactionRepository.create({
+    amount: fundWalletDto.amount,
+    wallet,
+    purpose: TransactionPurpose.FUNDING,
+    userType: wallet.user.account_type as unknown as UserType,
+    type: TransactionType.CREDIT,
+    currency: 'NGN',
+  });
+
+  const chargeTransaction = this.transactionRepository.create({
+    amount: systemChargeAmount,
+    wallet,
+    purpose: TransactionPurpose.FUNDING,
+    userType: wallet.user.account_type as unknown as UserType,
+    type: TransactionType.DEBIT,
+    currency: 'NGN',
+  });
+
+  const systemChargeTransaction = this.transactionRepository.create({
+    amount: systemChargeAmount,
+    purpose: TransactionPurpose.FUNDING,
+    userType: UserType.SYSTEM,
+    type: TransactionType.CREDIT,
+    currency: 'NGN',
+  });
+
+  await this.transactionRepository.save([
+    fundTransaction,
+    chargeTransaction,
+    systemChargeTransaction,
+  ]);
+
+  return ResponseProvider.getSuccessResponse({
+    data: { transaction: fundTransaction },
+    message: 'Wallet funded successfully',
+  });
+}
+
 
   async withdrawFunds(userId:string, withdrawDto: WithdrawFundDto) {
     const wallet = await this.walletRepository.findOne({
