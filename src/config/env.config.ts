@@ -15,6 +15,9 @@ export interface IEnvironment {
     PORT: string;
     USERNAME: string;
     PASSWORD: string;
+  };  
+  OAUTH: {
+    GOOGLE_OAUTH_CLIENT_ID: string;
   };
   STORAGE: {
     BACKBLAZE_STORAGE_BUCKET: string;
@@ -59,5 +62,9 @@ export const ENVIRONMENT: IEnvironment = {
     BACKBLAZE_STORAGE_APP_KEY_ID:process.env.BACKBLAZE_STORAGE_APP_KEY_ID,
     BACKBLAZE_STORAGE_BUCKET_ENDPOINT:process.env.BACKBLAZE_STORAGE_BUCKET_ENDPOINT,
     BUNNY_ACCESS_KEY:process.env.BUNNY_ACCESS_KEY
+  },
+  OAUTH:{
+    GOOGLE_OAUTH_CLIENT_ID:process.env.GOOGLE_OAUTH_CLIENT_ID
   }
+
 };

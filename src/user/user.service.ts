@@ -1,6 +1,6 @@
 /* eslint-disable prettier/prettier */
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { UpdateUserDto, UpdatePasswordDto, UpdatePinDto } from './dto/update-user.dto';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { UpdateUserDto, UpdatePasswordDto, UpdatePinDto, VerifyPinDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from 'src/entities/user.entity';
 import { Repository } from 'typeorm';
@@ -46,23 +46,23 @@ export class UserService {
         client_profile: true,
         contractor_profile: true,
         worker_profile: true,
-        kyc:true,
+        kyc: true,
       },
     })
 
 
     const profileData = {
       ...userProfile,
-      is_verified:!!userProfile.kyc,
-      profile:userProfile.contractor_profile ?? userProfile.worker_profile
+      is_verified: !!userProfile.kyc,
+      profile: userProfile.contractor_profile ?? userProfile.worker_profile
     }
 
-    const profile = Sanitizer.sanitizeObject(profileData,[
-      "password","security_question","security_question_answer","contractor_profile","worker_profile","kyc"
+    const profile = Sanitizer.sanitizeObject(profileData, [
+      "password", "security_question", "security_question_answer", "contractor_profile", "worker_profile", "kyc"
     ])
 
     return ResponseProvider.getSuccessResponse({
-      data: { profile },
+      data: { user: profile },
       message: "Profile Retrieved successfully"
     })
   }
@@ -133,14 +133,19 @@ export class UserService {
     });
   }
 
-  async changePassword(userId:string,updatePasswordDto:UpdatePasswordDto){
+  async changePassword(userId: string, updatePasswordDto: UpdatePasswordDto) {
     const user = await this.userRepository.findOne({
-      where:{
-        id:userId
+      where: {
+        id: userId
       }
     })
 
-    if(!user) throw new UnauthorizedException("Sorry you are not logged in ");
+    if (!user) throw new UnauthorizedException("Sorry you are not logged in ");
+
+    const isPasswordValid = await bcrypt.compare(updatePasswordDto.current_password, user.password)
+
+    if (!isPasswordValid) throw new UnauthorizedException("Current password is incorrect.")
+
     const password = await bcrypt.hash(updatePasswordDto.password, 10)
     user.password = password;
     this.userRepository.save(user);
@@ -150,20 +155,45 @@ export class UserService {
     });
 
   }
-  async changePin(userId:string,updatePasswordDto:UpdatePinDto){
+  async changePin(userId: string, updatePinDto: UpdatePinDto) {
     const user = await this.userRepository.findOne({
-      where:{
-        id:userId
+      where: {
+        id: userId
       }
     })
 
-    if(!user) throw new UnauthorizedException("Sorry you are not logged in ");
-    const pin = await bcrypt.hash(updatePasswordDto.pin, 10)
+    if (!user) throw new UnauthorizedException("Sorry you are not logged in ");
+
+    const isPinValid = await bcrypt.compare(updatePinDto.current_pin, user.pin);
+    if (!isPinValid) throw new UnauthorizedException("Invalid current PIN");
+
+    const isNewPinSame = await bcrypt.compare(updatePinDto.pin, user.pin);
+    if (isNewPinSame) throw new BadRequestException("New PIN must be different from current PIN");
+
+    const pin = await bcrypt.hash(updatePinDto.pin, 10)
     user.pin = pin;
-    this.userRepository.save(user);
+    await this.userRepository.save(user);
 
     return ResponseProvider.getSuccessResponse({
       message: "Pin Changed successfully"
+    });
+
+  }
+  async verifyPin(userId: string, verifyPinDto: VerifyPinDto) {
+    const user = await this.userRepository.findOne({
+      where: {
+        id: userId
+      }
+    })
+
+    if (!user) throw new UnauthorizedException("Sorry you are not logged in ");
+
+    const isPinValid = await bcrypt.compare(verifyPinDto.pin, user.pin);
+    if (!isPinValid) throw new UnauthorizedException("Invalid Pin");
+
+
+    return ResponseProvider.getSuccessResponse({
+      message: "Pin Verified Successfully"
     });
 
   }

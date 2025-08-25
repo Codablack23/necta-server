@@ -1,4 +1,16 @@
+/* eslint-disable prettier/prettier */
 import { PartialType } from '@nestjs/swagger';
-import { CreateJobOfferDto } from './create-job-offer.dto';
+import { CreateJobOfferDto, MilestoneDto } from './create-job-offer.dto';
+import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
-export class UpdateJobOfferDto extends PartialType(CreateJobOfferDto) {}
+
+
+class UpdateMilestongDto extends MilestoneDto{
+    @IsOptional()
+    @IsNotEmpty()
+    @IsString()
+    id?:string
+}
+export class UpdateJobOfferDto extends PartialType(CreateJobOfferDto) {
+    milestones?: UpdateMilestongDto[];
+}

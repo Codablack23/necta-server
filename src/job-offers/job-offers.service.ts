@@ -45,9 +45,6 @@ export class JobOffersService {
   ) { }
 
   async create(user: AuthUser, createJobOfferDto: CreateJobOfferDto) {
-
-    console.log(createJobOfferDto.service_provider_id)
-
     const service = await this.userRepository.findOne({
       where: {
         id: createJobOfferDto.service_provider_id,

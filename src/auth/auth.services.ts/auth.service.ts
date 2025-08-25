@@ -1,6 +1,6 @@
 /* eslint-disable prettier/prettier */
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { CreateUserDto, ForgotPasswordDto, ResetPasswordDto, VerifyForgotPasswordOtpDto } from '../dto/auth.dto';
+import { CreateUserDto, ForgotPasswordDto, GoogleLoginDto, ResetPasswordDto, VerifyForgotPasswordDto } from '../dto/auth.dto';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -9,6 +9,8 @@ import { ResponseProvider } from 'src/providers/response.provider';
 import * as bcrypt from 'bcrypt';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
 import { OtpService } from './otp.service';
+import { MailProvider } from 'src/providers/mailer.provider';
+import { GoogleAuthService } from './oauth.service';
 
 
 @Injectable()
@@ -19,7 +21,8 @@ export class AuthService {
     private userReposiory: Repository<UserEntity>,
     private jwtService: JwtService,
     private onboardingProvider: OnboardingProvider,
-    private otpService:OtpService
+    private otpService:OtpService,
+    private googleAuthService:GoogleAuthService,
   ) { }
 
   async register(createUserDto: CreateUserDto) {
@@ -128,7 +131,12 @@ export class AuthService {
 
     if(!user) throw new BadRequestException("User does not exist")
 
-    await this.otpService.generateOtp(user);
+    const otp = await this.otpService.generateOtp(user);
+      await MailProvider.sendMail({
+          to:user.email,
+          subject:"Forgot Password",
+          html:`<p>Your Otp is ${otp} this expires in 10 minutes</p>`
+        })
 
     return ResponseProvider.getSuccessResponse({
       data:{
@@ -138,7 +146,28 @@ export class AuthService {
     })
   }
 
-  async verifyForgotPasswordOtp(verifyOtpDto:VerifyForgotPasswordOtpDto){
+  async loginWithGoogle(googleLoginDto:GoogleLoginDto){
+
+    const payload = await this.googleAuthService.verifyGoogleToken(googleLoginDto.access_token)
+    const user = await this.userReposiory.findOne({
+      where:{
+        email:payload.email
+      }
+    })
+    if(user){
+      return this.loginUser(user)
+    }
+    const newUserInstance = this.userReposiory.create({
+      email:user.email,
+      password:user.email
+    })
+    const newUser = await this.userReposiory.save(newUserInstance)
+    return this.loginUser(newUser);
+
+
+  }
+
+  async verifyForgotPasswordOtp(verifyOtpDto:VerifyForgotPasswordDto){
 
      const user = await this.userReposiory.findOne({
       where:{
@@ -146,15 +175,16 @@ export class AuthService {
       }
     })
 
-    if(!user) throw new BadRequestException("Invalid Otp code not exist");
+    if(!user) throw new BadRequestException("Invalid Otp, code not exist");
+    
 
-    await this.otpService.verifyOtp(user.id,verifyOtpDto.email)
+    await this.otpService.verifyOtp(user.id,verifyOtpDto.otp)
 
     return ResponseProvider.getSuccessResponse({
       data:{
         email:verifyOtpDto.email,
       },
-      message:"Otp verified request send successfully"
+      message:"Otp verified request sent successfully"
     })
 
   }
@@ -169,7 +199,7 @@ export class AuthService {
 
     if(!user) throw new BadRequestException("Invalid Otp code not exist");
 
-    this.otpService.validateOtp(user.id,resetPasswordDto.otp)
+    await this.otpService.validateOtp(user.id,resetPasswordDto.otp)
 
     const newPassword = await bcrypt.hash(resetPasswordDto.password,10)
 

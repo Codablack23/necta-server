@@ -9,15 +9,13 @@ import {
   Param,
 } from '@nestjs/common';
 import { AuthService } from './auth.services.ts/auth.service';
-import { CreateUserDto, ForgotPasswordDto, ResetPasswordDto, VerifyOtpDto } from './dto/auth.dto';
+import { CreateUserDto, ForgotPasswordDto, GoogleLoginDto, ResetPasswordDto, VerifyForgotPasswordDto, VerifyOtpDto } from './dto/auth.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { ApiBearerAuth, ApiBody, ApiParam } from '@nestjs/swagger';
 import { OtpService } from './auth.services.ts';
 import { MailProvider } from 'src/providers/mailer.provider';
-
-
 
 
 @Controller('auth')
@@ -43,6 +41,12 @@ export class AuthController {
   @Post("login")
   login(@Request() req:any) {
     return this.authService.loginUser(req.user);
+  }
+
+  @ApiBody({ type:GoogleLoginDto})
+  @Post("google-login")
+  loginWithGoogle(@Body() googleLoginDto:GoogleLoginDto) {
+    return this.authService.loginWithGoogle(googleLoginDto);
   }
 
   @Post("logout")
@@ -89,9 +93,8 @@ export class AuthController {
   async verifyOtp(@Body() verifyOtpDto: VerifyOtpDto,@Request() request: Request & { user: any }) {
     await this.otpService.verifyOtp(request.user.id,verifyOtpDto.otp)
     return ResponseProvider.getSuccessResponse({message:"Otp Verified successfully"});
-  } 
-  
-  
+  }
+
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiBody({ type:VerifyOtpDto})
@@ -106,6 +109,11 @@ export class AuthController {
   @Post("forgot-password")
   initiateForgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
     return this.authService.forgotPassword(forgotPasswordDto);
+  }
+
+  @Post("forgot-password/otp/verify")
+  verifyForgotPassword(@Body() verifyForgotPassword: VerifyForgotPasswordDto) {
+    return this.authService.verifyForgotPasswordOtp(verifyForgotPassword);
   }
 
   @Post("reset-password")

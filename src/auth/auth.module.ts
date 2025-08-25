@@ -13,7 +13,7 @@ import { JwtStrategy } from 'src/strategy/jwt.strategy';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
 import { OtpEntity } from 'src/entities/otp.entity';
 import { MailProvider } from 'src/providers/mailer.provider';
-import { OtpService } from './auth.services.ts';
+import { GoogleAuthService, OtpService } from './auth.services.ts';
 
 @Module({
   imports: [
@@ -31,7 +31,8 @@ import { OtpService } from './auth.services.ts';
     LocalStrategy,
     JwtStrategy,
     OnboardingProvider,
-    MailProvider
+    MailProvider,
+    GoogleAuthService,
   ],
 })
 export class AuthModule { }

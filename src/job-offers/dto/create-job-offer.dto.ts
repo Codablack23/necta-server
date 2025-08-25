@@ -15,7 +15,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { JobOfferPaymentType } from 'src/types';
 import { RequireMilestonesIfMilestonePayment } from '../validators/milestone.validator';
 
-class MilestoneDto {
+export class MilestoneDto {
   @ApiProperty({ example: 1500, description: 'Budget allocated for this milestone' })
   @IsNotEmpty()
   @IsNumber()

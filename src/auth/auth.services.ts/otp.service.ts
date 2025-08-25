@@ -85,6 +85,8 @@ async validateOtp(userId: string, code: string): Promise<void> {
       relations: ["user"],
     });
 
+    console.log({userId,otpEntry})
+
     if (!otpEntry) throw new NotFoundException("OTP not found");
 
     if (otpEntry.expires_at < new Date()) {

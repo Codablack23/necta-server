@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli.js -d data-source.ts",
-     "migration:generate": "ts-node scripts/generate-migration.ts",
+    "migration:generate": "ts-node scripts/generate-migration.ts",
     "migration:run": "npm run typeorm migration:run",
     "migration:revert": "npm run typeorm migration:revert",
     "build": "nest build",
@@ -49,6 +49,7 @@
     "class-validator": "^0.14.1",
     "dotenv": "^16.4.7",
     "ejs": "^3.1.10",
+    "google-auth-library": "^10.2.1",
     "mysql": "^2.18.1",
     "mysql2": "^3.14.0",
     "nodemailer": "^7.0.3",

@@ -32,6 +32,7 @@ import { MutedConversationEntity } from "./muted_conversations.entity";
 import { CallAttemptEntity } from "./call_attempt.entity";
 import { PinnedConversationEntity } from "./pinned_conversations.entity";
 import { PaymentEntity } from "./payment.entity";
+import { UserNotificationEntity } from "./user-notification.entity";
 
 @Entity({ name: "users" })
 export class UserEntity {
@@ -97,6 +98,9 @@ export class UserEntity {
 
   @OneToMany(() => PaymentEntity, (payments) => payments.user)
   payments: PaymentEntity[];
+  
+  @OneToMany(() => UserNotificationEntity, (notification) => notification.receiver)
+  notifications: UserNotificationEntity[];
 
   @OneToMany(() => OtpEntity, (otp) => otp.user)
   otp: OtpEntity[];
