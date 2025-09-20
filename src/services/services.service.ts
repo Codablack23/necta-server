@@ -36,12 +36,12 @@ export class ServicesService {
 
     @InjectRepository(WorkerJobsEntity)
     private jobRepo: Repository<WorkerJobsEntity>,
-    
+
     @InjectRepository(ConversationEntity)
     private conversationRepo: Repository<ConversationEntity>,
 
     private readonly workerSeeder: WorkerSeeder,
-  ) {}
+  ) { }
 
   /**
    * Retrieves all worker and contractor services with their profiles and reviews.
@@ -56,7 +56,7 @@ export class ServicesService {
         worker_profile: { jobs: true },
         received_reviews: true,
         sent_reviews: true,
-        kyc:true,
+        kyc: true,
       },
     });
 
@@ -66,7 +66,7 @@ export class ServicesService {
       profile: {
         ...(user.worker_profile ?? user.contractor_profile),
         reviews: user.received_reviews,
-        is_verified: user.kyc ?"Verified" : "Unverified"
+        is_verified: user.kyc ? "Verified" : "Unverified"
       },
     }));
 
@@ -80,7 +80,7 @@ export class ServicesService {
    * Retrieves detailed info for a specific service by user ID.
    * @param id User ID
    */
-  async getServiceDetails(id: string,userId:string) {
+  async getServiceDetails(id: string, userId: string) {
     const user = await this.userRepo.findOne({
       where: {
         id,
@@ -91,7 +91,7 @@ export class ServicesService {
         worker_profile: { jobs: true },
         received_reviews: true,
         sent_reviews: true,
-        kyc:true,
+        kyc: true,
       },
     });
 
@@ -100,18 +100,26 @@ export class ServicesService {
     }
 
     const conversation = await this.conversationRepo.findOne({
-      where:{
-        initiator:{
-          id:userId
+      where: {
+        initiator: {
+          id: userId
         },
-        receiver:{
-          id:user.id
+        receiver: {
+          id: user.id
         }
       }
     })
 
+
+
     const service_details = {
       ...user,
+      conversation_exists:!!conversation,
+      profile: {
+        ...user.contractor_profile,
+        ...user.worker_profile,
+        is_verified: user.kyc ? "Verified" : "Unverified"
+      },
       conversation
     }
 
