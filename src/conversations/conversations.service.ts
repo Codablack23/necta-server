@@ -253,23 +253,23 @@ export class ConversationsService {
   async findAll(userId: string) {
 
     const conversationList = await this.conversationRepository.find({
-      where:[
-        {initiator:{id:userId}},
-        {receiver:{id:userId}},
+      where: [
+        { initiator: { id: userId } },
+        { receiver: { id: userId } },
       ],
-      relations:{
-        initiator:{
-          worker_profile:true,
-          client_profile:true,
-          contractor_profile:true,
+      relations: {
+        initiator: {
+          worker_profile: true,
+          client_profile: true,
+          contractor_profile: true,
         },
-        receiver:{
-          worker_profile:true,
-          client_profile:true,
-          contractor_profile:true,
+        receiver: {
+          worker_profile: true,
+          client_profile: true,
+          contractor_profile: true,
         },
-        messages:true,
-        job_offer:true,
+        messages: true,
+        job_offer: true,
       }
     });
 
@@ -291,23 +291,36 @@ export class ConversationsService {
     //   .getMany();
 
 
-      // console.log({conversationList,conversationsRes})
+    // console.log({conversationList,conversationsRes})
 
     const conversations = conversationList
-    .filter(conversation=>!conversation.job_offer)
-    .map((conversation) => {
-      return {
-        ...conversation,
-        receiver: {
-          id: conversation.receiver.id,
-          ...(conversation.receiver.client_profile ?? conversation.receiver.worker_profile ?? conversation.receiver.contractor_profile)
-        },
-        initiator: {
-          id: conversation.initiator.id,
-          ...(conversation.initiator.client_profile ?? conversation.initiator.worker_profile ?? conversation.initiator.contractor_profile)
+      .filter(conversation => !conversation.job_offer)
+      .map((conversation) => {
+
+        const sortedMessages = [...conversation.messages].sort((a, b) => {
+          const dateA = new Date(a.created_at);
+          const dateB = new Date(b.created_at);
+          return dateB.getTime() - dateA.getTime(); // swap A and B
+        });
+
+        const unreadMessages = conversation.messages.filter(message => !message.is_read)
+
+        const last_message = sortedMessages.length > 0 ? sortedMessages[0] : null
+
+        return {
+          ...conversation,
+          receiver: {
+            id: conversation.receiver.id,
+            ...(conversation.receiver.client_profile ?? conversation.receiver.worker_profile ?? conversation.receiver.contractor_profile)
+          },
+          initiator: {
+            id: conversation.initiator.id,
+            ...(conversation.initiator.client_profile ?? conversation.initiator.worker_profile ?? conversation.initiator.contractor_profile)
+          },
+          last_message,
+          unread_messages: unreadMessages.length
         }
-      }
-    })
+      })
 
     return ResponseProvider.getSuccessResponse({
       data: { conversations },
