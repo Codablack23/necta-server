@@ -32,11 +32,17 @@ WORKDIR /nectere_server
 COPY package*.json ./
 RUN npm install --omit=dev --legacy-peer-deps
 
-# Copy built app only (no .env copied)
+# Copy built app
 COPY --from=builder /nectere_server/dist ./dist
+
+# ✅ Copy views directory (needed for res.render)
+COPY --from=builder /nectere_server/views ./views
+
+# ✅ (Optional) Copy public/assets if you have them
+# COPY --from=builder /nectere_server/public ./public
 
 # Expose application port
 EXPOSE 3000
 
 # Start the NestJS app
-CMD ["npm", "run","start:prod"]
+CMD ["npm", "run", "start:prod"]
