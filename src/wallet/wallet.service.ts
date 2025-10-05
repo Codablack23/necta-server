@@ -20,10 +20,11 @@ export class WalletService {
     private walletRepository: Repository<WalletEntity>, 
     
     @InjectRepository(UserEntity)
-    private userRepositoey: Repository<UserEntity>,
+    private userRepository: Repository<UserEntity>,
   ) { }
 
   async createWallet(userId:string) {
+    const user  = await this.userRepository.findOne({where:{id:userId}})
     const userWallet = await this.walletRepository.findOne({
       where:{
         user:{
@@ -33,16 +34,22 @@ export class WalletService {
       relations:{user:true}
     })
 
-    if(userWallet) throw new BadRequestException("Wallet has been created already");
+    if(userWallet && user.wallet) throw new BadRequestException("Wallet has been created already");
 
-    const user  = await this.userRepositoey.findOne({where:{id:userId}})
+    const wallet = this.walletRepository.create({})
+    const newWallet = await this.walletRepository.save(wallet)
 
-    const wallet = this.walletRepository.create({user})
-    await this.walletRepository.save(wallet)
+    user.wallet = newWallet
+    await this.userRepository.save(user)
+
+    const balance = await wallet.getAvailableBalance();
 
     return ResponseProvider.getSuccessResponse({
       data:{
-        wallet,
+        wallet:{
+          ...wallet,
+          balance,
+        },
       },
       message:"wallet created successfully"
     })
@@ -56,7 +63,7 @@ export class WalletService {
 
   // Auto-create wallet if not found
   if (!wallet) {
-    const user = await this.userRepositoey.findOneBy({ id: userId });
+    const user = await this.userRepository.findOneBy({ id: userId });
     if (!user) throw new NotFoundException('User not found');
 
     wallet = this.walletRepository.create({

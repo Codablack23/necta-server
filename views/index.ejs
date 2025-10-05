@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socket Test</title>
+</head>
+
+<body>
+
+</body>
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+    const socket = io("http://localhost:3000");
+
+    socket.on("connect", () => {
+        console.log("Connected:", socket.id);
+        socket.emit("message", "Hello from browser!");
+    });
+
+    socket.on("message", (data) => {
+        console.log("Message from server:", data);
+    });
+</script>
+
+</html>

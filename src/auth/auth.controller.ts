@@ -16,36 +16,34 @@ import { ResponseProvider } from 'src/providers/response.provider';
 import { ApiBearerAuth, ApiBody, ApiParam } from '@nestjs/swagger';
 import { OtpService } from './auth.services.ts';
 import { MailProvider } from 'src/providers/mailer.provider';
+import { OnboardingProvider } from 'src/providers/onboarding.provider';
 
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
-    private readonly otpService: OtpService
+    private readonly otpService: OtpService,
+    private readonly onboardingProvider: OnboardingProvider,
   ) { }
 
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Get()
   getAuthStatus(@Request() request: Request & { user: any }) {
-    const user = request.user
-    return ResponseProvider.getSuccessResponse({
-      data: { user },
-      message: "you are currently logged in"
-    })
+    return this.authService.getUserAuth(request.user)
   }
 
   @UseGuards(AuthGuard("local"))
-  @ApiBody({ type:CreateUserDto})
+  @ApiBody({ type: CreateUserDto })
   @Post("login")
-  login(@Request() req:any) {
+  login(@Request() req: any) {
     return this.authService.loginUser(req.user);
   }
 
-  @ApiBody({ type:GoogleLoginDto})
+  @ApiBody({ type: GoogleLoginDto })
   @Post("google-login")
-  loginWithGoogle(@Body() googleLoginDto:GoogleLoginDto) {
+  loginWithGoogle(@Body() googleLoginDto: GoogleLoginDto) {
     return this.authService.loginWithGoogle(googleLoginDto);
   }
 
@@ -55,21 +53,21 @@ export class AuthController {
 
   @Post("register")
   async register(@Body() createUserDto: CreateUserDto) {
-    const response =  await this.authService.register(createUserDto);
+    const response = await this.authService.register(createUserDto);
     const otp = await this.otpService.generateOtp(response.data.user)
-     await MailProvider.sendMail({
-      to:response.data.user.email,
-      subject:"Verify Otp",
-      html:`<p>Your Otp is ${otp} this expires in 5 minutes</p>`
+    await MailProvider.sendMail({
+      to: response.data.user.email,
+      subject: "Verify Otp",
+      html: `<p>Your Otp is ${otp} this expires in 5 minutes</p>`
     })
     return response;
   }
 
-  @ApiParam({ required:true,name:"email"})
+  @ApiParam({ required: true, name: "email" })
   @Post("verify-email/:email")
-  async verifyExistingEamil(@Param("email") email:string) {
+  async verifyExistingEamil(@Param("email") email: string) {
     await this.authService.checkForExistingUser(email);
-    return ResponseProvider.getSuccessResponse({message:"Email availble for use"});
+    return ResponseProvider.getSuccessResponse({ message: "Email availble for use" });
   }
 
   @UseGuards(JwtAuthGuard)
@@ -78,32 +76,45 @@ export class AuthController {
   async generateOtp(@Request() request: Request & { user: any }) {
     const otp = await this.otpService.generateOtp(request.user)
     await MailProvider.sendMail({
-      to:request.user.email,
-      subject:"Verify Otp",
-      html:`<p>Your Otp is ${otp} this expires in 5 minutes</p>`
+      to: request.user.email,
+      subject: "Verify Otp",
+      html: `<p>Your Otp is ${otp} this expires in 5 minutes</p>`
     })
 
-    return ResponseProvider.getSuccessResponse({message:"otp generated successfully"})
+    return ResponseProvider.getSuccessResponse({ message: "otp generated successfully" })
   }
 
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiBody({ type:VerifyOtpDto})
+  @ApiBody({ type: VerifyOtpDto })
   @Post("otp/verify")
-  async verifyOtp(@Body() verifyOtpDto: VerifyOtpDto,@Request() request: Request & { user: any }) {
-    await this.otpService.verifyOtp(request.user.id,verifyOtpDto.otp)
-    return ResponseProvider.getSuccessResponse({message:"Otp Verified successfully"});
+  async verifyOtp(@Body() verifyOtpDto: VerifyOtpDto, @Request() request: Request & { user: any }) {
+    await this.otpService.verifyOtp(request.user.id, verifyOtpDto.otp)
+   
+    if (verifyOtpDto.action) {
+      const sensitive_action_token = await this.authService.generateSensitiveToken(verifyOtpDto.action, request.user)
+      return ResponseProvider.getSuccessResponse({
+        message: "Otp Verified successfully",
+        data: {
+          sensitive_action_token
+        }
+      });
+    }
+
+    return ResponseProvider.getSuccessResponse({
+      message: "Otp Verified successfully",
+    });
   }
 
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiBody({ type:VerifyOtpDto})
+  @ApiBody({ type: VerifyOtpDto })
   @Post("/verify")
-  async verifyUser(@Body() verifyOtpDto: VerifyOtpDto,@Request() request: Request & { user: any }) {
-    await this.otpService.verifyOtp(request.user.id,verifyOtpDto.otp)
+  async verifyUser(@Body() verifyOtpDto: VerifyOtpDto, @Request() request: Request & { user: any }) {
+    await this.otpService.verifyOtp(request.user.id, verifyOtpDto.otp)
     await this.authService.verifyUser(request.user.id)
     await this.otpService.invalidateOtp(request.user.id)
-    return ResponseProvider.getSuccessResponse({message:"Otp Verified successfully"});
+    return ResponseProvider.getSuccessResponse({ message: "Otp Verified successfully" });
   }
 
   @Post("forgot-password")

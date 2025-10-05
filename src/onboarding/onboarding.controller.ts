@@ -20,7 +20,9 @@ import { OnboardingRequest } from './onboarding.type';
 import { AccountTypeGuard } from 'src/guards/onboarding/account-type.guard';
 import { OnboardingCompletedGuard } from 'src/guards/onboarding/completed.guard';
 import { AccountSelectedGuard, AddClientPreferenceGuard, PinGuard, ProfileGuard, ProfilePictureGuard, SecurityQuestionGuard, SelectEngineeringTypeGuard, SelectSkillsGuard } from 'src/guards/onboarding/steps.guard';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
+@ApiBearerAuth()
 @Controller('onboarding')
 @UseGuards(JwtAuthGuard)
 export class OnboardingController {

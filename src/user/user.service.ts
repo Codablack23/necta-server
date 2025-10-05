@@ -1,18 +1,19 @@
 /* eslint-disable prettier/prettier */
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { UpdateUserDto, UpdatePasswordDto, UpdatePinDto, VerifyPinDto } from './dto/update-user.dto';
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { UpdateUserDto, UpdatePasswordDto, UpdatePinDto, VerifyPinDto, UpdateUserLocationDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from 'src/entities/user.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { AccountType, AuthUser, KycStatus } from 'src/types';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { KycEntity } from 'src/entities/kyc.entity';
 import { Sanitizer } from 'src/providers/utils.provider';
-import { CompleteKycDto } from 'src/onboarding/dto/onboarding.dto';
+import { AddClientPreferenceDto, CompleteKycDto } from 'src/onboarding/dto/onboarding.dto';
 import { ClientEntity } from 'src/entities/client.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
 import * as bcrypt from 'bcrypt';
+import { UserLocationEntity } from 'src/entities/location.entity';
 
 
 
@@ -35,6 +36,8 @@ export class UserService {
     private workerRepository: Repository<WorkerEntity>,
     @InjectRepository(ContractorEntity)
     private contractorRepository: Repository<ContractorEntity>,
+    @InjectRepository(UserLocationEntity)
+    private userLocationRepo: Repository<UserLocationEntity>,
   ) { }
 
   async getProfile(user: AuthUser) {
@@ -132,6 +135,55 @@ export class UserService {
       message: "Profile updated successfully"
     });
   }
+  async updateLocation(user: AuthUser, locationDto: UpdateUserLocationDto) {
+
+    const location = await this.userLocationRepo.findOne({
+      where: {
+        user: {
+          id: user.id
+        }
+      }
+    })
+
+    if (location) {
+      Object.assign(location, locationDto)
+      await this.userLocationRepo.save(location)
+      return ResponseProvider.getSuccessResponse({
+        data: {
+          location: locationDto,
+        },
+        message: "Profile updated successfully"
+      });
+    }
+
+    const newlocation = this.userLocationRepo.create(locationDto)
+    await this.userLocationRepo.save(newlocation);
+
+    return ResponseProvider.getSuccessResponse({
+      data: {
+        location: locationDto,
+      },
+      message: "Location updated successfully"
+    });
+  }
+
+  async saveSeller(userId: string, sellerId: string) {
+
+    const seller = await this.userRepository.findOne({
+      where: {
+        id: sellerId,
+        account_type: In([AccountType.CONTRACTOR, AccountType.WORKER])
+      }
+    })
+
+    if (!seller) {
+      throw new NotFoundException(ResponseProvider.getSuccessResponse({
+        message: "Worker or Contractor account not found"
+      }))
+    }
+
+    return {}
+  }
 
   async changePassword(userId: string, updatePasswordDto: UpdatePasswordDto) {
     const user = await this.userRepository.findOne({
@@ -141,10 +193,6 @@ export class UserService {
     })
 
     if (!user) throw new UnauthorizedException("Sorry you are not logged in ");
-
-    const isPasswordValid = await bcrypt.compare(updatePasswordDto.current_password, user.password)
-
-    if (!isPasswordValid) throw new UnauthorizedException("Current password is incorrect.")
 
     const password = await bcrypt.hash(updatePasswordDto.password, 10)
     user.password = password;
@@ -164,9 +212,6 @@ export class UserService {
 
     if (!user) throw new UnauthorizedException("Sorry you are not logged in ");
 
-    const isPinValid = await bcrypt.compare(updatePinDto.current_pin, user.pin);
-    if (!isPinValid) throw new UnauthorizedException("Invalid current PIN");
-
     const isNewPinSame = await bcrypt.compare(updatePinDto.pin, user.pin);
     if (isNewPinSame) throw new BadRequestException("New PIN must be different from current PIN");
 
@@ -176,6 +221,32 @@ export class UserService {
 
     return ResponseProvider.getSuccessResponse({
       message: "Pin Changed successfully"
+    });
+
+  }
+  async updatePreferences(userId: string, preferenceDto: AddClientPreferenceDto) {
+
+    const client = await this.clientRepository.findOne({
+      where: {
+        user: {
+          id: userId
+        }
+      }
+    })
+
+    if (!client) {
+      throw new UnauthorizedException(ResponseProvider.getFailedResponse({
+        message: "You do not have a client profile"
+      }))
+    }
+
+    client.contractor_preference = preferenceDto.contractor_preference
+    client.worker_preference = preferenceDto.worker_preference
+
+    await this.clientRepository.save(client)
+
+    return ResponseProvider.getSuccessResponse({
+      message: "Preferences Updated successfully"
     });
 
   }

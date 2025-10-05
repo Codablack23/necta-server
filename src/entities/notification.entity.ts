@@ -5,11 +5,9 @@ import {
     CreateDateColumn,
     DeleteDateColumn,
     Entity,
-    OneToMany,
     PrimaryGeneratedColumn,
     UpdateDateColumn,
 } from "typeorm";
-import { UserNotificationEntity } from "./user-notification.entity";
 
 
 @Entity({ name: "notifications" })
@@ -24,12 +22,11 @@ export class NotificationEntity {
     context_type:NotificationContextType
 
     @Column("longtext",{nullable:true})
-    context_id:string
-
-    @OneToMany(()=>UserNotificationEntity,(userNotification)=>userNotification.notification)
-    user_notifications:UserNotificationEntity[]
+    title:string
     
-
+    @Column("longtext",{nullable:true})
+    message:string
+    
     @CreateDateColumn()
     created_at: string;
 

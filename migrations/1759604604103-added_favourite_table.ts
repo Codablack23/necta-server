@@ -1,9 +1,10 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
-export class DbSetup1753925707415 implements MigrationInterface {
-    name = 'DbSetup1753925707415'
+export class AddedFavouriteTable1759604604103 implements MigrationInterface {
+    name = 'AddedFavouriteTable1759604604103'
 
     public async up(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`CREATE TABLE \`favourites\` (\`id\` varchar(36) NOT NULL, \`updated_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`deleted_at\` datetime(6) NULL, \`clientId\` varchar(36) NULL, \`sellerId\` varchar(36) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`);
         await queryRunner.query(`ALTER TABLE \`clients\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`ALTER TABLE \`contractors\` CHANGE \`description\` \`description\` longtext NULL`);
         await queryRunner.query(`ALTER TABLE \`contractors\` DROP COLUMN \`license\``);
@@ -113,6 +114,18 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`senderId\` \`senderId\` varchar(36) NULL`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`receiverId\` \`receiverId\` varchar(36) NULL`);
+        await queryRunner.query(`ALTER TABLE \`payments\` DROP FOREIGN KEY \`FK_d35cb3c13a18e1ea1705b2817b1\``);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`paid_at\` \`paid_at\` timestamp NULL`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`reference\` \`reference\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`userId\` \`userId\` varchar(36) NULL`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` DROP FOREIGN KEY \`FK_a34784b40a360af17545a69c190\``);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`title\` \`title\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`message\` \`message\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`receiverId\` \`receiverId\` varchar(36) NULL`);
+        await queryRunner.query(`ALTER TABLE \`sensitive_action_tokens\` DROP FOREIGN KEY \`FK_cd001609f4d579f700cf0250237\``);
+        await queryRunner.query(`ALTER TABLE \`sensitive_action_tokens\` CHANGE \`userId\` \`userId\` varchar(36) NULL`);
         await queryRunner.query(`ALTER TABLE \`users\` DROP FOREIGN KEY \`FK_8615f51aecc10226a65fda79e88\``);
         await queryRunner.query(`ALTER TABLE \`users\` DROP FOREIGN KEY \`FK_67abb81dc33e75d1743323fd5db\``);
         await queryRunner.query(`ALTER TABLE \`users\` DROP FOREIGN KEY \`FK_d2b44c167df4c98908df14b0b9f\``);
@@ -136,6 +149,9 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`workerId\` \`workerId\` varchar(36) NULL`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`contractorId\` \`contractorId\` varchar(36) NULL`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`title\` \`title\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`message\` \`message\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`ALTER TABLE \`contractor_license\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`ALTER TABLE \`clients\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`ALTER TABLE \`contractors\` CHANGE \`description\` \`description\` longtext NULL`);
@@ -204,6 +220,15 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`senderId\` \`senderId\` varchar(36) NULL`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`receiverId\` \`receiverId\` varchar(36) NULL`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`paid_at\` \`paid_at\` timestamp NULL`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`reference\` \`reference\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`userId\` \`userId\` varchar(36) NULL`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`title\` \`title\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`message\` \`message\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`receiverId\` \`receiverId\` varchar(36) NULL`);
+        await queryRunner.query(`ALTER TABLE \`sensitive_action_tokens\` CHANGE \`userId\` \`userId\` varchar(36) NULL`);
         await queryRunner.query(`ALTER TABLE \`users\` CHANGE \`security_question\` \`security_question\` longtext NULL`);
         await queryRunner.query(`ALTER TABLE \`users\` CHANGE \`security_question_answer\` \`security_question_answer\` longtext NULL`);
         await queryRunner.query(`ALTER TABLE \`users\` CHANGE \`pin\` \`pin\` longtext NULL`);
@@ -218,6 +243,9 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`workerId\` \`workerId\` varchar(36) NULL`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`contractorId\` \`contractorId\` varchar(36) NULL`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`title\` \`title\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`message\` \`message\` longtext NULL`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`ALTER TABLE \`contractor_license\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL`);
         await queryRunner.query(`CREATE UNIQUE INDEX \`IDX_66f40055d5dbd16fd9a58448a7\` ON \`blocked_conversations\` (\`blockedById\`, \`conversationId\`)`);
         await queryRunner.query(`CREATE UNIQUE INDEX \`IDX_12b1fdce48871281e14765d351\` ON \`muted_conversations\` (\`mutedById\`, \`conversationId\`)`);
@@ -259,6 +287,11 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`wallets\` ADD CONSTRAINT \`FK_2ecdb33f23e9a6fc392025c0b97\` FOREIGN KEY (\`userId\`) REFERENCES \`users\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` ADD CONSTRAINT \`FK_343c9133389973e4bd00a8d02f2\` FOREIGN KEY (\`senderId\`) REFERENCES \`users\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` ADD CONSTRAINT \`FK_acfc293b41668b89437f2e06924\` FOREIGN KEY (\`receiverId\`) REFERENCES \`users\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE \`payments\` ADD CONSTRAINT \`FK_d35cb3c13a18e1ea1705b2817b1\` FOREIGN KEY (\`userId\`) REFERENCES \`users\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` ADD CONSTRAINT \`FK_a34784b40a360af17545a69c190\` FOREIGN KEY (\`receiverId\`) REFERENCES \`users\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE \`sensitive_action_tokens\` ADD CONSTRAINT \`FK_cd001609f4d579f700cf0250237\` FOREIGN KEY (\`userId\`) REFERENCES \`users\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE \`favourites\` ADD CONSTRAINT \`FK_7a52cdca390359e4f1245726e25\` FOREIGN KEY (\`clientId\`) REFERENCES \`users\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE \`favourites\` ADD CONSTRAINT \`FK_71c7d3945c630b0d390994b768c\` FOREIGN KEY (\`sellerId\`) REFERENCES \`users\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE \`users\` ADD CONSTRAINT \`FK_8615f51aecc10226a65fda79e88\` FOREIGN KEY (\`client_profile_id\`) REFERENCES \`clients\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE \`users\` ADD CONSTRAINT \`FK_67abb81dc33e75d1743323fd5db\` FOREIGN KEY (\`wallet_id\`) REFERENCES \`wallets\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE \`users\` ADD CONSTRAINT \`FK_d2b44c167df4c98908df14b0b9f\` FOREIGN KEY (\`contractor_profile_id\`) REFERENCES \`contractors\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
@@ -276,6 +309,11 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`users\` DROP FOREIGN KEY \`FK_d2b44c167df4c98908df14b0b9f\``);
         await queryRunner.query(`ALTER TABLE \`users\` DROP FOREIGN KEY \`FK_67abb81dc33e75d1743323fd5db\``);
         await queryRunner.query(`ALTER TABLE \`users\` DROP FOREIGN KEY \`FK_8615f51aecc10226a65fda79e88\``);
+        await queryRunner.query(`ALTER TABLE \`favourites\` DROP FOREIGN KEY \`FK_71c7d3945c630b0d390994b768c\``);
+        await queryRunner.query(`ALTER TABLE \`favourites\` DROP FOREIGN KEY \`FK_7a52cdca390359e4f1245726e25\``);
+        await queryRunner.query(`ALTER TABLE \`sensitive_action_tokens\` DROP FOREIGN KEY \`FK_cd001609f4d579f700cf0250237\``);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` DROP FOREIGN KEY \`FK_a34784b40a360af17545a69c190\``);
+        await queryRunner.query(`ALTER TABLE \`payments\` DROP FOREIGN KEY \`FK_d35cb3c13a18e1ea1705b2817b1\``);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` DROP FOREIGN KEY \`FK_acfc293b41668b89437f2e06924\``);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` DROP FOREIGN KEY \`FK_343c9133389973e4bd00a8d02f2\``);
         await queryRunner.query(`ALTER TABLE \`wallets\` DROP FOREIGN KEY \`FK_2ecdb33f23e9a6fc392025c0b97\``);
@@ -317,6 +355,9 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`DROP INDEX \`IDX_12b1fdce48871281e14765d351\` ON \`muted_conversations\``);
         await queryRunner.query(`DROP INDEX \`IDX_66f40055d5dbd16fd9a58448a7\` ON \`blocked_conversations\``);
         await queryRunner.query(`ALTER TABLE \`contractor_license\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`message\` \`message\` longtext NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`title\` \`title\` longtext NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`contractorId\` \`contractorId\` varchar(36) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`workerId\` \`workerId\` varchar(36) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
@@ -331,6 +372,15 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`users\` CHANGE \`pin\` \`pin\` longtext NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`users\` CHANGE \`security_question_answer\` \`security_question_answer\` longtext NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`users\` CHANGE \`security_question\` \`security_question\` longtext NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`sensitive_action_tokens\` CHANGE \`userId\` \`userId\` varchar(36) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`receiverId\` \`receiverId\` varchar(36) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`message\` \`message\` longtext NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`title\` \`title\` longtext NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`userId\` \`userId\` varchar(36) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`reference\` \`reference\` longtext NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`paid_at\` \`paid_at\` timestamp NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`receiverId\` \`receiverId\` varchar(36) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`senderId\` \`senderId\` varchar(36) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
@@ -399,6 +449,9 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`contractors\` CHANGE \`description\` \`description\` longtext NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`clients\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`contractor_license\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`message\` \`message\` longtext NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`notifications\` CHANGE \`title\` \`title\` longtext NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`contractorId\` \`contractorId\` varchar(36) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`workerId\` \`workerId\` varchar(36) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_jobs\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
@@ -422,6 +475,18 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`users\` ADD CONSTRAINT \`FK_d2b44c167df4c98908df14b0b9f\` FOREIGN KEY (\`contractor_profile_id\`) REFERENCES \`contractors\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE \`users\` ADD CONSTRAINT \`FK_67abb81dc33e75d1743323fd5db\` FOREIGN KEY (\`wallet_id\`) REFERENCES \`wallets\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE \`users\` ADD CONSTRAINT \`FK_8615f51aecc10226a65fda79e88\` FOREIGN KEY (\`client_profile_id\`) REFERENCES \`clients\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE \`sensitive_action_tokens\` CHANGE \`userId\` \`userId\` varchar(36) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`sensitive_action_tokens\` ADD CONSTRAINT \`FK_cd001609f4d579f700cf0250237\` FOREIGN KEY (\`userId\`) REFERENCES \`users\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`receiverId\` \`receiverId\` varchar(36) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`message\` \`message\` longtext NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` CHANGE \`title\` \`title\` longtext NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`user_notifications\` ADD CONSTRAINT \`FK_a34784b40a360af17545a69c190\` FOREIGN KEY (\`receiverId\`) REFERENCES \`users\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`userId\` \`userId\` varchar(36) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`reference\` \`reference\` longtext NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`paid_at\` \`paid_at\` timestamp NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`payments\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`ALTER TABLE \`payments\` ADD CONSTRAINT \`FK_d35cb3c13a18e1ea1705b2817b1\` FOREIGN KEY (\`userId\`) REFERENCES \`users\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`receiverId\` \`receiverId\` varchar(36) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`senderId\` \`senderId\` varchar(36) NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`worker_reviews\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
@@ -531,6 +596,7 @@ export class DbSetup1753925707415 implements MigrationInterface {
         await queryRunner.query(`ALTER TABLE \`contractors\` ADD \`license\` longtext CHARACTER SET "utf8mb4" COLLATE "utf8mb4_bin" NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`contractors\` CHANGE \`description\` \`description\` longtext NULL DEFAULT 'NULL'`);
         await queryRunner.query(`ALTER TABLE \`clients\` CHANGE \`deleted_at\` \`deleted_at\` datetime(6) NULL DEFAULT 'NULL'`);
+        await queryRunner.query(`DROP TABLE \`favourites\``);
     }
 
 }

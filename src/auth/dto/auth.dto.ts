@@ -1,6 +1,7 @@
 /* eslint-disable prettier/prettier */
 import { ApiProperty } from "@nestjs/swagger";
-import { IsEmail, IsNotEmpty, IsStrongPassword, Length } from "class-validator";
+import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsStrongPassword, Length } from "class-validator";
+import { SensitiveActionType, sensitiveActions } from "src/entities/sensitive_token.entity";
 
 export class CreateUserDto {
    @IsEmail()
@@ -65,6 +66,15 @@ export class VerifyOtpDto {
       type: "string"
    })
    otp: string
+
+   @ApiProperty({
+      example: "1234",
+      name: "pin",
+      type: "string"
+   })
+   @IsOptional()
+   @IsEnum(SensitiveActionType, { message: `actions can only be ${sensitiveActions.join("")}` })
+   action?: SensitiveActionType;
 }
 export class ResetPasswordDto {
    @IsEmail()

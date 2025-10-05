@@ -8,6 +8,10 @@ import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
 import { ClientEntity } from 'src/entities/client.entity';
 import { KycEntity } from 'src/entities/kyc.entity';
+import { UserLocationEntity } from 'src/entities/location.entity';
+import { SensitiveActionGuard } from 'src/guards/sensitive-actions';
+import { AuthModule } from 'src/auth/auth.module';
+
 
 @Module({
   imports: [
@@ -17,9 +21,11 @@ import { KycEntity } from 'src/entities/kyc.entity';
       KycEntity,
       ContractorEntity,
       ClientEntity,
-    ])
+      UserLocationEntity,
+    ]),
+    AuthModule,
   ],
   controllers: [UserController],
-  providers: [UserService],
+  providers: [UserService,SensitiveActionGuard],
 })
 export class UserModule {}

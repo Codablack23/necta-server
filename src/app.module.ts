@@ -14,6 +14,9 @@ import { JobOffersModule } from './job-offers/job-offers.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { SocketsModule } from './sockets/sockets.module';
 import { PaymentsModule } from './payments/payments.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { FavouritesModule } from './favourites/favourites.module';
+import { BlockedUsersModule } from './blocked_users/blocked_users.module';
 import dbConfig from './config/db.config';
 
 @Module({
@@ -31,6 +34,9 @@ import dbConfig from './config/db.config';
     ConversationsModule,
     SocketsModule,
     PaymentsModule,
+    NotificationsModule,
+    FavouritesModule,
+    BlockedUsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

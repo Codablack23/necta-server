@@ -14,10 +14,12 @@ import { OnboardingProvider } from 'src/providers/onboarding.provider';
 import { OtpEntity } from 'src/entities/otp.entity';
 import { MailProvider } from 'src/providers/mailer.provider';
 import { GoogleAuthService, OtpService } from './auth.services.ts';
+import { SensitiveTokenEntity } from 'src/entities/sensitive_token.entity';
+import { SensitiveActionGuard } from 'src/guards/sensitive-actions';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([UserEntity,OtpEntity]),
+    TypeOrmModule.forFeature([UserEntity,OtpEntity,SensitiveTokenEntity]),
     PassportModule,
     JwtModule.register({
       secret: ENVIRONMENT.SECRETS.JWT_SECRET,
@@ -33,6 +35,8 @@ import { GoogleAuthService, OtpService } from './auth.services.ts';
     OnboardingProvider,
     MailProvider,
     GoogleAuthService,
+    SensitiveActionGuard
   ],
+  exports: [SensitiveActionGuard,AuthService],
 })
 export class AuthModule { }

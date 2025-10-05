@@ -21,6 +21,7 @@ import {
 import { AuthRequest } from 'src/types';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 
+@ApiBearerAuth()
 @ApiTags('Services')
 @Controller('services')
 export class ServicesController {

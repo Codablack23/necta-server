@@ -107,8 +107,27 @@ export class ServicesService {
         receiver: {
           id: user.id
         }
+      },
+      relations: {
+        muted_conversation: true,
+        pinned_conversation: true,
+        blocked_conversation: true,
+        initiator: true,
+        receiver: {
+          client_profile:true,
+          contractor_profile:true,
+          worker_profile:true
+        },
       }
     })
+
+    const conversationData = {
+        ...conversation,
+        receiver:{
+          ...conversation.receiver,
+          ...(conversation.receiver.client_profile ?? conversation.receiver.contractor_profile ?? conversation.receiver.worker_profile)
+        }
+    }
 
 
 
@@ -120,7 +139,7 @@ export class ServicesService {
         ...user.worker_profile,
         is_verified: user.kyc ? "Verified" : "Unverified"
       },
-      conversation
+      conversation:conversationData
     }
 
     return ResponseProvider.getSuccessResponse({

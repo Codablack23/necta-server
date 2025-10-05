@@ -60,9 +60,44 @@ export class ConversationsService {
     const receiver = await this.userRepository.findOne({
       where: { id: dto.receiver_id },
     });
+    const existingConversation = await this.conversationRepository.findOne({
+      where: {
+        receiver: {
+          id: dto.receiver_id
+        },
+        initiator: {
+          id: authUser.id
+        }
+      },
+      relations: {
+        muted_conversation: true,
+        pinned_conversation: true,
+        blocked_conversation: true,
+        initiator: true,
+        receiver: true,
+        messages: {
+          call_attempt: true,
+          sender: true,
+          attachments: true,
+          voice_note: true,
+          receiver: true
+        }
+      }
+    })
 
     if (!receiver) {
       throw new BadRequestException('Sorry, receiver account does not exist');
+    }
+
+    if (existingConversation) {
+      existingConversation.messages.sort(
+        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
+      return ResponseProvider.getSuccessResponse({
+        data: {
+          conversation: existingConversation
+        }
+      })
     }
 
     const conversation = this.conversationRepository.create({
@@ -70,6 +105,7 @@ export class ConversationsService {
       receiver,
     });
 
+    conversation.messages = []
     await this.conversationRepository.save(conversation);
 
     return ResponseProvider.getSuccessResponse({
@@ -335,8 +371,6 @@ export class ConversationsService {
    */
   async findOne(userId: string, conversationId: string) {
 
-    console.log({ userId, conversationId })
-
     const conversation = await this.conversationRepository.findOne({
       where: {
         id: conversationId
@@ -363,7 +397,6 @@ export class ConversationsService {
       throw new NotFoundException('No conversation found');
     }
 
-    console.log(conversation)
     conversation.messages.sort(
       (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );

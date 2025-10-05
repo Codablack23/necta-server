@@ -14,9 +14,11 @@ import { AuthRequest } from 'src/types';
 import { UpdateConversationDto } from './dto/update-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
+import { ApiBearerAuth } from '@nestjs/swagger';
 // import { UpdateConversationDto } from './dto/update-conversation.dto';
 
 @UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
 @Controller('conversations')
 export class ConversationsController {
   constructor(private readonly conversationsService: ConversationsService) { }

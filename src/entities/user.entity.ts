@@ -1,5 +1,4 @@
 /* eslint-disable prettier/prettier */
-
 import { AccountType, AuthType, UserStatus } from "src/types/accounts.type";
 import {
   BeforeInsert,
@@ -33,6 +32,11 @@ import { CallAttemptEntity } from "./call_attempt.entity";
 import { PinnedConversationEntity } from "./pinned_conversations.entity";
 import { PaymentEntity } from "./payment.entity";
 import { UserNotificationEntity } from "./user-notification.entity";
+import { SensitiveTokenEntity } from "./sensitive_token.entity";
+import { FavouriteEntity } from "./favourites.entity";
+import { BlockedUsersEntity } from "./block_users.entity";
+import { UserLocationEntity } from "./location.entity";
+import { DisabledNotificationEntity } from "./disabled_notification.entity";
 
 @Entity({ name: "users" })
 export class UserEntity {
@@ -87,17 +91,39 @@ export class UserEntity {
 
   @OneToOne(() => WalletEntity, (wallet) => wallet.user)
   @JoinColumn({ name: "wallet_id" })
-  wallet: WalletEntity;
+  wallet: WalletEntity;  
+  
+  @OneToOne(() => UserLocationEntity, (location) => location.user)
+  @JoinColumn()
+  location: UserLocationEntity;
 
   @OneToOne(() => ContractorEntity, (contractor) => contractor.user)
   @JoinColumn({ name: "contractor_profile_id" })
   contractor_profile: ContractorEntity;
 
   @OneToMany(() => KycRetryEntity, (kycRetries) => kycRetries.user)
-  kyc_retries: KycRetryEntity[];
+  kyc_retries: KycRetryEntity[];  
+  
+  @OneToMany(() => DisabledNotificationEntity, (disabled_notifications) => disabled_notifications.user)
+  disabled_notifications: DisabledNotificationEntity[];
 
   @OneToMany(() => PaymentEntity, (payments) => payments.user)
-  payments: PaymentEntity[];
+  payments: PaymentEntity[]; 
+  
+  @OneToMany(() => FavouriteEntity, (favourite) => favourite.sender)
+  sent_favourites: FavouriteEntity[];
+  
+  @OneToMany(() => FavouriteEntity, (favourite) => favourite.receiver)
+  received_favourites: FavouriteEntity[];
+  
+  @OneToMany(() => BlockedUsersEntity, (blocked) => blocked.sender)
+  sent_blocks: BlockedUsersEntity[];
+  
+  @OneToMany(() => BlockedUsersEntity, (blocked) => blocked.receiver)
+  received_blocks: BlockedUsersEntity[];
+  
+  @OneToMany(() => SensitiveTokenEntity, (action) => action.user)
+  sensitive_action_tokens: SensitiveTokenEntity[];
   
   @OneToMany(() => UserNotificationEntity, (notification) => notification.receiver)
   notifications: UserNotificationEntity[];
