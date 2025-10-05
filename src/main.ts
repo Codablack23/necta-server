@@ -36,6 +36,9 @@ async function bootstrap() {
     type: VersioningType.URI
   })
 
+  // trust proxy headers (needed for req.protocol)
+  app.set('trust proxy', 1); // or true if multiple proxies
+
   setupSwagger(app);
   await app.listen(3000);
 }
