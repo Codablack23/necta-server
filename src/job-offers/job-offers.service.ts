@@ -152,7 +152,9 @@ export class JobOffersService {
         },
         relations: {
           milestones: true,
-          conversation:true,
+          conversation:{
+            initiator:true,
+          },
           disputes: true,
           sender:{
             client_profile:true,
@@ -185,7 +187,7 @@ export class JobOffersService {
       }
 
 
-      const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes,["service","conversation"])
+      const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes,["service",])
 
       const jobOffer = {
         ...cleanedJobOffer,
