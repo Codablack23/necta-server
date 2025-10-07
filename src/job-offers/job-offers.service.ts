@@ -154,6 +154,7 @@ export class JobOffersService {
           milestones: true,
           conversation:{
             initiator:true,
+            receiver:true,
           },
           disputes: true,
           sender:{
