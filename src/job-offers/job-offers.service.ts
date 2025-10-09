@@ -1,5 +1,5 @@
 /* eslint-disable prettier/prettier */
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { CreateJobOfferDto } from './dto/create-job-offer.dto';
 import { UpdateJobOfferDto } from './dto/update-job-offer.dto';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
@@ -23,7 +23,7 @@ export class JobOffersService {
   constructor(
     @InjectRepository(JobOffersEntity)
     private jobOfferRepository: Repository<JobOffersEntity>,
-    
+
     @InjectRepository(ConversationEntity)
     private conversationRepository: Repository<ConversationEntity>,
 
@@ -52,10 +52,33 @@ export class JobOffersService {
       }
     })
 
+    const wallet = await this.walletRepository.findOne({
+      where:{
+        user:{
+          id:user.id
+        }
+      }
+    })
+
+    if(!wallet){
+      throw new BadRequestException(ResponseProvider.getFailedResponse({
+        message:"You must create a wallet before making a job offer."
+      }));
+    }
 
 
     if (!service) {
       throw new BadRequestException("Sorry this service can't be found and doesn't exist")
+    }
+
+    const systemChargeAmount = createJobOfferDto.project_budget  * JOB_OFFER_FEE;
+    const totalAmount = createJobOfferDto.project_budget + systemChargeAmount;
+    // Ensure user has enough balance to proceed
+    if (!user.wallet.canWithdraw(totalAmount)) {
+      throw new UnprocessableEntityException(
+        ResponseProvider.getFailedResponse({
+        message:'Insufficient balance to make this job offer.'
+      }));
     }
 
     const sanitizedJobOfferDto = Sanitizer.sanitizeObject(createJobOfferDto, ["milestones", "service_provider_id"])
@@ -72,9 +95,9 @@ export class JobOffersService {
     const jobOffer = await this.jobOfferRepository.save(jobOfferData)
 
     const newConversation = this.conversationRepository.create({
-      job_offer:jobOffer,
-      initiator:user,
-      receiver:service,
+      job_offer: jobOffer,
+      initiator: user,
+      receiver: service,
     })
 
     await this.conversationRepository.save(newConversation);
@@ -91,6 +114,11 @@ export class JobOffersService {
       return this.milestoneRepository.save(newMilestone)
     }))
 
+    await this.createOfferTransactions(
+      user.id,
+      createJobOfferDto.project_budget,
+      jobOffer
+    )
 
 
     return ResponseProvider.getSuccessResponse({
@@ -110,11 +138,14 @@ export class JobOffersService {
           }
         },
         relations: {
+          sender: {
+            client_profile: true,
+          },
           milestones: true,
           disputes: true,
           service: {
-            worker_profile:true,
-            contractor_profile:true,
+            worker_profile: true,
+            contractor_profile: true,
           },
         }
       }
@@ -132,6 +163,17 @@ export class JobOffersService {
         service: {
           id: user.id
         }
+      },
+      relations: {
+        milestones: true,
+        disputes: true,
+        sender: {
+          client_profile: true,
+        },
+        service: {
+          worker_profile: true,
+          contractor_profile: true,
+        },
       }
     })
 
@@ -152,17 +194,16 @@ export class JobOffersService {
         },
         relations: {
           milestones: true,
-          conversation:{
-            initiator:true,
-            receiver:true,
+          conversation: {
+            initiator: true,
           },
           disputes: true,
-          sender:{
-            client_profile:true,
+          sender: {
+            client_profile: true,
           },
           service: {
-            worker_profile:true,
-            contractor_profile:true,
+            worker_profile: true,
+            contractor_profile: true,
           },
         }
       })
@@ -170,9 +211,9 @@ export class JobOffersService {
       if (!jobOfferRes) throw new NotFoundException("Sorry this job offer cannot be found");
 
       const conversation = await this.conversationRepository.findOne({
-        where:{
-          job_offer:{
-            id:jobOfferRes.id
+        where: {
+          job_offer: {
+            id: jobOfferRes.id
           }
         }
       });
@@ -180,24 +221,22 @@ export class JobOffersService {
       const jobService = jobOfferRes.service
 
       const profile = {
-        email:jobService.email,
-        service_id:jobService.id,
-        account_type:jobService.account_type,
+        email: jobService.email,
+        service_id: jobService.id,
+        account_type: jobService.account_type,
         ...jobService.worker_profile,
         ...jobService.contractor_profile,
       }
 
 
-      const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes,["service",])
+      const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes, ["service",])
 
       const jobOffer = {
         ...cleanedJobOffer,
-        service_id:profile.service_id,
+        service_id: profile.service_id,
         profile,
-        conversation_id:conversation?.id
+        conversation_id: conversation?.id
       }
-
-      console.log({jobOffer,jobOfferRes})
 
       return ResponseProvider.getSuccessResponse({
         data: { jobOffer },
@@ -212,32 +251,32 @@ export class JobOffersService {
         }
       },
       relations: {
-        conversation:true,
+        conversation: true,
         milestones: true,
-        sender:{
-          client_profile:true,
+        sender: {
+          client_profile: true,
         },
         disputes: true,
       }
     })
 
     if (!jobOfferRes) throw new NotFoundException("Sorry this job offer cannot be found");
-    const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes,["sender","conversation"])
+    const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes, ["sender", "conversation"])
 
     const conversation = await this.conversationRepository.findOne({
-        where:{
-          job_offer:{
-            id:jobOfferRes.id
-          }
+      where: {
+        job_offer: {
+          id: jobOfferRes.id
         }
-      });
+      }
+    });
 
     const client = jobOfferRes.sender.client_profile
 
     const jobOffer = {
       ...cleanedJobOffer,
-      client_id:jobOfferRes.sender.id,
-      conversation_id:conversation?.id,
+      client_id: jobOfferRes.sender.id,
+      conversation_id: conversation?.id,
       client
     }
 
@@ -385,14 +424,6 @@ export class JobOffersService {
     const systemChargeAmount = budget * JOB_OFFER_FEE;
 
     // Total amount to withdraw = project budget + platform charge
-    const totalAmount = budget + systemChargeAmount;
-
-    // Ensure user has enough balance to proceed
-    if (!wallet.canWithdraw(totalAmount)) {
-      throw new BadRequestException(
-        "Insufficient available balance to create this offer"
-      );
-    }
 
     // Begin DB transaction to ensure atomic save of all 4 transactions
     await this.dataSource.transaction(async (manager) => {
