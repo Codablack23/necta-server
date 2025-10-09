@@ -261,7 +261,7 @@ export class JobOffersService {
     })
 
     if (!jobOfferRes) throw new NotFoundException("Sorry this job offer cannot be found");
-    const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes, ["sender", "conversation"])
+    const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes,[])
 
     const conversation = await this.conversationRepository.findOne({
       where: {
