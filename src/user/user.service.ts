@@ -8,7 +8,7 @@ import { AccountType, AuthUser, KycStatus } from 'src/types';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { KycEntity } from 'src/entities/kyc.entity';
 import { Sanitizer } from 'src/providers/utils.provider';
-import { AddClientPreferenceDto, CompleteKycDto } from 'src/onboarding/dto/onboarding.dto';
+import { AddClientPreferenceDto, AddSecurityDto, CompleteKycDto } from 'src/onboarding/dto/onboarding.dto';
 import { ClientEntity } from 'src/entities/client.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
@@ -134,6 +134,24 @@ export class UserService {
     return ResponseProvider.getSuccessResponse({
       data: { kyc },
       message: "KYC Updated successfully"
+    })
+  }
+  async updateSecurityQuestion(userId: string, addSecurityQuestionDto: AddSecurityDto) {
+
+    const user = await this.userRepository.findOne({ where:{ id:userId } })
+    const security_question_answer = await bcrypt.hash(addSecurityQuestionDto.security_question_answer, 10)
+    
+
+   user.security_question = addSecurityQuestionDto.security_question
+   user.security_question_answer = security_question_answer
+
+    await this.userRepository.save(user)
+
+    return ResponseProvider.getSuccessResponse({
+      data: { 
+        ...addSecurityQuestionDto,
+       },
+      message: "Security Question updated successfully"
     })
   }
   async update(user: AuthUser, updateUserDto: UpdateUserDto) {

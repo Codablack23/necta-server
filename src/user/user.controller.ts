@@ -4,7 +4,7 @@ import { UserService } from './user.service';
 import { UpdatePasswordDto, UpdatePinDto, UpdateProfilePictureDto, UpdateUserDto, UpdateUserLocationDto, VerifyPinDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { AuthRequest } from 'src/types';
-import { AddClientPreferenceDto, CompleteKycDto } from 'src/onboarding/dto/onboarding.dto';
+import { AddClientPreferenceDto, AddSecurityDto, CompleteKycDto } from 'src/onboarding/dto/onboarding.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { SensitiveActionGuard } from 'src/guards/sensitive-actions';
 
@@ -51,8 +51,8 @@ export class UserController {
 
   @UseGuards(SensitiveActionGuard)
   @Patch('security-question')
-  updateSecurityQuestion(@Body() updatePasswordDto: UpdatePasswordDto, @Request() req: AuthRequest) {
-    return this.userService.changePassword(req.user.id, updatePasswordDto);
+  updateSecurityQuestion(@Body() updateSecurityQuestion: AddSecurityDto, @Request() req: AuthRequest) {
+    return this.userService.updateSecurityQuestion(req.user.id, updateSecurityQuestion);
   }
 
   @UseGuards(SensitiveActionGuard)

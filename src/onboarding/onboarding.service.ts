@@ -129,7 +129,7 @@ export class OnboardingService {
             data: {
                 security_question_details: addSecurityDto,
             },
-            message: "Skills Updated successfully"
+            message: "Security question updated successfully"
         })
     }
 
