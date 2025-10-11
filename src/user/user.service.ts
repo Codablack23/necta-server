@@ -1,5 +1,5 @@
 /* eslint-disable prettier/prettier */
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { UpdateUserDto, UpdatePasswordDto, UpdatePinDto, VerifyPinDto, UpdateUserLocationDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from 'src/entities/user.entity';
@@ -103,8 +103,38 @@ export class UserService {
   }
 
 
-  updateKyc(userId: string, completeKycDto: CompleteKycDto) {
-    return { userId, completeKycDto }
+  async updateKyc(userId: string, completeKycDto: CompleteKycDto) {
+
+    const userKyc = await this.kycRepository.findOne({
+      where:{
+        user:{
+          id:userId
+        }
+      }
+    })
+
+    if(userKyc){
+      throw new ForbiddenException(ResponseProvider.getFailedResponse({
+        message:"You have already submitted your kyc verification please contact support for changes"
+      }))
+    }
+
+    const user = await this.userRepository.findOne({ where:{ id:userId } })
+
+    const kycInstance = this.kycRepository.create({
+      user,
+      id_number: completeKycDto.id_number,
+      id_type: completeKycDto.id_type,
+      id_selfie: completeKycDto.id_photo,
+      is_verified: true
+    })
+
+    const kyc = await this.kycRepository.save(kycInstance)
+
+    return ResponseProvider.getSuccessResponse({
+      data: { kyc },
+      message: "KYC Updated successfully"
+    })
   }
   async update(user: AuthUser, updateUserDto: UpdateUserDto) {
     const repo = this.getRepoMap(user);
