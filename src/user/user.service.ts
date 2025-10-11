@@ -1,6 +1,6 @@
 /* eslint-disable prettier/prettier */
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { UpdateUserDto, UpdatePasswordDto, UpdatePinDto, VerifyPinDto, UpdateUserLocationDto } from './dto/update-user.dto';
+import { UpdateUserDto, UpdatePasswordDto, UpdatePinDto, VerifyPinDto, UpdateUserLocationDto, UpdateProfilePictureDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from 'src/entities/user.entity';
 import { In, Repository } from 'typeorm';
@@ -163,6 +163,35 @@ export class UserService {
         profile: updateUserDto,
       },
       message: "Profile updated successfully"
+    });
+  } 
+  async updateProfilePicture(user: AuthUser, updateProfilePicture: UpdateProfilePictureDto) {
+    const repo = this.getRepoMap(user);
+
+    const profile = await repo.findOne({
+      where: {
+        user: { id: user.id }
+      }
+    });
+
+    if (!profile) {
+      throw new UnauthorizedException("User not authorized");
+    }
+
+    // Only update fields that are defined (non-null/undefined)
+    for (const [key, value] of Object.entries(updateProfilePicture)) {
+      if (value !== undefined && value !== null) {
+        profile[key] = value;
+      }
+    }
+
+    await repo.save(profile);
+
+    return ResponseProvider.getSuccessResponse({
+      data: {
+       ...updateProfilePicture,
+      },
+      message: "Profile picture updated successfully"
     });
   }
   async updateLocation(user: AuthUser, locationDto: UpdateUserLocationDto) {

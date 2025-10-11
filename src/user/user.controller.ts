@@ -1,7 +1,7 @@
 /* eslint-disable prettier/prettier */
 import { Controller, Get, Body, Patch, UseGuards, Request, Post } from '@nestjs/common';
 import { UserService } from './user.service';
-import { UpdatePasswordDto, UpdatePinDto, UpdateUserDto, UpdateUserLocationDto, VerifyPinDto } from './dto/update-user.dto';
+import { UpdatePasswordDto, UpdatePinDto, UpdateProfilePictureDto, UpdateUserDto, UpdateUserLocationDto, VerifyPinDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { AuthRequest } from 'src/types';
 import { AddClientPreferenceDto, CompleteKycDto } from 'src/onboarding/dto/onboarding.dto';
@@ -32,6 +32,10 @@ export class UserController {
   @Patch('me')
   updateProfile(@Body() updateUserDto: UpdateUserDto, @Request() req: AuthRequest) {
     return this.userService.update(req.user, updateUserDto);
+  } 
+  @Patch('profile_picture')
+  updateProfilePicture(@Body() updateProfilePictureDto: UpdateProfilePictureDto, @Request() req: AuthRequest) {
+    return this.userService.updateProfilePicture(req.user, updateProfilePictureDto);
   }
 
   @Patch('location')

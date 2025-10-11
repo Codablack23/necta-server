@@ -1,6 +1,6 @@
 /* eslint-disable prettier/prettier */
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsPhoneNumber, Length, IsStrongPassword, Matches, IsEnum, IsNumber } from 'class-validator';
+import { IsOptional, IsString, IsPhoneNumber, Length, IsStrongPassword, Matches, IsEnum, IsNumber, IsUrl, IsNotEmpty } from 'class-validator';
 import { sensitiveActions, SensitiveActionType } from 'src/entities/sensitive_token.entity';
 
 export class UpdateUserDto {
@@ -40,6 +40,19 @@ export class UpdateUserDto {
     })
     phone_number?: string;
 }
+
+export class UpdateProfilePictureDto {
+    @IsNotEmpty({message:"Please provide your image url"})
+     @IsUrl()
+     @ApiProperty({
+        example: "https://avatar.com",
+        name: "profile_picture",
+        type: "string"
+    })
+    profile_picture: string;
+}
+
+
 export class UpdatePasswordDto {
     @IsString()
     @Length(8)
