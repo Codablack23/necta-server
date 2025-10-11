@@ -33,7 +33,7 @@ export class UserController {
   updateProfile(@Body() updateUserDto: UpdateUserDto, @Request() req: AuthRequest) {
     return this.userService.update(req.user, updateUserDto);
   } 
-  @Patch('profile_picture')
+  @Patch('profile-picture')
   updateProfilePicture(@Body() updateProfilePictureDto: UpdateProfilePictureDto, @Request() req: AuthRequest) {
     return this.userService.updateProfilePicture(req.user, updateProfilePictureDto);
   }
