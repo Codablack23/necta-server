@@ -1,7 +1,11 @@
 import axios, { AxiosError } from 'axios';
 import { ENVIRONMENT } from 'src/config/env.config';
 import { ResponseProvider } from './response.provider';
-import { BadGatewayException, BadRequestException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 
 interface CreateTransferRecipientDto {
   accountNumber: string;
@@ -139,35 +143,78 @@ export class PaystackProvider {
     amount,
     reference,
   }: InitiateTransferDto) {
-    const res = await axios.post(
-      `${this.baseURL}/transfer`,
-      {
-        recipient,
-        reference,
-        amount: amount * 100,
-        reason: 'Funds Withdrawal',
-        source: 'balance',
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${ENVIRONMENT.PAYSTACK.PAYSTACK_SECRET}`,
+    try {
+      const res = await axios.post(
+        `${this.baseURL}/transfer`,
+        {
+          recipient,
+          reference,
+          amount: amount * 100,
+          reason: 'Funds Withdrawal',
+          source: 'balance',
         },
-      },
-    );
-    if (res?.data?.status != true) {
-      throw new BadGatewayException(
+        {
+          headers: {
+            Authorization: `Bearer ${ENVIRONMENT.PAYSTACK.PAYSTACK_SECRET}`,
+          },
+        },
+      );
+
+      // Explicit gateway-level validation
+      if (!res.data?.status) {
+        const message =
+          res.data?.message ||
+          res.data?.data?.message ||
+          'Payment gateway returned an error';
+
+        throw new BadRequestException(
+          ResponseProvider.getFailedResponse({
+            message,
+            errors: res.data?.data || {},
+          }),
+        );
+      }
+
+      const data = res.data?.data;
+      if (!data?.transfer_code || !data?.status) {
+        throw new InternalServerErrorException(
+          ResponseProvider.getFailedResponse({
+            message:
+              'Unexpected response structure received from payment gateway',
+            errors: res.data,
+          }),
+        );
+      }
+
+      return {
+        transfer_code: data.transfer_code,
+        status: data.status,
+        reference: data.reference,
+        details: data,
+      };
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        // Handle known Paystack API / network issues
+        const gatewayMessage =
+          error.response?.data?.message ||
+          error.message ||
+          'Unable to reach payment gateway';
+
+        throw new BadGatewayException(
+          ResponseProvider.getFailedResponse({
+            message: gatewayMessage,
+            errors: error.response?.data || {},
+          }),
+        );
+      }
+
+      // Catch-all for unexpected issues
+      throw new InternalServerErrorException(
         ResponseProvider.getFailedResponse({
-          message:
-            res?.data.message ??
-            'An error occurred could not reach payment gateway',
+          message: 'Unexpected error while initiating transfer',
+          errors: error,
         }),
       );
     }
-    return {
-      transfer_code: res.data.data.transfer_code,
-      status: res.data.data.status,
-      reference: res.data.data.reference,
-      details: res.data.data,
-    };
   }
 }
