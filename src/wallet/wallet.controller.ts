@@ -13,6 +13,7 @@ import {
   ApiBody,
   ApiParam,
 } from '@nestjs/swagger';
+import { SensitiveActionGuard } from 'src/guards/sensitive-actions';
 
 
 @ApiTags('Wallet')
@@ -44,10 +45,12 @@ export class WalletController {
     return this.walletService.getBalance(req.user.id);
   }
 
+  @UseGuards(SensitiveActionGuard)
   @Post('withdraw')
   @ApiOperation({ summary: 'Withdraw funds from wallet' })
   @ApiResponse({ status: 200, description: 'Withdrawal request processed' })
   @ApiBody({ type: WithdrawFundDto })
+  
   withdrawFunds(@Body() withdrawFundDto: WithdrawFundDto, @Request() req: AuthRequest) {
     return this.walletService.withdrawFunds(req.user.id, withdrawFundDto);
   }

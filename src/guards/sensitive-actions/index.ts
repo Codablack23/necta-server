@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { AuthService } from 'src/auth/auth.services.ts';
 import { SensitiveActionType } from 'src/entities/sensitive_token.entity';
+import { ResponseProvider } from 'src/providers/response.provider';
 import { AuthRequest } from 'src/types';
 
 @Injectable()
@@ -21,7 +22,11 @@ export class SensitiveActionGuard implements CanActivate {
     const action = request.headers['x-sensitive-action'] as SensitiveActionType;
 
     if (!token || !action) {
-      throw new ForbiddenException('Sensitive verification required.');
+      throw new ForbiddenException(
+        ResponseProvider.getSuccessResponse({
+          message: 'This action requires verification',
+        }),
+      );
     }
 
     // Validate token

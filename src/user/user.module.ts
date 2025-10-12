@@ -11,6 +11,7 @@ import { KycEntity } from 'src/entities/kyc.entity';
 import { UserLocationEntity } from 'src/entities/location.entity';
 import { SensitiveActionGuard } from 'src/guards/sensitive-actions';
 import { AuthModule } from 'src/auth/auth.module';
+import { SensitiveTokenEntity } from 'src/entities/sensitive_token.entity';
 
 
 @Module({
@@ -22,6 +23,7 @@ import { AuthModule } from 'src/auth/auth.module';
       ContractorEntity,
       ClientEntity,
       UserLocationEntity,
+      SensitiveTokenEntity
     ]),
     AuthModule,
   ],

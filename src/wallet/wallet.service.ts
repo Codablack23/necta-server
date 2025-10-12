@@ -148,6 +148,7 @@ export class WalletService {
     purpose: TransactionPurpose.REFUND,
     userType: wallet.user.account_type as unknown as UserType,
     type: TransactionType.CREDIT,
+    reference:fundWalletDto.txn_id,
     currency: 'NGN',
   });
 
@@ -157,6 +158,7 @@ export class WalletService {
     purpose: TransactionPurpose.REFUND,
     userType: wallet.user.account_type as unknown as UserType,
     type: TransactionType.CREDIT,
+    reference:fundWalletDto.txn_id,
     currency: 'NGN',
   });
 
@@ -165,6 +167,7 @@ export class WalletService {
     purpose: TransactionPurpose.REFUND,
     userType: UserType.SYSTEM,
     type: TransactionType.DEBIT,
+    reference:fundWalletDto.txn_id,
     currency: 'NGN',
   });
 

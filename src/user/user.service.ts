@@ -14,6 +14,7 @@ import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
 import * as bcrypt from 'bcrypt';
 import { UserLocationEntity } from 'src/entities/location.entity';
+import { AuthService } from 'src/auth/auth.services.ts';
 
 
 
@@ -38,6 +39,7 @@ export class UserService {
     private contractorRepository: Repository<ContractorEntity>,
     @InjectRepository(UserLocationEntity)
     private userLocationRepo: Repository<UserLocationEntity>,
+    private authService:AuthService
   ) { }
 
   async getProfile(user: AuthUser) {
@@ -339,6 +341,15 @@ export class UserService {
     const isPinValid = await bcrypt.compare(verifyPinDto.pin, user.pin);
     if (!isPinValid) throw new UnauthorizedException("Invalid Pin");
 
+    if (verifyPinDto.action) {
+      const sensitive_action_token = await this.authService.generateSensitiveToken(verifyPinDto.action, user)
+      return ResponseProvider.getSuccessResponse({
+        message: "Pin Verified successfully",
+        data: {
+          sensitive_action_token
+        }
+      });
+    }
 
     return ResponseProvider.getSuccessResponse({
       message: "Pin Verified Successfully"

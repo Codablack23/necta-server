@@ -8,6 +8,9 @@ import { UserEntity } from 'src/entities/user.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
 import { PaymentEntity } from 'src/entities/payment.entity';
+import { SensitiveActionGuard } from 'src/guards/sensitive-actions';
+import { AuthModule } from 'src/auth/auth.module';
+import { SensitiveTokenEntity } from 'src/entities/sensitive_token.entity';
 
 @Module({
   imports: [
@@ -15,11 +18,13 @@ import { PaymentEntity } from 'src/entities/payment.entity';
       TransactionEntity,
       WalletEntity,
       UserEntity,
-      PaymentEntity
-    ])
+      PaymentEntity,
+      SensitiveTokenEntity
+    ]),
+    AuthModule
   ],
   controllers: [WalletController],
-  providers: [WalletService,OnboardingProvider],
+  providers: [WalletService,OnboardingProvider,SensitiveActionGuard],
   exports:[WalletService]
 })
 export class WalletModule { }
