@@ -12,7 +12,7 @@ export class VerifyAccountDto {
   @Length(10, 16, {
     message: 'Please provide an account number between 10 and 16 digits',
   })
-  account_number: string;
+  account_number: number;
 
   @ApiProperty({
     name: 'bank_code',
@@ -24,5 +24,5 @@ export class VerifyAccountDto {
   @Length(3, 10, {
     message: 'Please provide a bank code between 3 and 10 digits',
   })
-  bank_code: string;
+  bank_code: number;
 }

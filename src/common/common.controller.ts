@@ -58,8 +58,8 @@ export class CommonController {
   @ApiBody({type:VerifyAccountDto})
   verifyAccountDetails(@Body() verifyBankDto:VerifyAccountDto){
     return PaystackProvider.verifyAccountDetails(
-      verifyBankDto.account_number,
-      verifyBankDto.bank_code
+      verifyBankDto.account_number.toString(),
+      verifyBankDto.bank_code.toString()
     );
   }
 }
