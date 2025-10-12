@@ -196,6 +196,7 @@ export class JobOffersService {
           milestones: true,
           conversation: {
             initiator: true,
+            receiver:true,
           },
           disputes: true,
           sender: {
@@ -251,13 +252,20 @@ export class JobOffersService {
         }
       },
       relations: {
-        conversation: true,
-        milestones: true,
-        sender: {
-          client_profile: true,
-        },
-        disputes: true,
-      }
+          milestones: true,
+          conversation: {
+            initiator: true,
+            receiver:true,
+          },
+          disputes: true,
+          sender: {
+            client_profile: true,
+          },
+          service: {
+            worker_profile: true,
+            contractor_profile: true,
+          },
+        }
     })
 
     if (!jobOfferRes) throw new NotFoundException("Sorry this job offer cannot be found");
