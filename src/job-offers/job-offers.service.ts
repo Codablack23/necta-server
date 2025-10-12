@@ -386,6 +386,7 @@ export class JobOffersService {
     jobOffer.cancelled_at = new Date()
 
     await this.jobOfferRepository.save(jobOffer)
+    await this.reverseOfferTransactions(userId,jobOffer.project_budget,jobOffer)
 
     return ResponseProvider.getSuccessResponse({
       data: {
@@ -475,6 +476,54 @@ export class JobOffersService {
         chargeTransaction,
         escrowCredit,
         platformCredit,
+      ]);
+    });
+  }
+  
+  private async reverseOfferTransactions(
+    userId: string,
+    budget: number,
+    jobOffer?: JobOffersEntity
+  ) {
+    // Fetch user's wallet with related transactions and user info
+    const wallet = await this.walletRepository.findOne({
+      where: { user: { id: userId } },
+      relations: { transactions: true, user: true },
+    });
+
+    if (!wallet) {
+      throw new NotFoundException("Wallet not found");
+    }
+
+    // Total amount to withdraw = project budget + platform charge
+
+    // Begin DB transaction to ensure atomic save of all 4 transactions
+    await this.dataSource.transaction(async (manager) => {
+      // Debit: Client sends money to escrow
+      const offerTransaction = this.transactionRepository.create({
+        amount: budget,
+        wallet,
+        purpose: TransactionPurpose.REFUND,
+        userType: (wallet.user.account_type as unknown) as UserType,
+        type: TransactionType.CREDIT,
+        job_offer: jobOffer,
+        currency: "NGN",
+      });
+
+      // Credit: Escrow receives the project budget
+      const escrowDebit = this.transactionRepository.create({
+        amount: budget,
+        purpose: TransactionPurpose.ESCROW_RELEASE,
+        userType: UserType.SYSTEM,
+        type: TransactionType.DEBIT,
+        job_offer: jobOffer,
+        currency: "NGN",
+      });
+
+      // Save all 4 transactions atomically
+      await manager.save([
+        offerTransaction,
+        escrowDebit,
       ]);
     });
   }
