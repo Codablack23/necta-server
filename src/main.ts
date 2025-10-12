@@ -39,14 +39,16 @@ async function bootstrap() {
 
   // trust proxy headers (needed for req.protocol)
   app.set('trust proxy', 1); // or true if multiple proxies
-  app.use(
-  '/api/webhooks/paystack',
-  bodyParser.json({
+app.use(
+  '/api/v1/payments/webhooks/transfers',
+  bodyParser.raw({
+    type: 'application/json',
     verify: (req: any, res, buf) => {
-      req.rawBody = buf; // store raw body
+      req.rawBody = buf;
     },
   }),
 );
+
 
   setupSwagger(app);
   await app.listen(3000);

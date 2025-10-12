@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, Length } from 'class-validator';
+import { IsNotEmpty, Length, Matches } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 export class VerifyAccountDto {
   @ApiProperty({
@@ -12,7 +13,9 @@ export class VerifyAccountDto {
   @Length(10, 16, {
     message: 'Please provide an account number between 10 and 16 digits',
   })
-  account_number: number;
+  @Matches(/^\d+$/, { message: 'Account number must contain only digits' })
+  @Transform(({ value }) => String(value))
+  account_number: string;
 
   @ApiProperty({
     name: 'bank_code',
@@ -24,5 +27,7 @@ export class VerifyAccountDto {
   @Length(3, 10, {
     message: 'Please provide a bank code between 3 and 10 digits',
   })
-  bank_code: number;
+  @Matches(/^\d+$/, { message: 'Bank code must contain only digits' })
+  @Transform(({ value }) => String(value))
+  bank_code: string;
 }

@@ -46,7 +46,7 @@ export class PaystackProvider {
         `${this.baseURL}/bank/resolve?account_number=${accountNumber}&bank_code=${bankCode}`,
         {
           headers: {
-            Authorization: `Bearer ${ENVIRONMENT.PAYSTACK.PAYSTACK_SECRET}`,
+            Authorization: `Bearer ${ENVIRONMENT.PAYSTACK.PAYSTACK_SECRET_LIVE ?? ENVIRONMENT.PAYSTACK.PAYSTACK_SECRET} `,
           },
         },
       );

@@ -55,11 +55,14 @@ export class CommonController {
     return PaystackProvider.getBanks();
   } 
   @Post("banks/verify")
-  @ApiBody({type:VerifyAccountDto})
+  @ApiBody({ type: VerifyAccountDto })
   verifyAccountDetails(@Body() verifyBankDto:VerifyAccountDto){
+
+    console.log({verifyBankDto})
+
     return PaystackProvider.verifyAccountDetails(
-      verifyBankDto.account_number.toString(),
-      verifyBankDto.bank_code.toString()
+      verifyBankDto.account_number,
+      verifyBankDto.bank_code
     );
   }
 }

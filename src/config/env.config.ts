@@ -32,7 +32,8 @@ export interface IEnvironment {
     ZOHO_TOKEN:string,
   },
   PAYSTACK:{
-    PAYSTACK_SECRET:string
+    PAYSTACK_SECRET:string,
+    PAYSTACK_SECRET_LIVE:string,
   }
 }
 
@@ -55,7 +56,8 @@ export const ENVIRONMENT: IEnvironment = {
     ZOHO_TOKEN:process.env.ZOHO_TOKEN,
   },
   PAYSTACK:{
-    PAYSTACK_SECRET:process.env.PAYSTACK_SECRET
+    PAYSTACK_SECRET:process.env.PAYSTACK_SECRET,
+    PAYSTACK_SECRET_LIVE:process.env.PAYSTACK_SECRET_LIVE,
   },
   STORAGE:{
     BACKBLAZE_STORAGE_BUCKET:process.env.BACKBLAZE_STORAGE_BUCKET,
