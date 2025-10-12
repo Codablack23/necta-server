@@ -1,10 +1,12 @@
 /* eslint-disable prettier/prettier */
-import { Controller, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Post, UploadedFile, UseInterceptors,Body } from '@nestjs/common';
 import { CommonService } from './common.service';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { FileSizeValidationPipe } from './pipes/common.upload-pipe';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { PaystackProvider } from 'src/providers/paystack.provider';
+import { VerifyAccountDto } from './dto';
 
 @ApiTags('Common') // Group this under 'Common' in Swagger UI
 @Controller('common')
@@ -46,5 +48,18 @@ export class CommonController {
     } catch (error) {
       throw error;
     }
+  }
+
+  @Get("banks")
+  getBanks(){
+    return PaystackProvider.getBanks();
+  } 
+  @Post("banks/verify")
+  @ApiBody({type:VerifyAccountDto})
+  verifyAccountDetails(@Body() verifyBankDto:VerifyAccountDto){
+    return PaystackProvider.verifyAccountDetails(
+      verifyBankDto.account_number,
+      verifyBankDto.bank_code
+    );
   }
 }

@@ -21,7 +21,7 @@ export class WithdrawFundDto{
     
     @IsNotEmpty()
     @IsNumber()
-    bank_name:string
+    account_name:string
     
     @IsNotEmpty()
     @IsNumber()

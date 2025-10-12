@@ -7,6 +7,7 @@ import { WalletEntity } from 'src/entities/wallet.entity';
 import { UserEntity } from 'src/entities/user.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
+import { PaymentEntity } from 'src/entities/payment.entity';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { OnboardingProvider } from 'src/providers/onboarding.provider';
       TransactionEntity,
       WalletEntity,
       UserEntity,
+      PaymentEntity
     ])
   ],
   controllers: [WalletController],

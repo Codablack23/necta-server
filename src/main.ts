@@ -6,6 +6,7 @@ import { useValidationException } from './middleware/validation.middleware';
 import { setupSwagger } from './swagger';
 import { join } from 'path';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import * as bodyParser from 'body-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule,{
@@ -38,6 +39,14 @@ async function bootstrap() {
 
   // trust proxy headers (needed for req.protocol)
   app.set('trust proxy', 1); // or true if multiple proxies
+  app.use(
+  '/api/webhooks/paystack',
+  bodyParser.json({
+    verify: (req: any, res, buf) => {
+      req.rawBody = buf; // store raw body
+    },
+  }),
+);
 
   setupSwagger(app);
   await app.listen(3000);

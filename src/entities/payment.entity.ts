@@ -12,6 +12,7 @@ import {
 } from 'typeorm';
 
 import { UserEntity } from './user.entity';
+import { TransactionType } from './transactions.entity';
 
 /**
  * Enum representing if the transaction is a debit or credit.
@@ -69,7 +70,10 @@ export class PaymentEntity {
 
 
     @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.PENDING })
-    status: PaymentStatus;
+    status: PaymentStatus; 
+    
+    @Column({ type: 'enum', enum: TransactionType, default: TransactionType.CREDIT })
+    type: TransactionType;
 
     @Column({ type: 'varchar', length: 3, default: "NGN" })
     currency: string;

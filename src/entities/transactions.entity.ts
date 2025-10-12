@@ -108,6 +108,9 @@ export class TransactionEntity {
   @Column({ type: 'varchar', length: 255, nullable: true })
   description?: string;
 
+  @Column({ type: 'varchar', nullable: true, unique: false })
+  reference?: string;
+
   /**
    * Indicates whether this transaction is related to an escrow process.
    */
