@@ -130,58 +130,50 @@ export class JobOffersService {
   }
 
   async findAll(user: AuthUser) {
-    if (user.account_type === AccountType.CLIENT) {
-      const jobOffers = await this.jobOfferRepository.find({
-        where: {
-          sender: {
-            id: user.id
-          }
-        },
-        relations: {
-          sender: {
-            client_profile: true,
-          },
-          milestones: true,
-          disputes: true,
-          service: {
-            worker_profile: true,
-            contractor_profile: true,
-          },
-        }
-      }
 
-      )
-
-
-      return ResponseProvider.getSuccessResponse({
-        data: { jobOffers },
-        message: "Job Offers retrived successfully"
-      })
-    }
+  if (user.account_type === AccountType.CLIENT) {
     const jobOffers = await this.jobOfferRepository.find({
       where: {
-        service: {
-          id: user.id
-        }
+        sender: { id: user.id },
       },
       relations: {
+        sender: { client_profile: true },
         milestones: true,
         disputes: true,
-        sender: {
-          client_profile: true,
-        },
-        service: {
-          worker_profile: true,
-          contractor_profile: true,
-        },
-      }
-    })
+        service: { worker_profile: true, contractor_profile: true },
+      },
+      order: {
+        created_at:"DESC"
+      },
+    });
 
     return ResponseProvider.getSuccessResponse({
       data: { jobOffers },
-      message: "Job Offers retrived successfully"
-    })
+      message: "Job Offers retrieved successfully",
+    });
   }
+
+  const jobOffers = await this.jobOfferRepository.find({
+    where: {
+      service: { id: user.id },
+    },
+    relations: {
+      milestones: true,
+      disputes: true,
+      sender: { client_profile: true },
+      service: { worker_profile: true, contractor_profile: true },
+    },
+     order: {
+        created_at:"DESC"
+      },
+  });
+
+  return ResponseProvider.getSuccessResponse({
+    data: { jobOffers },
+    message: "Job Offers retrieved successfully",
+  });
+}
+
 
   async findOne(user: AuthUser, id: string) {
     if (user.account_type === AccountType.CLIENT) {
@@ -325,6 +317,8 @@ export class JobOffersService {
     jobOffer.rejected_at = new Date()
 
     await this.jobOfferRepository.save(jobOffer)
+    await this.reverseOfferTransactions(userId,jobOffer.project_budget,jobOffer)
+
 
     return ResponseProvider.getSuccessResponse({
       data: {
