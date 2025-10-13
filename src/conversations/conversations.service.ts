@@ -346,12 +346,12 @@ export class ConversationsService {
         return {
           ...conversation,
           receiver: {
+            ...(conversation.receiver.client_profile ?? conversation.receiver.worker_profile ?? conversation.receiver.contractor_profile),
             id: conversation.receiver.id,
-            ...(conversation.receiver.client_profile ?? conversation.receiver.worker_profile ?? conversation.receiver.contractor_profile)
           },
           initiator: {
+            ...(conversation.initiator.client_profile ?? conversation.initiator.worker_profile ?? conversation.initiator.contractor_profile),
             id: conversation.initiator.id,
-            ...(conversation.initiator.client_profile ?? conversation.initiator.worker_profile ?? conversation.initiator.contractor_profile)
           },
           last_message,
           unread_messages: unreadMessages.length
