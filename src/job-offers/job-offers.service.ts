@@ -424,7 +424,7 @@ export class JobOffersService {
   async reviewJob(id: string, userId: string, reviewJobDto: ReviewJobDto) {
     const jobOffer = await this.jobOfferRepository.findOne({
       where: { id, sender: { id: userId } },
-      relations: { service: true, sender: true },
+      relations: { service: true, sender: true,review:true },
     });
 
     if (!jobOffer) {
