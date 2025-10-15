@@ -39,7 +39,7 @@ export class JobOffersService {
 
     @InjectRepository(TransactionEntity)
     private transactionRepository: Repository<TransactionEntity>,
-    
+
     @InjectRepository(WorkerReviews)
     private workerReviewsRepo: Repository<WorkerReviews>,
 
@@ -396,9 +396,15 @@ export class JobOffersService {
     if (isContractor) {
       jobOffer.status = JobOfferStatus.IN_REVIEW;
       jobOffer.review_at = new Date();
+      await this.jobOfferRepository.save(jobOffer);
+
     } else if (isClient) {
       jobOffer.status = JobOfferStatus.COMPLETED;
       jobOffer.completed_at = new Date();
+      await this.jobOfferRepository.save(jobOffer);
+
+      await this.disburseToWorker(jobOffer.service.id, jobOffer.project_budget, jobOffer)
+
     } else {
       throw new ForbiddenException(
         ResponseProvider.getFailedResponse({
@@ -407,7 +413,6 @@ export class JobOffersService {
       );
     }
 
-    await this.jobOfferRepository.save(jobOffer);
 
     return ResponseProvider.getSuccessResponse({
       data: { job_offer_id: id },
@@ -415,10 +420,10 @@ export class JobOffersService {
         ? "Job offer marked as completed successfully."
         : "Job offer submitted for client review successfully.",
     });
-  } 
-  async reviewJob(id: string, userId: string,reviewJobDto:ReviewJobDto) {
+  }
+  async reviewJob(id: string, userId: string, reviewJobDto: ReviewJobDto) {
     const jobOffer = await this.jobOfferRepository.findOne({
-      where:{ id, service: { id: userId } },
+      where: { id, service: { id: userId } },
       relations: { service: true, sender: true },
     });
 
@@ -446,11 +451,11 @@ export class JobOffersService {
     }
 
     const review = this.workerReviewsRepo.create({
-       sender:jobOffer.sender,
-       receiver:jobOffer.service,
-       job_offer:jobOffer,
-       rating:reviewJobDto.rating,
-       comment:reviewJobDto.comment ?? ""
+      sender: jobOffer.sender,
+      receiver: jobOffer.service,
+      job_offer: jobOffer,
+      rating: reviewJobDto.rating,
+      comment: reviewJobDto.comment ?? ""
     })
 
     await this.workerReviewsRepo.save(review)
@@ -492,6 +497,7 @@ export class JobOffersService {
     jobOffer.completed_at = new Date();
 
     await this.jobOfferRepository.save(jobOffer);
+    await this.disburseToWorker(jobOffer.service.id, jobOffer.project_budget, jobOffer)
 
     return ResponseProvider.getSuccessResponse({
       data: { job_offer_id: id },
@@ -652,6 +658,7 @@ export class JobOffersService {
     });
   }
 
+
   private async reverseOfferTransactions(
     userId: string,
     budget: number,
@@ -696,6 +703,64 @@ export class JobOffersService {
       await manager.save([
         offerTransaction,
         escrowDebit,
+      ]);
+    });
+  }
+
+  private async disburseToWorker(
+    userId: string,
+    budget: number,
+    jobOffer?: JobOffersEntity
+  ) {
+    // Fetch user's wallet with related transactions and user info
+    const wallet = await this.walletRepository.findOne({
+      where: { user: { id: userId } },
+      relations: { transactions: true, user: true },
+    });
+
+    if (!wallet) {
+      throw new NotFoundException("Wallet not found");
+    }
+
+    // Total amount to withdraw = project budget + platform charge
+    const systemChargeAmount = budget * 0.3
+    // Begin DB transaction to ensure atomic save of all 4 transactions
+    await this.dataSource.transaction(async (manager) => {
+      // Debit: Client sends money to escrow
+      const offerTransaction = this.transactionRepository.create({
+        amount: budget - systemChargeAmount,
+        wallet,
+        purpose: TransactionPurpose.ESCROW_RELEASE,
+        userType: (wallet.user.account_type as unknown) as UserType,
+        type: TransactionType.CREDIT,
+        job_offer: jobOffer,
+        currency: "NGN",
+      });
+
+      // Credit: Escrow receives the project budget
+      const escrowDebit = this.transactionRepository.create({
+        amount: budget,
+        purpose: TransactionPurpose.ESCROW_RELEASE,
+        userType: UserType.SYSTEM,
+        type: TransactionType.DEBIT,
+        job_offer: jobOffer,
+        currency: "NGN",
+      });
+
+      const systemChargeTransaction = this.transactionRepository.create({
+        amount: systemChargeAmount,
+        purpose: TransactionPurpose.CHARGE,
+        userType: UserType.SYSTEM,
+        type: TransactionType.DEBIT,
+        job_offer: jobOffer,
+        currency: "NGN",
+      });
+
+      // Save all 4 transactions atomically
+      await manager.save([
+        offerTransaction,
+        escrowDebit,
+        systemChargeTransaction
       ]);
     });
   }
