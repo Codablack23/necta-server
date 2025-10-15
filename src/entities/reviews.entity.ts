@@ -22,7 +22,7 @@ export class WorkerReviews {
         onDelete: 'SET NULL',
         nullable: true,
     })
-    @JoinColumn({ name: 'job_offer_id' }) // review owns the foreign key
+    @JoinColumn() // review owns the foreign key
     job_offer?: JobOffersEntity;
 
     @ManyToOne(() => UserEntity, (user) => user.received_reviews)

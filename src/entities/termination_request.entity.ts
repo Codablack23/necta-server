@@ -47,7 +47,7 @@ export class TerminationRequestEntity {
     nullable: true,
     eager: true,
   })
-  @JoinColumn({ name: "job_offer_id" })
+  @JoinColumn()
   job_offer?: JobOffersEntity;
 
   @CreateDateColumn()

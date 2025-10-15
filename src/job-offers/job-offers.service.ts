@@ -423,7 +423,7 @@ export class JobOffersService {
   }
   async reviewJob(id: string, userId: string, reviewJobDto: ReviewJobDto) {
     const jobOffer = await this.jobOfferRepository.findOne({
-      where: { id, service: { id: userId } },
+      where: { id, sender: { id: userId } },
       relations: { service: true, sender: true },
     });
 
@@ -712,14 +712,22 @@ export class JobOffersService {
     budget: number,
     jobOffer?: JobOffersEntity
   ) {
+    
     // Fetch user's wallet with related transactions and user info
-    const wallet = await this.walletRepository.findOne({
+    const userWallet = await this.walletRepository.findOne({
       where: { user: { id: userId } },
       relations: { transactions: true, user: true },
     });
 
-    if (!wallet) {
-      throw new NotFoundException("Wallet not found");
+    let wallet = userWallet;
+
+    if (!userWallet) {
+      const user = await this.userRepository.findOneBy({id:userId})
+
+      const newWallet = this.walletRepository.create({
+        user:user,
+      })
+      wallet = await this.walletRepository.save(newWallet)
     }
 
     // Total amount to withdraw = project budget + platform charge
