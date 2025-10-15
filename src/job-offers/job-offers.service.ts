@@ -1,7 +1,7 @@
 /* eslint-disable prettier/prettier */
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { CreateJobOfferDto } from './dto/create-job-offer.dto';
-import { UpdateJobOfferDto } from './dto/update-job-offer.dto';
+import { ReviewJobDto, UpdateJobOfferDto } from './dto/update-job-offer.dto';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { JobOffersEntity } from 'src/entities/offers.entity';
 import { DataSource, In, Repository } from 'typeorm';
@@ -14,6 +14,7 @@ import { WalletEntity } from 'src/entities/wallet.entity';
 import { TransactionEntity, TransactionPurpose, TransactionType, UserType } from 'src/entities/transactions.entity';
 import { JOB_OFFER_FEE } from 'src/constants';
 import { ConversationEntity } from 'src/entities/conversations.entity';
+import { WorkerReviews } from 'src/entities/reviews.entity';
 
 
 
@@ -38,6 +39,9 @@ export class JobOffersService {
 
     @InjectRepository(TransactionEntity)
     private transactionRepository: Repository<TransactionEntity>,
+    
+    @InjectRepository(WorkerReviews)
+    private workerReviewsRepo: Repository<WorkerReviews>,
 
     // Inject the DataSource to use for manual transactions
     @InjectDataSource()
@@ -53,16 +57,16 @@ export class JobOffersService {
     })
 
     const wallet = await this.walletRepository.findOne({
-      where:{
-        user:{
-          id:user.id
+      where: {
+        user: {
+          id: user.id
         }
       }
     })
 
-    if(!wallet){
+    if (!wallet) {
       throw new BadRequestException(ResponseProvider.getFailedResponse({
-        message:"You must create a wallet before making a job offer."
+        message: "You must create a wallet before making a job offer."
       }));
     }
 
@@ -71,14 +75,14 @@ export class JobOffersService {
       throw new BadRequestException("Sorry this service can't be found and doesn't exist")
     }
 
-    const systemChargeAmount = createJobOfferDto.project_budget  * JOB_OFFER_FEE;
+    const systemChargeAmount = createJobOfferDto.project_budget * JOB_OFFER_FEE;
     const totalAmount = createJobOfferDto.project_budget + systemChargeAmount;
     // Ensure user has enough balance to proceed
     if (!user.wallet.canWithdraw(totalAmount)) {
       throw new UnprocessableEntityException(
         ResponseProvider.getFailedResponse({
-        message:'Insufficient balance to make this job offer.'
-      }));
+          message: 'Insufficient balance to make this job offer.'
+        }));
     }
 
     const sanitizedJobOfferDto = Sanitizer.sanitizeObject(createJobOfferDto, ["milestones", "service_provider_id"])
@@ -131,19 +135,40 @@ export class JobOffersService {
 
   async findAll(user: AuthUser) {
 
-  if (user.account_type === AccountType.CLIENT) {
+    if (user.account_type === AccountType.CLIENT) {
+      const jobOffers = await this.jobOfferRepository.find({
+        where: {
+          sender: { id: user.id },
+        },
+        relations: {
+          sender: { client_profile: true },
+          milestones: true,
+          disputes: true,
+          service: { worker_profile: true, contractor_profile: true },
+        },
+        order: {
+          created_at: "DESC"
+        },
+      });
+
+      return ResponseProvider.getSuccessResponse({
+        data: { jobOffers },
+        message: "Job Offers retrieved successfully",
+      });
+    }
+
     const jobOffers = await this.jobOfferRepository.find({
       where: {
-        sender: { id: user.id },
+        service: { id: user.id },
       },
       relations: {
-        sender: { client_profile: true },
         milestones: true,
         disputes: true,
+        sender: { client_profile: true },
         service: { worker_profile: true, contractor_profile: true },
       },
       order: {
-        created_at:"DESC"
+        created_at: "DESC"
       },
     });
 
@@ -152,27 +177,6 @@ export class JobOffersService {
       message: "Job Offers retrieved successfully",
     });
   }
-
-  const jobOffers = await this.jobOfferRepository.find({
-    where: {
-      service: { id: user.id },
-    },
-    relations: {
-      milestones: true,
-      disputes: true,
-      sender: { client_profile: true },
-      service: { worker_profile: true, contractor_profile: true },
-    },
-     order: {
-        created_at:"DESC"
-      },
-  });
-
-  return ResponseProvider.getSuccessResponse({
-    data: { jobOffers },
-    message: "Job Offers retrieved successfully",
-  });
-}
 
 
   async findOne(user: AuthUser, id: string) {
@@ -188,7 +192,7 @@ export class JobOffersService {
           milestones: true,
           conversation: {
             initiator: true,
-            receiver:true,
+            receiver: true,
           },
           disputes: true,
           sender: {
@@ -244,24 +248,24 @@ export class JobOffersService {
         }
       },
       relations: {
-          milestones: true,
-          conversation: {
-            initiator: true,
-            receiver:true,
-          },
-          disputes: true,
-          sender: {
-            client_profile: true,
-          },
-          service: {
-            worker_profile: true,
-            contractor_profile: true,
-          },
-        }
+        milestones: true,
+        conversation: {
+          initiator: true,
+          receiver: true,
+        },
+        disputes: true,
+        sender: {
+          client_profile: true,
+        },
+        service: {
+          worker_profile: true,
+          contractor_profile: true,
+        },
+      }
     })
 
     if (!jobOfferRes) throw new NotFoundException("Sorry this job offer cannot be found");
-    const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes,[])
+    const cleanedJobOffer = Sanitizer.sanitizeObject(jobOfferRes, [])
 
     const conversation = await this.conversationRepository.findOne({
       where: {
@@ -317,7 +321,7 @@ export class JobOffersService {
     jobOffer.rejected_at = new Date()
 
     await this.jobOfferRepository.save(jobOffer)
-    await this.reverseOfferTransactions(userId,jobOffer.project_budget,jobOffer)
+    await this.reverseOfferTransactions(userId, jobOffer.project_budget, jobOffer)
 
 
     return ResponseProvider.getSuccessResponse({
@@ -361,6 +365,172 @@ export class JobOffersService {
       message: "Job Offer Accepted successfully"
     })
   }
+  async completeOffer(id: string, userId: string) {
+    const jobOffer = await this.jobOfferRepository.findOne({
+      where: [
+        { id, service: { id: userId } },
+        { id, sender: { id: userId } },
+      ],
+      relations: { service: true, sender: true },
+    });
+
+    if (!jobOffer) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message: 'You cannot complete this offer. It may not exist or you are not authorized to act on it.'
+        })
+      );
+    }
+
+    const isClient = jobOffer.sender.id === userId;
+    const isContractor = jobOffer.service.id === userId;
+
+    if (jobOffer.status !== JobOfferStatus.IN_PROGRESS) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message: "You cannot complete this offer. Only active job offers can be completed."
+        })
+      );
+    }
+
+    if (isContractor) {
+      jobOffer.status = JobOfferStatus.IN_REVIEW;
+      jobOffer.review_at = new Date();
+    } else if (isClient) {
+      jobOffer.status = JobOfferStatus.COMPLETED;
+      jobOffer.completed_at = new Date();
+    } else {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message: "You are not authorized to complete this job offer."
+        })
+      );
+    }
+
+    await this.jobOfferRepository.save(jobOffer);
+
+    return ResponseProvider.getSuccessResponse({
+      data: { job_offer_id: id },
+      message: isClient
+        ? "Job offer marked as completed successfully."
+        : "Job offer submitted for client review successfully.",
+    });
+  } 
+  async reviewJob(id: string, userId: string,reviewJobDto:ReviewJobDto) {
+    const jobOffer = await this.jobOfferRepository.findOne({
+      where:{ id, service: { id: userId } },
+      relations: { service: true, sender: true },
+    });
+
+    if (!jobOffer) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message: 'You cannot review this offer. It may not exist or you are not authorized to act on it.'
+        })
+      );
+    }
+
+    if (jobOffer.status !== JobOfferStatus.COMPLETED) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message: "You cannot add a review for this job. Only completed job offers can be reviewed."
+        })
+      );
+    }
+    if (jobOffer.review) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message: "You have already added a review for this job offer"
+        })
+      );
+    }
+
+    const review = this.workerReviewsRepo.create({
+       sender:jobOffer.sender,
+       receiver:jobOffer.service,
+       job_offer:jobOffer,
+       rating:reviewJobDto.rating,
+       comment:reviewJobDto.comment ?? ""
+    })
+
+    await this.workerReviewsRepo.save(review)
+
+
+    await this.jobOfferRepository.save(jobOffer);
+
+    return ResponseProvider.getSuccessResponse({
+      data: { review },
+      message: "",
+    });
+  }
+
+  async acceptCompletionRequest(id: string, userId: string) {
+    const jobOffer = await this.jobOfferRepository.findOne({
+      where: { id, sender: { id: userId } },
+      relations: { service: true, sender: true },
+    });
+
+    if (!jobOffer) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message:
+            "You cannot approve this completion request. It may not exist or you are not authorized to act on it.",
+        })
+      );
+    }
+
+    if (jobOffer.status !== JobOfferStatus.IN_REVIEW) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message:
+            "You cannot approve this completion request. Only job offers with a completion request can be approved.",
+        })
+      );
+    }
+
+    jobOffer.status = JobOfferStatus.COMPLETED;
+    jobOffer.completed_at = new Date();
+
+    await this.jobOfferRepository.save(jobOffer);
+
+    return ResponseProvider.getSuccessResponse({
+      data: { job_offer_id: id },
+      message: "Job Offer completed successfully.",
+    });
+  }
+  async rejectReview(id: string, userId: string) {
+    const jobOffer = await this.jobOfferRepository.findOne({
+      where: { id, sender: { id: userId } },
+      relations: { service: true, sender: true },
+    });
+
+    if (!jobOffer) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message:
+            "You cannot reject this offer review. It may not exist or you are not authorized to act on it.",
+        })
+      );
+    }
+
+    if (jobOffer.status !== JobOfferStatus.IN_REVIEW) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message:
+            "You cannot reject this offer review. Only reviewed job offers can be rejected.",
+        })
+      );
+    }
+
+    jobOffer.status = JobOfferStatus.IN_PROGRESS;
+
+    await this.jobOfferRepository.save(jobOffer);
+
+    return ResponseProvider.getSuccessResponse({
+      data: { job_offer_id: id },
+      message: "Job Offer review rejected successfully.",
+    });
+  }
 
   async cancelOffer(id: string, userId: string) {
     const jobOffer = await this.jobOfferRepository.findOne({
@@ -388,7 +558,7 @@ export class JobOffersService {
     jobOffer.cancelled_at = new Date()
 
     await this.jobOfferRepository.save(jobOffer)
-    await this.reverseOfferTransactions(userId,jobOffer.project_budget,jobOffer)
+    await this.reverseOfferTransactions(userId, jobOffer.project_budget, jobOffer)
 
     return ResponseProvider.getSuccessResponse({
       data: {
@@ -481,7 +651,7 @@ export class JobOffersService {
       ]);
     });
   }
-  
+
   private async reverseOfferTransactions(
     userId: string,
     budget: number,

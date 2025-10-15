@@ -37,6 +37,7 @@ import { FavouriteEntity } from "./favourites.entity";
 import { BlockedUsersEntity } from "./block_users.entity";
 import { UserLocationEntity } from "./location.entity";
 import { DisabledNotificationEntity } from "./disabled_notification.entity";
+import { TerminationRequestEntity } from "./termination_request.entity";
 
 @Entity({ name: "users" })
 export class UserEntity {
@@ -157,6 +158,9 @@ export class UserEntity {
 
   @OneToMany(() => MessageEntity, (message) => message.sender)
   sent_messages: MessageEntity[];
+  
+  @OneToMany(() => TerminationRequestEntity, (message) => message.sender)
+  termination_requests: TerminationRequestEntity[];
 
   @OneToMany(() => MessageEntity, (message) => message.receiver)
   received_messages: MessageEntity[];

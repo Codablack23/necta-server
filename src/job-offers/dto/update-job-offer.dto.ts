@@ -1,7 +1,7 @@
 /* eslint-disable prettier/prettier */
-import { PartialType } from '@nestjs/swagger';
+import { PartialType,ApiProperty } from '@nestjs/swagger';
 import { CreateJobOfferDto, MilestoneDto } from './create-job-offer.dto';
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString,IsNumber, Min, Max  } from 'class-validator';
 
 
 
@@ -13,4 +13,26 @@ class UpdateMilestongDto extends MilestoneDto{
 }
 export class UpdateJobOfferDto extends PartialType(CreateJobOfferDto) {
     milestones?: UpdateMilestongDto[];
+}
+
+export class ReviewJobDto {
+  @ApiProperty({
+    description: 'Numeric rating for the completed job (1–5)',
+    example: 5,
+    minimum: 1,
+    maximum: 5,
+  })
+  @IsNumber()
+  @Min(1)
+  @Max(5)
+  rating: number;
+
+  @ApiProperty({
+    description: 'Optional comment or feedback about the job',
+    example: 'Very professional and delivered before the deadline.',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  comment?: string;
 }

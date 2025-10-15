@@ -17,6 +17,8 @@ import { JobOfferPaymentType, JobOfferStatus } from "src/types/offers.types";
 import { DisputeEntity } from "./disputes.entity";
 import { amountTransformer, TransactionEntity } from "./transactions.entity";
 import { ConversationEntity } from "./conversations.entity";
+import { WorkerReviews } from "./reviews.entity";
+import { TerminationRequestEntity } from "./termination_request.entity";
 
 @Entity({ name: "job_offers" })
 export class JobOffersEntity {
@@ -46,6 +48,9 @@ export class JobOffersEntity {
 
     @Column("datetime",{nullable:true})
     accepted_at?: Date;
+    
+    @Column("datetime",{nullable:true})
+    review_at?: Date;
 
     @Column("datetime",{nullable:true})
     ended_at?: Date;
@@ -83,6 +88,12 @@ export class JobOffersEntity {
 
     @OneToOne(() => ConversationEntity, (conversation) => conversation.job_offer)
     conversation: ConversationEntity;
+    
+    @OneToOne(() => WorkerReviews, (review) => review.job_offer,{nullable:true})
+    review?: WorkerReviews;
+    
+    @OneToOne(() => TerminationRequestEntity, (terminationRequest) => terminationRequest.job_offer,{nullable:true})
+    termination_request?: TerminationRequestEntity;
 
     @ManyToOne(() => UserEntity, (user) => user.received_job_offers)
     @JoinColumn()

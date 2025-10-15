@@ -9,6 +9,7 @@ import { WalletEntity } from 'src/entities/wallet.entity';
 import { TransactionEntity } from 'src/entities/transactions.entity';
 import { UserEntity } from 'src/entities/user.entity';
 import { ConversationEntity } from 'src/entities/conversations.entity';
+import { WorkerReviews } from 'src/entities/reviews.entity';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { ConversationEntity } from 'src/entities/conversations.entity';
       ConversationEntity,
       UserEntity,
       WalletEntity,
+      WorkerReviews,
       TransactionEntity,
     ])
   ],

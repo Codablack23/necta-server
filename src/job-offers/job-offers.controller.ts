@@ -2,7 +2,7 @@
 import { Controller, Get, Post, Body, Patch, Param, Request, UseGuards } from '@nestjs/common';
 import { JobOffersService } from './job-offers.service';
 import { CreateJobOfferDto } from './dto/create-job-offer.dto';
-import { UpdateJobOfferDto } from './dto/update-job-offer.dto';
+import { ReviewJobDto, UpdateJobOfferDto } from './dto/update-job-offer.dto';
 import { AuthRequest } from 'src/types';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
@@ -59,6 +59,60 @@ export class JobOffersController {
   @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
   acceptOffer(@Param('id') id: string, @Request() req: AuthRequest) {
     return this.jobOffersService.acceptOffer(id, req.user.id);
+  }  
+  
+  @Patch(':id/complete')
+  @ApiOperation({ summary: 'Complete a job offer ' })
+  @ApiResponse({ status: 200, description: 'Job offer completed successfully' })
+  @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
+  completeJob(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.jobOffersService.completeOffer(id, req.user.id);
+  }
+
+  @Patch(':id/approve')
+  @ApiOperation({ summary: 'Complete a job offer ' })
+  @ApiResponse({ status: 200, description: 'Job offer completed successfully' })
+  @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
+  approveJobReview(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.jobOffersService.acceptCompletionRequest(id, req.user.id);
+  }
+  
+  @Patch(':id/review')
+  @ApiOperation({ summary: 'Review a completed job offer ' })
+  @ApiResponse({ status: 200, description: 'Job offer reviewed successfully' })
+  @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
+  addJobReview(@Param('id') id: string, @Request() req: AuthRequest, @Body() reviewJobDto:ReviewJobDto) {
+    return this.jobOffersService.reviewJob(id, req.user.id,reviewJobDto);
+  } 
+
+  @Patch(':id/reject-review')
+  @ApiOperation({ summary: 'Complete a job offer ' })
+  @ApiResponse({ status: 200, description: 'Job offer review completed successfully' })
+  @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
+  rejectJobReview(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.jobOffersService.rejectReview(id, req.user.id);
+  } 
+  
+  @Post(':id/termination')
+  @ApiOperation({ summary: 'Complete a job offer ' })
+  @ApiResponse({ status: 200, description: 'Job offer review completed successfully' })
+  @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
+  createTerminationRequest(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.jobOffersService.rejectReview(id, req.user.id);
+  }
+  @Post(':id/termination/accept')
+  @ApiOperation({ summary: 'Complete a job offer ' })
+  @ApiResponse({ status: 200, description: 'Job offer review completed successfully' })
+  @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
+  acceptTerminationRequest(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.jobOffersService.rejectReview(id, req.user.id);
+  } 
+  @Post(':id/termination/reject')
+  @ApiOperation({ summary: 'Complete a job offer ' })
+  @ApiResponse({ status: 200, description: 'Job offer review completed successfully' })
+  @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
+  rejectTerminationRequest(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.jobOffersService.rejectReview(id, req.user.id);
   }
 
   @Patch(':id/cancel')
