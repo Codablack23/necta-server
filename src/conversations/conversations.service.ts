@@ -203,6 +203,9 @@ export class ConversationsService {
     });
   }
   async sendMessage(authUser: AuthUser, conversationId: string, requestData: SendMessageDto) {
+
+    console.log({requestData})
+
     const res = await this.findOne(authUser.id, conversationId)
     const { conversation } = res.data
 
@@ -261,7 +264,9 @@ export class ConversationsService {
         file_duration: requestData.voice_note.file_duration,
       })
 
-      await this.voiceNoteRepository.save(voiceNote);
+      const newVoiceNote = await this.voiceNoteRepository.save(voiceNote);
+      message.voice_note = newVoiceNote
+      await this.messageRepository.save(message)
       return ResponseProvider.getSuccessResponse({
         data: {
           message: {
@@ -402,8 +407,6 @@ export class ConversationsService {
     );
 
     if (conversation.initiator?.id != userId && conversation.receiver?.id != userId) throw new UnauthorizedException("Invalid Conversation")
-
-
 
     const conversationData = {
       ...conversation,

@@ -17,7 +17,6 @@ import { IssueEntity } from "./issues.entity";
 import { UserEntity } from "./user.entity";
 import { JobOffersEntity } from "./offers.entity";
 // import { JobOfferStatus } from "src/types/offers.types";
-import { JobOffer } from '../job-offers/entities/job-offer.entity';
 
 @Entity({ name: "disputes" })
 export class DisputeEntity {
