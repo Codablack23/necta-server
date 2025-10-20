@@ -46,7 +46,12 @@ export class BunnyStorageProvider implements StorageAdapter {
     async upload(file: Express.Multer.File): Promise<string> {
         // Generate a UUID-based file name for uniqueness
         const fileId = uuidv4();
-        const fileName = `${fileId}-${Date.now()}-${file.originalname}`;
+        const sanitized = file.originalname
+            .replace(/\s+/g, "_")       // replace spaces
+            .replace(/[^a-zA-Z0-9._-]/g, ""); // remove unsafe symbols
+
+        const fileName = `${fileId}_${Date.now()}_${sanitized}`;
+
 
         // Construct upload URL
         const uploadURL = this.generateUploadURL(fileName);
