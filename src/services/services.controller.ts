@@ -140,6 +140,7 @@ export class ServicesController {
     return this.servicesService.seedServiceList();
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get(':id')
   @ApiParam({ name: 'id', description: 'User ID of service provider' })
   @ApiOperation({ summary: 'Get detailed information about a single service provider' })
