@@ -18,6 +18,7 @@ export interface IEnvironment {
   };  
   OAUTH: {
     GOOGLE_OAUTH_CLIENT_ID: string;
+    GOOGLE_MAPS_API_KEY:string;
   };
   STORAGE: {
     BACKBLAZE_STORAGE_BUCKET: string;
@@ -68,7 +69,8 @@ export const ENVIRONMENT: IEnvironment = {
     BUNNY_ACCESS_KEY:process.env.BUNNY_ACCESS_KEY
   },
   OAUTH:{
-    GOOGLE_OAUTH_CLIENT_ID:process.env.GOOGLE_OAUTH_CLIENT_ID
+    GOOGLE_OAUTH_CLIENT_ID:process.env.GOOGLE_OAUTH_CLIENT_ID,
+    GOOGLE_MAPS_API_KEY:process.env.GOOGLE_MAPS_API_KEY,
   }
 
 };

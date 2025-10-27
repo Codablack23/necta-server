@@ -1,5 +1,5 @@
 /* eslint-disable prettier/prettier */
-import { Controller, Get, Post, UploadedFile, UseInterceptors,Body } from '@nestjs/common';
+import { Controller, Get, Post, UploadedFile, UseInterceptors,Body, Query } from '@nestjs/common';
 import { CommonService } from './common.service';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { FileSizeValidationPipe } from './pipes/common.upload-pipe';
@@ -7,6 +7,7 @@ import { ResponseProvider } from 'src/providers/response.provider';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PaystackProvider } from 'src/providers/paystack.provider';
 import { VerifyAccountDto } from './dto';
+import { MapsProvider } from 'src/providers/maps.provider';
 
 @ApiTags('Common') // Group this under 'Common' in Swagger UI
 @Controller('common')
@@ -53,7 +54,7 @@ export class CommonController {
   @Get("banks")
   getBanks(){
     return PaystackProvider.getBanks();
-  } 
+  }
   @Post("banks/verify")
   @ApiBody({ type: VerifyAccountDto })
   verifyAccountDetails(@Body() verifyBankDto:VerifyAccountDto){
@@ -65,4 +66,13 @@ export class CommonController {
       verifyBankDto.bank_code
     );
   }
+
+  @Get("places")
+  async getPlaces(@Query("search_text") searchText?:string){
+
+   return MapsProvider.getPlaces(searchText)
+  } 
+
 }
+
+
