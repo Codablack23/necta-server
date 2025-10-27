@@ -121,13 +121,14 @@ export class ServicesService {
       }
     })
 
-    const conversationData = {
+    const conversationData = conversation
+    ?{
         ...conversation,
         receiver:{
-          ...conversation.receiver,
-          ...(conversation.receiver.client_profile ?? conversation.receiver.contractor_profile ?? conversation.receiver.worker_profile)
+          ...conversation?.receiver || {},
+          ...(conversation?.receiver?.client_profile ?? conversation.receiver?.contractor_profile ?? conversation.receiver?.worker_profile ?? {})
         }
-    }
+    }:null
 
 
 

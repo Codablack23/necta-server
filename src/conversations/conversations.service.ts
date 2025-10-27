@@ -203,9 +203,6 @@ export class ConversationsService {
     });
   }
   async sendMessage(authUser: AuthUser, conversationId: string, requestData: SendMessageDto) {
-
-    console.log({requestData})
-
     const res = await this.findOne(authUser.id, conversationId)
     const { conversation } = res.data
 
@@ -214,7 +211,6 @@ export class ConversationsService {
         id: requestData.reply_to_message_id
       }
     })
-
 
     const message = this.messageRepository.create({
       message: requestData.message ?? "",
