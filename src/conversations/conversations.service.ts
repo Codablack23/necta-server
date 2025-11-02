@@ -16,7 +16,7 @@ import { UserEntity } from 'src/entities/user.entity';
 import { ConversationEntity } from 'src/entities/conversations.entity';
 import { MessageEntity } from 'src/entities/messages.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { AuthUser, ConversationAction, ConversationType, MessageType } from 'src/types';
+import { AuthUser, ConversationAction, ConversationStatus, ConversationType, MessageType } from 'src/types';
 import { UpdateConversationDto } from './dto/update-conversation.dto';
 import { MutedConversationEntity } from 'src/entities/muted_conversations.entity';
 import { BlockedConversationEntity } from 'src/entities/blocked_conversations.entity';
@@ -323,6 +323,7 @@ export class ConversationsService {
 
     const conversations = conversationList
       .filter((conversation) => !conversation.job_offer)
+      .filter((conversation) => conversation.type != ConversationType.SUPPORT)
       .map((conversation) => {
         const sortedMessages = [...conversation.messages].sort((a, b) => {
           const dateA = new Date(a.created_at);
@@ -337,7 +338,7 @@ export class ConversationsService {
         const last_message =
           sortedMessages.length > 0 ? sortedMessages[0] : null;
 
-        if(conversation.type == ConversationType.SUPPORT || conversation.type == ConversationType.ISSUE){
+        if(conversation.type == ConversationType.ISSUE){
           return {
             ...conversation,
             receiver:{
@@ -433,11 +434,142 @@ export class ConversationsService {
 
     const conversationData = {
       ...conversation,
+
     };
 
     return ResponseProvider.getSuccessResponse({
       data: { conversation: conversationData },
       message: 'Conversation retrieved successfully',
+    });
+  }
+  async getSupportConversation(userId: string) {
+    const conversation = await this.conversationRepository.findOne({
+      where: [
+        {
+          status:ConversationStatus.OPEN,
+          type:ConversationType.SUPPORT,
+          initiator: {
+            id: userId,
+          },
+        },
+      ],
+      relations: {
+
+        initiator: true,
+        receiver: true,
+        messages: {
+          call_attempt: true,
+          sender: true,
+          attachments: true,
+          voice_note: true,
+          receiver: true,
+        },
+      },
+    });
+
+    if (!conversation) {
+      const user = await this.userRepository.findOne({
+        where:{
+          id:userId
+        }
+      })
+      if(!user) throw new UnauthorizedException(ResponseProvider.getFailedResponse({
+        message:"Sorry you are not logged in"
+      }))
+      const newSupportConversation = this.conversationRepository.create({
+        initiator:user,
+        type:ConversationType.SUPPORT
+      })
+
+      const supportConversation = await this.conversationRepository.save(newSupportConversation)
+      return ResponseProvider.getSuccessResponse({
+        message:"Support message created successfully",
+        data:{
+          conversation:{
+            ...supportConversation,
+            receiver:{
+              id: v4(),
+              firstname: "Nectere",
+              lastname: "Support",
+              phone_number: "",
+              country: "",
+              profile_picture: "https://nectere-storage.b-cdn.net/uploads/8dfa93bc-692a-4172-bf2a-ef9163d1cfd2_1762079515947_avatar-stats.png"
+            }
+          }
+        }
+      })
+
+    }
+
+    conversation.messages.sort(
+      (a, b) =>
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    );
+
+    if (
+      conversation.initiator?.id != userId
+    ) {
+      throw new UnauthorizedException(
+        'Sorry you can not chat in this conversation',
+      );
+    }
+
+    const conversationData = {
+      ...conversation,
+      receiver:{
+              id: v4(),
+              firstname: "Nectere",
+              lastname: "Support",
+              phone_number: "",
+              country: "",
+              profile_picture: "https://nectere-storage.b-cdn.net/uploads/8dfa93bc-692a-4172-bf2a-ef9163d1cfd2_1762079515947_avatar-stats.png"
+            }
+    };
+
+    return ResponseProvider.getSuccessResponse({
+      data: { conversation: conversationData },
+      message: 'Conversation retrieved successfully',
+    });
+  }
+  async closeSupportConversation(userId: string,id:string) {
+    const conversation = await this.conversationRepository.findOne({
+      where: [
+        {
+          status:ConversationStatus.OPEN,
+          type:ConversationType.SUPPORT,
+          id,
+          initiator: {
+            id: userId,
+          },
+        },
+      ],
+      relations: {
+
+        initiator: true,
+        receiver: true,
+        messages: {
+          call_attempt: true,
+          sender: true,
+          attachments: true,
+          voice_note: true,
+          receiver: true,
+        },
+      },
+    });
+
+    if (!conversation) {
+     throw new NotFoundException(ResponseProvider.getFailedResponse({
+      message:"Support Conversation does not exist"
+     }))
+    }
+
+    conversation.status = ConversationStatus.CLOSED
+
+    await this.conversationRepository.save(conversation);
+
+    return ResponseProvider.getSuccessResponse({
+      data: { conversation },
+      message: 'Conversation closed successfully',
     });
   }
   async deleteConversation(userId: string, conversationId: string) {

@@ -38,6 +38,14 @@ export class ConversationsController {
     return this.conversationsService.findAll(req.user.id);
   }
 
+  @Get('support')
+  getSupportConversation(@Request() req: AuthRequest) {
+    return this.conversationsService.getSupportConversation(req.user.id);
+  }   
+  @Get('support/close')
+  closoeSupportConversation(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.conversationsService.closeSupportConversation(req.user.id,id);
+  }  
   @Get(':id')
   findOne(@Param('id') id: string, @Request() req: AuthRequest) {
     return this.conversationsService.findOne(req.user.id, id);
