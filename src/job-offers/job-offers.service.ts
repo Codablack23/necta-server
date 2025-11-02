@@ -175,6 +175,7 @@ export class JobOffersService {
           milestones: true,
           disputes: true,
           service: { worker_profile: true, contractor_profile: true },
+          termination_request:true,
         },
         order: {
           created_at: 'DESC',
