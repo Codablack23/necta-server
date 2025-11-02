@@ -37,7 +37,7 @@ export class ConversationEntity {
 
     @ManyToOne(() => IssueEntity, (issue) => issue.conversation,{nullable:true,cascade:["remove"]})
     @JoinColumn()
-    issue: IssueEntity[];
+    issue: IssueEntity;
 
     @OneToOne(() => JobOffersEntity, (jobOffer) => jobOffer.conversation,{nullable:true,cascade:["remove"]})
     @JoinColumn()

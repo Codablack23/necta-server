@@ -6,11 +6,16 @@ import {
   Param,
   Delete,
   Request,
+  UseGuards,
 } from '@nestjs/common';
 import { BlockedUsersService } from './blocked_users.service';
 import { CreateBlockedUserDto } from './dto/create-blocked_user.dto';
 import { AuthRequest } from 'src/types';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
 @Controller('blocked-users')
 export class BlockedUsersController {
   constructor(private readonly blockedUsersService: BlockedUsersService) {}

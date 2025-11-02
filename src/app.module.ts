@@ -17,6 +17,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { FavouritesModule } from './favourites/favourites.module';
 import { BlockedUsersModule } from './blocked_users/blocked_users.module';
+import { IssuesModule } from './issues/issues.module';
 import dbConfig from './config/db.config';
 
 @Module({
@@ -37,6 +38,7 @@ import dbConfig from './config/db.config';
     NotificationsModule,
     FavouritesModule,
     BlockedUsersModule,
+    IssuesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

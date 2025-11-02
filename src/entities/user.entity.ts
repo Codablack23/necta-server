@@ -38,6 +38,7 @@ import { BlockedUsersEntity } from "./block_users.entity";
 import { UserLocationEntity } from "./location.entity";
 import { DisabledNotificationEntity } from "./disabled_notification.entity";
 import { TerminationRequestEntity } from "./termination_request.entity";
+import { IssueEntity } from "./issues.entity";
 
 @Entity({ name: "users" })
 export class UserEntity {
@@ -136,7 +137,10 @@ export class UserEntity {
   sent_job_offers: JobOffersEntity[];
 
   @OneToMany(() => JobOffersEntity, (jobOffer) => jobOffer.service)
-  received_job_offers: JobOffersEntity[];
+  received_job_offers: JobOffersEntity[]; 
+  
+  @OneToMany(() => IssueEntity, (issues) => issues.user)
+  issues: IssueEntity[];
 
   @OneToMany(() => DisputeEntity, (dispute) => dispute.sender)
   sent_disputes: DisputeEntity[];
