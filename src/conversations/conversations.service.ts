@@ -16,7 +16,7 @@ import { UserEntity } from 'src/entities/user.entity';
 import { ConversationEntity } from 'src/entities/conversations.entity';
 import { MessageEntity } from 'src/entities/messages.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { AuthUser, ConversationAction, MessageType } from 'src/types';
+import { AuthUser, ConversationAction, ConversationType, MessageType } from 'src/types';
 import { UpdateConversationDto } from './dto/update-conversation.dto';
 import { MutedConversationEntity } from 'src/entities/muted_conversations.entity';
 import { BlockedConversationEntity } from 'src/entities/blocked_conversations.entity';
@@ -24,6 +24,7 @@ import { PinnedConversationEntity } from 'src/entities/pinned_conversations.enti
 import { MessageAttachmentEntity } from 'src/entities/attachments.entity';
 import { MessageVoiceNoteEntity } from 'src/entities/voice_notes.entity';
 import { SendMessageDto } from './dto/send-message.dto';
+import { v4 } from 'uuid';
 
 @Injectable()
 export class ConversationsService {
@@ -318,24 +319,7 @@ export class ConversationsService {
       },
     });
 
-    // const conversationsRes = await this.conversationRepository
-    //   .createQueryBuilder('conversation')
-    //   .leftJoinAndSelect('conversation.messages', 'messages')
-    //   .leftJoinAndSelect('conversation.job_offer', 'job_offer')
-    //   .leftJoinAndSelect('conversation.issue', 'issue')
-    //   .leftJoinAndSelect('conversation.receiver', 'receiver')
-    //   .leftJoinAndSelect('receiver.contractor_profile', 'receiver_contractor_profile')
-    //   .leftJoinAndSelect('receiver.worker_profile', 'receiver_worker_profile')
-    //   .leftJoinAndSelect('receiver.client_profile', 'receiver_client_profile')
-    //   .leftJoinAndSelect('conversation.initiator', 'initiator')
-    //   .leftJoinAndSelect('initiator.contractor_profile', 'initiator_contractor_profile')
-    //   .leftJoinAndSelect('initiator.worker_profile', 'initiator_worker_profile')
-    //   .leftJoinAndSelect('initiator.client_profile', 'initiator_client_profile')
-    //   .where('initiator.id = :userId OR receiver.id = :userId', { userId })
-    //   .andWhere('conversation.status = :status', { status: 'ACTIVE' })
-    //   .getMany();
 
-    // console.log({conversationList,conversationsRes})
 
     const conversations = conversationList
       .filter((conversation) => !conversation.job_offer)
@@ -352,6 +336,20 @@ export class ConversationsService {
 
         const last_message =
           sortedMessages.length > 0 ? sortedMessages[0] : null;
+
+        if(conversation.type == ConversationType.SUPPORT || conversation.type == ConversationType.ISSUE){
+          return {
+            ...conversation,
+            receiver:{
+              id: v4(),
+              firstname: "Nectere",
+              lastname: "Support",
+              phone_number: "",
+              country: "",
+              profile_picture: ""
+            }
+          }
+        }
 
         return {
           ...conversation,
