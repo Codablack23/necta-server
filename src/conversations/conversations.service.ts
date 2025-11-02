@@ -346,7 +346,7 @@ export class ConversationsService {
               lastname: "Support",
               phone_number: "",
               country: "",
-              profile_picture: ""
+              profile_picture: "https://nectere-storage.b-cdn.net/uploads/8dfa93bc-692a-4172-bf2a-ef9163d1cfd2_1762079515947_avatar-stats.png"
             }
           }
         }
