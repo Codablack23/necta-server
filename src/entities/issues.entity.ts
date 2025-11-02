@@ -22,6 +22,7 @@ export enum IssueType {
   TECHNICAL_ISSUE = 'TECHNICAL_ISSUE',
   USER_MISCONDUCT_ISSUE = 'USER_MISCONDUCT_ISSUE',
   OTHERS = 'OTHERS',
+  JOB_OFFER_DISPUTE = 'JOB_OFFER_DISPUTE',
 }
 
 @Entity({ name: 'issues' })

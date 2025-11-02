@@ -1,7 +1,7 @@
 /* eslint-disable prettier/prettier */
 import { PartialType,ApiProperty } from '@nestjs/swagger';
 import { CreateJobOfferDto, MilestoneDto } from './create-job-offer.dto';
-import { IsNotEmpty, IsOptional, IsString,IsNumber, Min, Max  } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString,IsNumber, Min, Max, MinLength  } from 'class-validator';
 
 
 
@@ -35,4 +35,16 @@ export class ReviewJobDto {
   @IsOptional()
   @IsString()
   comment?: string;
+}
+
+export class JobTerminationDto {
+
+  @ApiProperty({
+    description: 'Termination Reason',
+    example: 'Termination Reason',
+    required: false,
+  })
+  @IsString()
+  @MinLength(10,{message:"Please provide atleast 10 characters for reasons of termination"})
+  reason: string;
 }

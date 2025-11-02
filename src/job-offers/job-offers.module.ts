@@ -10,6 +10,9 @@ import { TransactionEntity } from 'src/entities/transactions.entity';
 import { UserEntity } from 'src/entities/user.entity';
 import { ConversationEntity } from 'src/entities/conversations.entity';
 import { WorkerReviews } from 'src/entities/reviews.entity';
+import { TerminationRequestEntity } from 'src/entities/termination_request.entity';
+import { DisputeEntity } from 'src/entities/disputes.entity';
+import { IssueEntity } from 'src/entities/issues.entity';
 
 @Module({
   imports: [
@@ -21,6 +24,9 @@ import { WorkerReviews } from 'src/entities/reviews.entity';
       WalletEntity,
       WorkerReviews,
       TransactionEntity,
+      TerminationRequestEntity,
+      DisputeEntity,
+      IssueEntity,
     ])
   ],
   controllers: [JobOffersController],
