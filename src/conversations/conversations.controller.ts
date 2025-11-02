@@ -42,7 +42,7 @@ export class ConversationsController {
   getSupportConversation(@Request() req: AuthRequest) {
     return this.conversationsService.getSupportConversation(req.user.id);
   }   
-  @Get('support/close')
+  @Post('support/close/:id')
   closoeSupportConversation(@Param('id') id: string, @Request() req: AuthRequest) {
     return this.conversationsService.closeSupportConversation(req.user.id,id);
   }  
