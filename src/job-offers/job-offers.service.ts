@@ -60,10 +60,10 @@ export class JobOffersService {
 
     @InjectRepository(TerminationRequestEntity)
     private terminationRequestRepo: Repository<TerminationRequestEntity>,
-    
+
     @InjectRepository(DisputeEntity)
-    private disputeRepo: Repository<DisputeEntity>, 
-    
+    private disputeRepo: Repository<DisputeEntity>,
+
     @InjectRepository(IssueEntity)
     private issueRepo: Repository<IssueEntity>,
 
@@ -164,9 +164,22 @@ export class JobOffersService {
     });
   }
 
+  private getDerivedJobOfferStatus(jobOffer: JobOffersEntity): string {
+    const termination = jobOffer.termination_request;
+    if (termination) {
+      if (termination.status === TerminationStatus.ACCEPTED)
+        return 'TERMINATED';
+      if (termination.status === TerminationStatus.PENDING)
+        return 'TERMINATION_REQUESTED';
+    }
+
+    if (jobOffer.disputes?.length) return 'DISPUTED';
+    return jobOffer.status;
+  }
+
   async findAll(user: AuthUser) {
     if (user.account_type === AccountType.CLIENT) {
-      const jobOffers = await this.jobOfferRepository.find({
+      const jobOfferRes = await this.jobOfferRepository.find({
         where: {
           sender: { id: user.id },
         },
@@ -175,11 +188,18 @@ export class JobOffersService {
           milestones: true,
           disputes: true,
           service: { worker_profile: true, contractor_profile: true },
-          termination_request:true,
+          termination_request: true,
         },
         order: {
           created_at: 'DESC',
         },
+      });
+
+      const jobOffers = jobOfferRes.map((item) => {
+        return {
+          ...item,
+          status: this.getDerivedJobOfferStatus(item),
+        };
       });
 
       return ResponseProvider.getSuccessResponse({
@@ -188,7 +208,7 @@ export class JobOffersService {
       });
     }
 
-    const jobOffers = await this.jobOfferRepository.find({
+    const jobOfferRes = await this.jobOfferRepository.find({
       where: {
         service: { id: user.id },
       },
@@ -197,10 +217,18 @@ export class JobOffersService {
         disputes: true,
         sender: { client_profile: true },
         service: { worker_profile: true, contractor_profile: true },
+        termination_request: true,
       },
       order: {
         created_at: 'DESC',
       },
+    });
+
+    const jobOffers = jobOfferRes.map((item) => {
+      return {
+        ...item,
+        status: this.getDerivedJobOfferStatus(item),
+      };
     });
 
     return ResponseProvider.getSuccessResponse({
@@ -225,9 +253,9 @@ export class JobOffersService {
             receiver: true,
           },
           disputes: {
-            issue:{
-              conversation:true,
-            }
+            issue: {
+              conversation: true,
+            },
           },
           sender: {
             client_profile: true,
@@ -236,8 +264,9 @@ export class JobOffersService {
             worker_profile: true,
             contractor_profile: true,
           },
-          termination_request:true,
-          
+          termination_request: {
+            sender: true,
+          },
         },
       });
 
@@ -271,6 +300,8 @@ export class JobOffersService {
         service_id: profile.service_id,
         profile,
         conversation_id: conversation?.id,
+        status: this.getDerivedJobOfferStatus(jobOfferRes),
+        termination_request_sender: jobOfferRes.termination_request.sender,
       };
 
       return ResponseProvider.getSuccessResponse({
@@ -299,6 +330,9 @@ export class JobOffersService {
           worker_profile: true,
           contractor_profile: true,
         },
+        termination_request: {
+          sender: true,
+        },
       },
     });
 
@@ -321,6 +355,8 @@ export class JobOffersService {
       client_id: jobOfferRes.sender.id,
       conversation_id: conversation?.id,
       client,
+      status: this.getDerivedJobOfferStatus(jobOfferRes),
+      termination_request_sender: jobOfferRes.termination_request.sender,
     };
 
     return ResponseProvider.getSuccessResponse({
@@ -661,8 +697,9 @@ export class JobOffersService {
     if (!jobOffer) {
       throw new ForbiddenException(
         ResponseProvider.getFailedResponse({
-          message:'You cannot terminate this offer. It may not exist or you are not authorized to act on it.',
-        })
+          message:
+            'You cannot terminate this offer. It may not exist or you are not authorized to act on it.',
+        }),
       );
     }
     if (jobOffer.status !== JobOfferStatus.IN_PROGRESS) {
@@ -674,8 +711,9 @@ export class JobOffersService {
     if (jobOffer.termination_request) {
       throw new ForbiddenException(
         ResponseProvider.getFailedResponse({
-          message:'An ongoing termination request already exist, Please wait for the other party to accept or decline',
-        })
+          message:
+            'An ongoing termination request already exist, Please wait for the other party to accept or decline',
+        }),
       );
     }
 
@@ -818,33 +856,34 @@ export class JobOffersService {
     termination_request.status = TerminationStatus.REJECTED;
 
     const newIssue = this.issueRepo.create({
-      type:IssueType.JOB_OFFER_DISPUTE,
+      type: IssueType.JOB_OFFER_DISPUTE,
       user,
-    })
+    });
 
-    const issue = await this.issueRepo.save(newIssue)
+    const issue = await this.issueRepo.save(newIssue);
 
     const issueConversations = [
       this.conversationRepository.create({
         issue,
-        initiator:jobOffer.sender,
+        initiator: jobOffer.sender,
       }),
       this.conversationRepository.create({
         issue,
-        initiator:jobOffer.service,
+        initiator: jobOffer.service,
       }),
-    ]
+    ];
 
-    await this.conversationRepository.save(issueConversations)
+    await this.conversationRepository.save(issueConversations);
 
     const newDispute = this.disputeRepo.create({
-      job_offer:jobOffer,
+      job_offer: jobOffer,
       issue,
-      sender:jobOffer.sender.id == userId ? jobOffer.service:jobOffer.sender,
-      receiver:jobOffer.sender.id != userId ? jobOffer.service:jobOffer.sender
-    })
+      sender: jobOffer.sender.id == userId ? jobOffer.service : jobOffer.sender,
+      receiver:
+        jobOffer.sender.id != userId ? jobOffer.service : jobOffer.sender,
+    });
 
-    await this.disputeRepo.save(newDispute)
+    await this.disputeRepo.save(newDispute);
     await this.terminationRequestRepo.save(termination_request);
 
     return ResponseProvider.getSuccessResponse({
