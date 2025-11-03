@@ -301,7 +301,9 @@ export class JobOffersService {
         profile,
         conversation_id: conversation?.id,
         status: this.getDerivedJobOfferStatus(jobOfferRes),
-        termination_request_sender: jobOfferRes.termination_request.sender,
+        termination_sender: jobOfferRes.termination_request?.sender,
+        termination_sender_id: jobOfferRes.termination_request?.sender?.id,
+        termination_sender_type:jobOfferRes.termination_request?.sender?.account_type
       };
 
       return ResponseProvider.getSuccessResponse({
@@ -356,7 +358,10 @@ export class JobOffersService {
       conversation_id: conversation?.id,
       client,
       status: this.getDerivedJobOfferStatus(jobOfferRes),
-      termination_request_sender: jobOfferRes.termination_request.sender,
+      termination_sender: jobOfferRes.termination_request?.sender,
+      termination_sender_id: jobOfferRes.termination_request?.sender?.id,
+      termination_sender_type:jobOfferRes.termination_request?.sender?.account_type
+
     };
 
     return ResponseProvider.getSuccessResponse({
