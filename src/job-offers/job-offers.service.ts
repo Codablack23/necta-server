@@ -11,8 +11,8 @@ import { CreateJobOfferDto } from './dto/create-job-offer.dto';
 import { ReviewJobDto, UpdateJobOfferDto } from './dto/update-job-offer.dto';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { JobOffersEntity } from 'src/entities/offers.entity';
-import { DataSource, In, Repository } from 'typeorm';
-import { AccountType, AuthUser, JobOfferStatus } from 'src/types';
+import { DataSource, FindOptionsWhere, In, Like, Repository } from 'typeorm';
+import { AccountType, AuthUser, JobOfferQuery, JobOfferQueryStatus, JobOfferStatus } from 'src/types';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { UserEntity } from 'src/entities/user.entity';
 import { Sanitizer } from 'src/providers/utils.provider';
@@ -177,65 +177,100 @@ export class JobOffersService {
     return jobOffer.status;
   }
 
-  async findAll(user: AuthUser) {
-    if (user.account_type === AccountType.CLIENT) {
-      const jobOfferRes = await this.jobOfferRepository.find({
-        where: {
-          sender: { id: user.id },
-        },
-        relations: {
-          sender: { client_profile: true },
-          milestones: true,
-          disputes: true,
-          service: { worker_profile: true, contractor_profile: true },
-          termination_request: true,
-        },
-        order: {
-          created_at: 'DESC',
-        },
-      });
+async findAll(user: AuthUser, query: JobOfferQuery) {
+  const whereQuery: FindOptionsWhere<JobOffersEntity> = {};
 
-      const jobOffers = jobOfferRes.map((item) => {
-        return {
-          ...item,
-          status: this.getDerivedJobOfferStatus(item),
-        };
-      });
+  if(query.search_query){
+    whereQuery.project_title = Like(`%${query.search_query}%`);
+  }
 
-      return ResponseProvider.getSuccessResponse({
-        data: { jobOffers },
-        message: 'Job Offers retrieved successfully',
-      });
+  // STATUS FILTER
+  if (query.status) {
+    switch (query.status) {
+      case JobOfferQueryStatus.ACTIVE:
+        whereQuery.status = In([
+          JobOfferStatus.IN_PROGRESS,
+          JobOfferStatus.IN_REVIEW,
+        ]);
+        break;
+
+      case JobOfferQueryStatus.CANCELLED:
+        whereQuery.status = JobOfferStatus.CANCELLED;
+        break;
+
+      case JobOfferQueryStatus.COMPLETED:
+        whereQuery.status = JobOfferStatus.COMPLETED;
+        break;
+
+      case JobOfferQueryStatus.REJECTED:
+        whereQuery.status = JobOfferStatus.REJECTED;
+        break;
+
+      case JobOfferQueryStatus.PENDING:
+        whereQuery.status = JobOfferStatus.PENDING;
+        break;
+
+      case JobOfferQueryStatus.ALL:
+        // EXCLUDE archived states if needed
+        // or leave empty to get everything
+        break;
     }
-
+  }
+  // CLIENT FLOW
+  if (user.account_type === AccountType.CLIENT) {
     const jobOfferRes = await this.jobOfferRepository.find({
       where: {
-        service: { id: user.id },
+        ...whereQuery,
+        sender: { id: user.id },
       },
       relations: {
+        sender: { client_profile: true },
         milestones: true,
         disputes: true,
-        sender: { client_profile: true },
         service: { worker_profile: true, contractor_profile: true },
         termination_request: true,
       },
-      order: {
-        created_at: 'DESC',
-      },
+      order: { created_at: 'DESC' },
     });
 
-    const jobOffers = jobOfferRes.map((item) => {
-      return {
-        ...item,
-        status: this.getDerivedJobOfferStatus(item),
-      };
-    });
+    const jobOffers = jobOfferRes.map((item) => ({
+      ...item,
+      status: this.getDerivedJobOfferStatus(item),
+    }));
 
     return ResponseProvider.getSuccessResponse({
       data: { jobOffers },
       message: 'Job Offers retrieved successfully',
     });
   }
+
+  // WORKER/CONTRACTOR FLOW
+  const jobOfferRes = await this.jobOfferRepository.find({
+    where: {
+      ...whereQuery,
+      service: { id: user.id },
+    },
+    relations: {
+      milestones: true,
+      disputes: true,
+      sender: { client_profile: true },
+      service: { worker_profile: true, contractor_profile: true },
+      termination_request: true,
+    },
+    order: { created_at: 'DESC' },
+  });
+
+  const jobOffers = jobOfferRes.map((item) => ({
+    ...item,
+    status: this.getDerivedJobOfferStatus(item),
+  }));
+
+  return ResponseProvider.getSuccessResponse({
+    data: { jobOffers },
+    message: 'Job Offers retrieved successfully',
+  });
+}
+
 
   async findOne(user: AuthUser, id: string) {
     if (user.account_type === AccountType.CLIENT) {

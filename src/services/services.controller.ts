@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Request,
   UseGuards,
 } from '@nestjs/common';
@@ -18,7 +19,7 @@ import {
   AddServiceBannerDto,
   AddServiceDescriptionDto,
 } from './dto/dto.service';
-import { AuthRequest } from 'src/types';
+import { AuthRequest, ServiceListQuery } from 'src/types';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 
 @ApiBearerAuth()
@@ -30,8 +31,8 @@ export class ServicesController {
   @Get()
   @ApiOperation({ summary: 'Get all services (workers & contractors)' })
   @ApiResponse({ status: 200, description: 'List of services retrieved successfully.' })
-  async getServices() {
-    return this.servicesService.getAllServices();
+  async getServices(@Query() query:ServiceListQuery) {
+    return this.servicesService.getAllServices(query);
   }
 
   @UseGuards(JwtAuthGuard)

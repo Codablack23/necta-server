@@ -5,14 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { FindOptionsWhere, In, Raw, Repository } from 'typeorm';
 
 import { UserEntity } from 'src/entities/user.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
 import { WorkerJobsEntity } from 'src/entities/works.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { AccountType } from 'src/types';
+import { AccountType, ServiceListQuery } from 'src/types';
 import { WorkerSeeder } from '../seeders/seeders.services';
 
 import {
@@ -41,16 +41,87 @@ export class ServicesService {
     private conversationRepo: Repository<ConversationEntity>,
 
     private readonly workerSeeder: WorkerSeeder,
-  ) { }
+  ) {}
 
   /**
    * Retrieves all worker and contractor services with their profiles and reviews.
    */
-  async getAllServices() {
+  async getAllServices(query: ServiceListQuery) {
+    const search = query.search_query?.toLowerCase();
+    const whereQuery: FindOptionsWhere<UserEntity>[] = [];
+
+    const base = {
+      account_type: In([AccountType.CONTRACTOR, AccountType.WORKER]),
+    };
+
+    // --- Filter by service_type ---
+    if (query.service_type) {
+      whereQuery.push(
+        {
+          ...base,
+          contractor_profile: {
+            engineering_type: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
+              search: `%${search}%`,
+            }),
+          },
+        },
+        {
+          ...base,
+          worker_profile: {
+            skills: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
+              search: `%${search}%`,
+            }),
+          },
+        },
+      );
+    }
+
+    // --- General search ---
+    if (query.search_query) {
+      whereQuery.push(
+        {
+          ...base,
+          contractor_profile: {
+            firstname: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
+              search: `%${search}%`,
+            }),
+          },
+        },
+        {
+          ...base,
+          contractor_profile: {
+            lastname: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
+              search: `%${search}%`,
+            }),
+          },
+        },
+        {
+          ...base,
+          worker_profile: {
+            firstname: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
+              search: `%${search}%`,
+            }),
+          },
+        },
+        {
+          ...base,
+          worker_profile: {
+            lastname: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
+              search: `%${search}%`,
+            }),
+          },
+        },
+        {
+          ...base,
+          email: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
+            search: `%${search}%`,
+          }),
+        },
+      );
+    }
+
     const users = await this.userRepo.find({
-      where: {
-        account_type: In([AccountType.CONTRACTOR, AccountType.WORKER]),
-      },
+      where: whereQuery.length ? whereQuery : base,
       relations: {
         contractor_profile: { jobs: true },
         worker_profile: { jobs: true },
@@ -60,13 +131,13 @@ export class ServicesService {
       },
     });
 
-    const services = users.map(user => ({
+    const services = users.map((user) => ({
       service_type: user.account_type,
       id: user.id,
       profile: {
         ...(user.worker_profile ?? user.contractor_profile),
         reviews: user.received_reviews,
-        is_verified: user.kyc ? "Verified" : "Unverified"
+        is_verified: user.kyc ? 'Verified' : 'Unverified',
       },
     }));
 
@@ -102,11 +173,11 @@ export class ServicesService {
     const conversation = await this.conversationRepo.findOne({
       where: {
         initiator: {
-          id: userId
+          id: userId,
         },
         receiver: {
-          id: user.id
-        }
+          id: user.id,
+        },
       },
       relations: {
         muted_conversation: true,
@@ -114,34 +185,36 @@ export class ServicesService {
         blocked_conversation: true,
         initiator: true,
         receiver: {
-          client_profile:true,
-          contractor_profile:true,
-          worker_profile:true
+          client_profile: true,
+          contractor_profile: true,
+          worker_profile: true,
         },
-      }
-    })
+      },
+    });
 
     const conversationData = conversation
-    ?{
-        ...conversation,
-        receiver:{
-          ...conversation?.receiver || {},
-          ...(conversation?.receiver?.client_profile ?? conversation.receiver?.contractor_profile ?? conversation.receiver?.worker_profile ?? {})
+      ? {
+          ...conversation,
+          receiver: {
+            ...(conversation?.receiver || {}),
+            ...(conversation?.receiver?.client_profile ??
+              conversation.receiver?.contractor_profile ??
+              conversation.receiver?.worker_profile ??
+              {}),
+          },
         }
-    }:null
-
-
+      : null;
 
     const service_details = {
       ...user,
-      conversation_exists:!!conversation,
+      conversation_exists: !!conversation,
       profile: {
         ...user.contractor_profile,
         ...user.worker_profile,
-        is_verified: user.kyc ? "Verified" : "Unverified"
+        is_verified: user.kyc ? 'Verified' : 'Unverified',
       },
-      conversation:conversationData
-    }
+      conversation: conversationData,
+    };
 
     return ResponseProvider.getSuccessResponse({
       data: { service_details },
@@ -165,8 +238,14 @@ export class ServicesService {
    */
   private async findProfile(userId: string) {
     const [worker, contractor] = await Promise.all([
-      this.workerRepo.findOne({ where: { user: { id: userId } }, relations: { user: true } }),
-      this.contractorRepo.findOne({ where: { user: { id: userId } }, relations: { user: true } }),
+      this.workerRepo.findOne({
+        where: { user: { id: userId } },
+        relations: { user: true },
+      }),
+      this.contractorRepo.findOne({
+        where: { user: { id: userId } },
+        relations: { user: true },
+      }),
     ]);
     return { worker, contractor };
   }
@@ -203,28 +282,51 @@ export class ServicesService {
    * Adds a service description to the user's profile.
    */
   async addServiceDescription(userId: string, dto: AddServiceDescriptionDto) {
-    return this.updateProfileField(userId, 'description', dto.description, 'Description added successfully');
+    return this.updateProfileField(
+      userId,
+      'description',
+      dto.description,
+      'Description added successfully',
+    );
   }
 
   /**
    * Updates a service description for the user's profile.
    */
-  async updateServiceDescription(userId: string, dto: AddServiceDescriptionDto) {
-    return this.updateProfileField(userId, 'description', dto.description, 'Description updated successfully');
+  async updateServiceDescription(
+    userId: string,
+    dto: AddServiceDescriptionDto,
+  ) {
+    return this.updateProfileField(
+      userId,
+      'description',
+      dto.description,
+      'Description updated successfully',
+    );
   }
 
   /**
    * Adds a service banner to the user's profile.
    */
   async addServiceBanner(userId: string, dto: AddServiceBannerDto) {
-    return this.updateProfileField(userId, 'banner', dto.banner_url, 'Banner added successfully');
+    return this.updateProfileField(
+      userId,
+      'banner',
+      dto.banner_url,
+      'Banner added successfully',
+    );
   }
 
   /**
    * Updates a service banner on the user's profile.
    */
   async updateServiceBanner(userId: string, dto: AddServiceBannerDto) {
-    return this.updateProfileField(userId, 'banner', dto.banner_url, 'Banner updated successfully');
+    return this.updateProfileField(
+      userId,
+      'banner',
+      dto.banner_url,
+      'Banner updated successfully',
+    );
   }
 
   /**

@@ -1,9 +1,9 @@
 /* eslint-disable prettier/prettier */
-import { Controller, Get, Post, Body, Patch, Param, Request, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Request, UseGuards, Query } from '@nestjs/common';
 import { JobOffersService } from './job-offers.service';
 import { CreateJobOfferDto } from './dto/create-job-offer.dto';
 import { JobTerminationDto, ReviewJobDto, UpdateJobOfferDto } from './dto/update-job-offer.dto';
-import { AuthRequest } from 'src/types';
+import { AuthRequest, JobOfferQuery } from 'src/types';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 
@@ -25,8 +25,8 @@ export class JobOffersController {
   @Get()
   @ApiOperation({ summary: 'Get all job offers for the authenticated user' })
   @ApiResponse({ status: 200, description: 'List of job offers returned' })
-  async findAll(@Request() req: AuthRequest) {
-    return this.jobOffersService.findAll(req.user);
+  async findAll(@Request() req: AuthRequest,@Query() jobOfferQuery:JobOfferQuery) {
+    return this.jobOffersService.findAll(req.user,jobOfferQuery);
   }
 
   @Get(':id')
