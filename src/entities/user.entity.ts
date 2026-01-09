@@ -39,6 +39,8 @@ import { UserLocationEntity } from "./location.entity";
 import { DisabledNotificationEntity } from "./disabled_notification.entity";
 import { TerminationRequestEntity } from "./termination_request.entity";
 import { IssueEntity } from "./issues.entity";
+import { JobPostingApplicationEntity } from "./job_posting_application.entity";
+import { JobPostingEntity } from "./job_posting.entity";
 
 @Entity({ name: "users" })
 export class UserEntity {
@@ -104,13 +106,19 @@ export class UserEntity {
   contractor_profile: ContractorEntity;
 
   @OneToMany(() => KycRetryEntity, (kycRetries) => kycRetries.user)
-  kyc_retries: KycRetryEntity[];  
+  kyc_retries: KycRetryEntity[]; 
+  
+  @OneToMany(() => JobPostingEntity, (jobPosting) => jobPosting.sender)
+  posted_jobs: JobPostingEntity[];
   
   @OneToMany(() => DisabledNotificationEntity, (disabled_notifications) => disabled_notifications.user)
   disabled_notifications: DisabledNotificationEntity[];
 
   @OneToMany(() => PaymentEntity, (payments) => payments.user)
-  payments: PaymentEntity[]; 
+  payments: PaymentEntity[];
+
+  @OneToMany(() => JobPostingApplicationEntity, (jobPostingApplication) => jobPostingApplication.applicant)
+  job_posting_applications: JobPostingApplicationEntity[];
   
   @OneToMany(() => FavouriteEntity, (favourite) => favourite.sender)
   sent_favourites: FavouriteEntity[];

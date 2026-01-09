@@ -68,8 +68,8 @@ export class VerifyOtpDto {
    otp: string
 
    @ApiProperty({
-      example: "1234",
-      name: "pin",
+      example: SensitiveActionType.CHANGE_PASSWORD,
+      name: "action",
       type: "string"
    })
    @IsOptional()

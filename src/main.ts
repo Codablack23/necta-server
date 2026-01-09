@@ -9,10 +9,10 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import * as bodyParser from 'body-parser';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule,{
-    cors:{
-      origin:"*"
-    }
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    cors: {
+      origin: '*',
+    },
   });
 
   app.setBaseViewsDir(join(__dirname, '../..', 'views'));
@@ -31,24 +31,23 @@ async function bootstrap() {
     }),
   );
 
-  app.setGlobalPrefix("api")
+  app.setGlobalPrefix('api');
   app.enableVersioning({
-    defaultVersion:"1",
-    type: VersioningType.URI
-  })
+    defaultVersion: '1',
+    type: VersioningType.URI,
+  });
 
   // trust proxy headers (needed for req.protocol)
   app.set('trust proxy', 1); // or true if multiple proxies
-app.use(
-  '/api/v1/payments/webhooks/transfers',
-  bodyParser.raw({
-    type: 'application/json',
-    verify: (req: any, res, buf) => {
-      req.rawBody = buf;
-    },
-  }),
-);
-
+  app.use(
+    '/api/v1/payments/webhooks/transfers',
+    bodyParser.raw({
+      type: 'application/json',
+      verify: (req: any, res, buf) => {
+        req.rawBody = buf;
+      },
+    }),
+  );
 
   setupSwagger(app);
   await app.listen(3000);

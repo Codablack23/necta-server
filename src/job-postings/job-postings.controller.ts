@@ -1,0 +1,109 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
+import { JobPostingsService } from './job-postings.service';
+import {
+  CreateJobPostingDto,
+  ApplyJobPostingDto,
+  AcceptApplicationDto,
+} from './dto/create-job-posting.dto';
+import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
+import {
+  ApiBearerAuth,
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+} from '@nestjs/swagger';
+import { AuthRequest } from 'src/types';
+
+@ApiTags('Job Postings')
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+@Controller('job-postings')
+export class JobPostingsController {
+  constructor(private readonly jobPostingsService: JobPostingsService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Create a new job posting' })
+  @ApiResponse({ status: 201, description: 'Job posting created successfully' })
+  create(@Request() req: AuthRequest, @Body() dto: CreateJobPostingDto) {
+    return this.jobPostingsService.create(dto, req.user.id);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Get all job postings' })
+  @ApiResponse({
+    status: 200,
+    description: 'All job postings retrieved successfully',
+  })
+  findAll() {
+    return this.jobPostingsService.findAll();
+  }
+
+  @Get('me')
+  @ApiOperation({
+    summary: 'Get all job postings created by the logged-in user',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Your job postings retrieved successfully',
+  })
+  getMyPostings(@Request() req: AuthRequest) {
+    return this.jobPostingsService.findByUser(req.user.id);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a single job posting by ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Job posting retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Job posting not found' })
+  findOne(@Param('id') id: string) {
+    return this.jobPostingsService.findOne(id);
+  }
+
+  @Get(':id/applications')
+  @ApiOperation({ summary: 'Get all applications for a job posting' })
+  @ApiResponse({
+    status: 200,
+    description: 'Applications retrieved successfully',
+  })
+  getApplications(@Param('id') id: string) {
+    return this.jobPostingsService.getApplications(id);
+  }
+
+  @Post(':id/application')
+  @ApiOperation({ summary: 'Apply for a job posting' })
+  @ApiResponse({
+    status: 201,
+    description: 'Application submitted successfully',
+  })
+  applyForJob(
+    @Request() req: AuthRequest,
+    @Param('id') id: string,
+    @Body() dto: ApplyJobPostingDto,
+  ) {
+    return this.jobPostingsService.apply(id, req.user.id, dto);
+  }
+
+  @Post(':id/application/accept')
+  @ApiOperation({ summary: 'Accept a job application' })
+  @ApiResponse({
+    status: 200,
+    description: 'Application accepted successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Application not found' })
+  acceptApplication(
+    @Param('id') id: string,
+    @Body() dto: AcceptApplicationDto,
+  ) {
+    return this.jobPostingsService.acceptApplication(id, dto);
+  }
+}

@@ -8,6 +8,10 @@ export enum JobOfferStatus{
     REJECTED = "REJECTED",
     CANCELLED = "CANCELLED",
 }
+export enum JobPostingStatus{
+    OPEN = "OPEN",
+    CLOSED = "CLOSED",
+}
 
 export enum IssueStatus{
     PENDING = "PENDING",
