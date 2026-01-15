@@ -160,10 +160,14 @@ export class JobPostingsService {
 
     const formatted = applications.map((application) => ({
       ...application,
-      profile:
-        application.applicant.contractor_profile ??
-        application.applicant.worker_profile,
-      is_verified: application.applicant.kyc?.is_verified ?? false,
+      applicant: {
+        id: application.applicant.id,
+        account_type: application.applicant.account_type,
+        email: application.applicant.email,
+        ...(application.applicant.contractor_profile ??
+          application.applicant.worker_profile),
+        is_verified: application.applicant.kyc?.is_verified ?? false,
+      },
     }));
 
     return ResponseProvider.getSuccessResponse({
