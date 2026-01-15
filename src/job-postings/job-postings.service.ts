@@ -52,24 +52,70 @@ export class JobPostingsService {
 
   // -------- GET ALL JOB POSTINGS --------
   async findAll() {
-    const jobs = await this.jobPostingRepo.find({ relations: ['sender'] });
+    const jobRes = await this.jobPostingRepo.find({
+      relations: {
+        sender: {
+          client_profile: true,
+          kyc: true,
+        },
+        applications: true,
+      },
+    });
+
+    const jobs = jobRes.map((item) => {
+      return {
+        ...item,
+        no_of_applications: item.applications.length,
+        sender: {
+          ...item.sender.client_profile,
+          is_verified: item.sender.kyc.is_verified,
+        },
+      };
+    });
+
     return ResponseProvider.getSuccessResponse({
       message: 'Job postings retrieved successfully',
       data: { jobs },
     });
   }
 
-  // -------- GET ONE JOB --------
   async findOne(id: string) {
-    const job = await this.jobPostingRepo.findOne({
-      where: { id },
-      relations: ['sender', 'applications'],
-    });
+    const job = await this.jobPostingRepo
+      .createQueryBuilder('job')
+      .leftJoinAndSelect('job.sender', 'sender')
+      .leftJoinAndSelect('sender.client_profile', 'client_profile')
+      .leftJoinAndSelect('sender.kyc', 'sender_kyc')
+
+      .leftJoinAndSelect('job.applications', 'application')
+      .leftJoinAndSelect('application.applicant', 'applicant')
+      .leftJoinAndSelect('applicant.worker_profile', 'worker_profile')
+      .leftJoinAndSelect('applicant.contractor_profile', 'contractor_profile')
+      .leftJoinAndSelect('applicant.kyc', 'applicant_kyc')
+
+      .where('job.id = :id', { id })
+      .getOne();
+
     if (!job) throw new NotFoundException('Job not found');
+
+    const job_details = {
+      ...job,
+      sender: {
+        ...job.sender.client_profile,
+        is_verified: job.sender.kyc?.is_verified ?? false,
+      },
+      applications: job.applications.map((application) => ({
+        ...application,
+        applicant: {
+          ...(application.applicant.worker_profile ??
+            application.applicant.contractor_profile),
+          is_verified: application.applicant.kyc?.is_verified ?? false,
+        },
+      })),
+    };
 
     return ResponseProvider.getSuccessResponse({
       message: 'Job posting retrieved successfully',
-      data: { job },
+      data: { job: job_details },
     });
   }
 
@@ -102,17 +148,27 @@ export class JobPostingsService {
       data: { application },
     });
   }
-
-  // -------- GET JOB APPLICATIONS --------
   async getApplications(jobId: string) {
-    const applications = await this.applicationRepo.find({
-      where: { job_posting: { id: jobId } },
-      relations: ['applicant'],
-    });
+    const applications = await this.applicationRepo
+      .createQueryBuilder('application')
+      .leftJoinAndSelect('application.applicant', 'user')
+      .leftJoinAndSelect('user.contractor_profile', 'contractor_profile')
+      .leftJoinAndSelect('user.worker_profile', 'worker_profile')
+      .leftJoinAndSelect('user.kyc', 'kyc')
+      .where('application.job_posting_id = :jobId', { jobId })
+      .getMany();
+
+    const formatted = applications.map((application) => ({
+      ...application,
+      profile:
+        application.applicant.contractor_profile ??
+        application.applicant.worker_profile,
+      is_verified: application.applicant.kyc?.is_verified ?? false,
+    }));
 
     return ResponseProvider.getSuccessResponse({
       message: 'Applications retrieved successfully',
-      data: { applications },
+      data: { applications: formatted },
     });
   }
 
@@ -146,17 +202,32 @@ export class JobPostingsService {
       data: { application },
     });
   }
-  // Get job postings by logged-in user
   async findByUser(userId: string) {
-    const jobs = await this.jobPostingRepo.find({
-      where: { sender: { id: userId } },
-      relations: ['applications'],
-      order: { created_at: 'DESC' },
-    });
+    const jobs = await this.jobPostingRepo
+      .createQueryBuilder('job')
+      .leftJoinAndSelect('job.applications', 'application')
+      .leftJoinAndSelect('application.applicant', 'applicant')
+      .leftJoinAndSelect('applicant.worker_profile', 'worker_profile')
+      .leftJoinAndSelect('applicant.contractor_profile', 'contractor_profile')
+      .leftJoinAndSelect('applicant.kyc', 'applicant_kyc')
+      .where('job.sender_id = :userId', { userId })
+      .orderBy('job.created_at', 'DESC')
+      .getMany();
+
+    const formatted = jobs.map((job) => ({
+      ...job,
+      applications: job.applications.map((application) => ({
+        applicant: {
+          ...(application.applicant.worker_profile ??
+            application.applicant.contractor_profile),
+          is_verified: application.applicant.kyc?.is_verified ?? false,
+        },
+      })),
+    }));
 
     return ResponseProvider.getSuccessResponse({
       message: 'Your job postings retrieved successfully',
-      data: { jobs },
+      data: { jobs: formatted },
     });
   }
 }
