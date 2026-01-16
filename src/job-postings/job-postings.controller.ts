@@ -71,7 +71,7 @@ export class JobPostingsController {
   }
 
   @Delete(':id/close')
-  @ApiOperation({ summary: 'Get a single job posting by ID' })
+  @ApiOperation({ summary: 'Close job posting' })
   @ApiResponse({
     status: 200,
     description: 'Job posting retrieved successfully',
