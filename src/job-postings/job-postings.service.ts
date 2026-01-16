@@ -149,6 +149,9 @@ export class JobPostingsService {
       );
     }
 
+    job.status = JobPostingStatus.CLOSED;
+    await this.jobPostingRepo.save(job);
+
     return ResponseProvider.getSuccessResponse({
       message: 'Job posting closed successfully',
       data: { job },
