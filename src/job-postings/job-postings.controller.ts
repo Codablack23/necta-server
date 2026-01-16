@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Post,
@@ -67,6 +68,17 @@ export class JobPostingsController {
   @ApiResponse({ status: 404, description: 'Job posting not found' })
   findOne(@Param('id') id: string) {
     return this.jobPostingsService.findOne(id);
+  }
+
+  @Delete(':id/close')
+  @ApiOperation({ summary: 'Get a single job posting by ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Job posting retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Job posting not found' })
+  closeJobPosting(@Param('id') id: string) {
+    return this.jobPostingsService.closeJobPosting(id);
   }
 
   @Get(':id/applications')

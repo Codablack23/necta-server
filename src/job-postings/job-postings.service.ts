@@ -118,6 +118,42 @@ export class JobPostingsService {
       data: { job: job_details },
     });
   }
+  async closeJobPosting(id: string) {
+    const job = await this.jobPostingRepo
+      .createQueryBuilder('job')
+      .leftJoinAndSelect('job.sender', 'sender')
+      .leftJoinAndSelect('sender.client_profile', 'client_profile')
+      .leftJoinAndSelect('sender.kyc', 'sender_kyc')
+
+      .leftJoinAndSelect('job.applications', 'application')
+      .leftJoinAndSelect('application.applicant', 'applicant')
+      .leftJoinAndSelect('applicant.worker_profile', 'worker_profile')
+      .leftJoinAndSelect('applicant.contractor_profile', 'contractor_profile')
+      .leftJoinAndSelect('applicant.kyc', 'applicant_kyc')
+
+      .where('job.id = :id', { id })
+      .getOne();
+
+    if (!job)
+      throw new NotFoundException(
+        ResponseProvider.getFailedResponse({
+          message: 'Job Posting not found',
+        }),
+      );
+
+    if (job.status != JobPostingStatus.OPEN) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message: 'Job Posting has already been closed',
+        }),
+      );
+    }
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'Job posting closed successfully',
+      data: { job },
+    });
+  }
 
   // -------- APPLY FOR JOB --------
   async apply(jobId: string, userId: string, dto: ApplyJobPostingDto) {
