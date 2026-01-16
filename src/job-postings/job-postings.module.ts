@@ -5,6 +5,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserEntity } from 'src/entities/user.entity';
 import { JobPostingEntity } from 'src/entities/job_posting.entity';
 import { JobPostingApplicationEntity } from 'src/entities/job_posting_application.entity';
+import { WalletEntity } from 'src/entities/wallet.entity';
+import { TransactionEntity } from 'src/entities/transactions.entity';
 
 @Module({
   imports: [
@@ -12,6 +14,8 @@ import { JobPostingApplicationEntity } from 'src/entities/job_posting_applicatio
       UserEntity,
       JobPostingEntity,
       JobPostingApplicationEntity,
+      WalletEntity,
+      TransactionEntity,
     ]),
   ],
   controllers: [JobPostingsController],

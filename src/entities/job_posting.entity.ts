@@ -13,7 +13,7 @@ import {
 } from "typeorm";
 import { UserEntity } from "./user.entity";
 import { JobOfferPaymentType, JobPostingStatus } from "src/types/offers.types";
-import { amountTransformer } from "./transactions.entity";
+import { amountTransformer, TransactionEntity } from "./transactions.entity";
 import { JobPostingApplicationEntity } from "./job_posting_application.entity";
 import { MilestoneStatus } from "src/types";
 
@@ -119,6 +119,9 @@ export class JobPostingEntity {
     (applications) => applications.job_posting,
   )
   applications: JobPostingApplicationEntity[];
+
+  @OneToMany(() => TransactionEntity, (transaction) => transaction.job_posting)
+  transactions: TransactionEntity[];
 
   /* ---------------- TIMESTAMPS ---------------- */
   @CreateDateColumn({ type: "datetime" })

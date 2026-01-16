@@ -13,6 +13,7 @@ import {
 
 import { WalletEntity } from './wallet.entity';
 import { JobOffersEntity } from './offers.entity';
+import { JobPostingEntity } from './job_posting.entity';
 
 /**
  * Enum representing if the transaction is a debit or credit.
@@ -103,6 +104,12 @@ export class TransactionEntity {
    */
   @ManyToOne(()=>JobOffersEntity,(jobOffer)=>jobOffer.transactions,{nullable:true})
   job_offer:JobOffersEntity
+
+  /**
+   * Optional invoice or service this transaction is related to.
+   */
+  @ManyToOne(()=>JobPostingEntity,(jobPosting)=>jobPosting.transactions,{nullable:true})
+  job_posting:JobPostingEntity
 
 
   @Column({ type: 'varchar', length: 255, nullable: true })

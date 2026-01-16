@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Request,
   UseGuards,
@@ -22,6 +23,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { AuthRequest } from 'src/types';
+import { UpdateJobPostingDto } from './dto/update-job-posting.dto';
 
 @ApiTags('Job Postings')
 @UseGuards(JwtAuthGuard)
@@ -68,6 +70,21 @@ export class JobPostingsController {
   @ApiResponse({ status: 404, description: 'Job posting not found' })
   findOne(@Param('id') id: string) {
     return this.jobPostingsService.findOne(id);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Get a single job posting by ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Job posting retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Job posting not found' })
+  updateJobPosting(
+    @Param('id') id: string,
+    @Request() req: AuthRequest,
+    @Body() dto: UpdateJobPostingDto,
+  ) {
+    return this.jobPostingsService.updateJobPosting(id, dto, req.user.id);
   }
 
   @Delete(':id/close')
