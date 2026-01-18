@@ -240,6 +240,7 @@ export class JobPostingsService {
       return {
         ...item,
         no_of_applications: item.applications.length,
+        skills: item.skills?.split(','),
         sender: {
           ...item.sender.client_profile,
           is_verified: item.sender.kyc.is_verified,
@@ -273,6 +274,7 @@ export class JobPostingsService {
 
     const job_details = {
       ...job,
+      skills: job.skills?.split(','),
       sender: {
         ...job.sender.client_profile,
         is_verified: job.sender.kyc?.is_verified ?? false,
