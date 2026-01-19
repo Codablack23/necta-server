@@ -239,8 +239,8 @@ export class JobPostingsService {
     const jobs = jobRes.map((item) => {
       return {
         ...item,
-        no_of_applications: item.applications.length,
         skills: item.skills?.split(','),
+        no_of_applications: item.applications.length,
         sender: {
           ...item.sender.client_profile,
           is_verified: item.sender.kyc.is_verified,
@@ -447,6 +447,7 @@ export class JobPostingsService {
 
     const formatted = jobs.map((job) => ({
       ...job,
+      skills: job.skills?.split(','),
       applications: job.applications.map((application) => ({
         applicant: {
           ...(application.applicant.worker_profile ??
