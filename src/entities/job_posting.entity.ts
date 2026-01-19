@@ -38,6 +38,8 @@ const jsonTransformer = {
   },
   from(value: string | null) {
     if (!value) return null;
+    console.log({value,target:"from"})
+
     try {
       return JSON.parse(value);
     } catch {
@@ -80,7 +82,7 @@ export class JobPostingEntity {
   @Column("longtext")
   project_location: string;
 
-  @Column("bigint", { transformer: amountTransformer })
+  @Column("int", { transformer: amountTransformer })
   project_budget: number;
 
   @Column({ type: "datetime" })
