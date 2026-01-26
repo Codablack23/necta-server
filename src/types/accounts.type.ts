@@ -3,7 +3,8 @@ export enum AccountType{
     CLIENT = "CLIENT",
     PENDING = "PENDING",
     CONTRACTOR = "CONTRACTOR",
-    WORKER = "WORKER"
+    WORKER = "WORKER",
+    ADMIN = "ADMIN"
 }
 export enum AuthType{
     FORM = "FORM",

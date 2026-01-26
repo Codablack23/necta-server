@@ -1,6 +1,17 @@
 /* eslint-disable prettier/prettier */
-import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { CreateUserDto, ForgotPasswordDto, GoogleLoginDto, ResetPasswordDto, VerifyForgotPasswordDto } from '../dto/auth.dto';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  CreateUserDto,
+  ForgotPasswordDto,
+  GoogleLoginDto,
+  ResetPasswordDto,
+  VerifyForgotPasswordDto,
+} from '../dto/auth.dto';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -11,76 +22,100 @@ import { OnboardingProvider } from 'src/providers/onboarding.provider';
 import { OtpService } from './otp.service';
 import { MailProvider } from 'src/providers/mailer.provider';
 import { GoogleAuthService } from './oauth.service';
-import { sensitiveActions, SensitiveActionType, SensitiveTokenEntity } from 'src/entities/sensitive_token.entity';
+import {
+  sensitiveActions,
+  SensitiveActionType,
+  SensitiveTokenEntity,
+} from 'src/entities/sensitive_token.entity';
 import { randomBytes } from 'crypto';
 import { DateTime } from 'luxon';
 
-
 @Injectable()
 export class AuthService {
-
   constructor(
     @InjectRepository(UserEntity)
-    private userReposiory: Repository<UserEntity>,
+    private userRepository: Repository<UserEntity>,
     @InjectRepository(SensitiveTokenEntity)
     private sensitiveTokenRepo: Repository<SensitiveTokenEntity>,
     private jwtService: JwtService,
     private onboardingProvider: OnboardingProvider,
     private otpService: OtpService,
     private googleAuthService: GoogleAuthService,
-  ) { }
+  ) {}
 
   async register(createUserDto: CreateUserDto) {
-    await this.checkForExistingUser(createUserDto.email)
+    await this.checkForExistingUser(createUserDto.email);
 
-    const newUserInstance = await this.userReposiory.create({
-      ...createUserDto
-    })
+    const newUserInstance = await this.userRepository.create({
+      ...createUserDto,
+    });
 
-    const newUser = await this.userReposiory.save(newUserInstance)
+    const newUser = await this.userRepository.save(newUserInstance);
 
-    const user = this.removePasswordFromUserObject(newUser)
+    const user = this.removePasswordFromUserObject(newUser);
 
-    const res = await this.loginUser(user)
+    const res = await this.loginUser(user);
 
     return ResponseProvider.getSuccessResponse({
       data: res.data,
-      message: "registration completed successfully"
-    })
+      message: 'registration completed successfully',
+    });
   }
 
   async loginUser(user: any) {
-    const token = this.jwtService.sign(user)
-    const onboarding = this.onboardingProvider.getOnboardingStatus(user)
-
-
-    const userData = { ...user }
-    if (!onboarding.completed) {
-      userData.onboarding = onboarding
+    const token = this.jwtService.sign(user);
+    if (user.account_type == 'ADMIN') {
+      return ResponseProvider.getSuccessResponse({
+        data: {
+          token,
+          user,
+        },
+        message: 'Login successful',
+      });
     }
+    const onboarding = this.onboardingProvider.getOnboardingStatus(user);
 
+    const userData = { ...user };
+    if (!onboarding.completed) {
+      userData.onboarding = onboarding;
+    }
 
     return ResponseProvider.getSuccessResponse({
       data: {
         token,
-        user: userData
+        user: userData,
       },
-      message: "Login successfull"
-    })
+      message: 'Login successful',
+    });
   }
   async getUserAuth(user: any) {
-    const onboarding = this.onboardingProvider.getOnboardingStatus(user)
-    const userData = { ...user }
-    if (!onboarding.completed) {
-      userData.onboarding = onboarding
+    if (user.account_type == 'ADMIN') {
+      const token = this.jwtService.sign(user);
+
+      return ResponseProvider.getSuccessResponse({
+        data: {
+          token,
+          user,
+        },
+        message: 'User Logged in',
+      });
     }
+
+    const onboarding = this.onboardingProvider.getOnboardingStatus(user);
+    const userData = { ...user };
+    if (!onboarding.completed) {
+      userData.onboarding = onboarding;
+    }
+
+    const token = this.jwtService.sign(user);
 
     return ResponseProvider.getSuccessResponse({
       data: {
-        user: userData
+        token,
+        user: userData,
       },
-      message: "User Logged in"
-    })
+      message: 'User Logged in',
+    });
   }
   sendEmailVerification() {
     return `This action returns all auth`;
@@ -90,156 +125,162 @@ export class AuthService {
   }
 
   async checkForExistingUser(email: string) {
-    const user = await this.userReposiory.findOne({
-      where: { email }
-    })
+    const user = await this.userRepository.findOne({
+      where: { email },
+    });
     if (user) {
-      throw new BadRequestException({ status: "failed", message: "user already exist" })
+      throw new BadRequestException({
+        status: 'failed',
+        message: 'user already exist',
+      });
     }
   }
   async verifyUser(userId: string) {
-    const user = await this.userReposiory.findOne({
+    const user = await this.userRepository.findOne({
       where: {
-        id: userId
-      }
-    })
+        id: userId,
+      },
+    });
     user.email_verified = true;
-    await this.userReposiory.save(user)
+    await this.userRepository.save(user);
   }
 
-  private removePasswordFromUserObject<T extends Record<string, any>>(object: T) {
-    return Object.keys(object).reduce((acc, key) => {
-      if (key !== "password") {
-        acc[key as Exclude<keyof T, "password">] = object[key]
-      }
-      return acc
-    }, {} as Omit<T, "password">)
+  private removePasswordFromUserObject<T extends Record<string, any>>(
+    object: T,
+  ) {
+    return Object.keys(object).reduce(
+      (acc, key) => {
+        if (key !== 'password') {
+          acc[key as Exclude<keyof T, 'password'>] = object[key];
+        }
+        return acc;
+      },
+      {} as Omit<T, 'password'>,
+    );
   }
-
 
   async validateLoginDetails(createUserDto: CreateUserDto) {
-    const user = await this.userReposiory.findOne({
+    const user = await this.userRepository.findOne({
       where: { email: createUserDto.email },
       relations: {
         client_profile: true,
         worker_profile: true,
         contractor_profile: true,
         kyc: true,
-        wallet: true
-      }
-    })
+        wallet: true,
+        admin_profile:true,
+        permissions:true,
+      },
+    });
 
-    if (!user) throw new UnauthorizedException({
-      status: "failed",
-      message: "user does not exist"
-    })
+    if (!user)
+      throw new UnauthorizedException({
+        status: 'failed',
+        message: 'user does not exist',
+      });
 
-    const isPasswordValid = await bcrypt.compare(createUserDto.password, user.password)
+    const isPasswordValid = await bcrypt.compare(
+      createUserDto.password,
+      user.password,
+    );
     if (!isPasswordValid) {
       throw new UnauthorizedException({
-        status: "failed",
-        message: "incorrect credentials please check your details and try again"
-      })
+        status: 'failed',
+        message:
+          'incorrect credentials please check your details and try again',
+      });
     }
 
-    return this.removePasswordFromUserObject(user)
-
+    return this.removePasswordFromUserObject(user);
   }
 
   async forgotPassword(forgotPasswordDto: ForgotPasswordDto) {
-
-    const user = await this.userReposiory.findOne({
+    const user = await this.userRepository.findOne({
       where: {
-        email: forgotPasswordDto.email
-      }
-    })
+        email: forgotPasswordDto.email,
+      },
+    });
 
-    if (!user) throw new BadRequestException("User does not exist")
+    if (!user) throw new BadRequestException('User does not exist');
 
     const otp = await this.otpService.generateOtp(user);
     await MailProvider.sendMail({
       to: user.email,
-      subject: "Forgot Password",
-      html: `<p>Your Otp is ${otp} this expires in 10 minutes</p>`
-    })
+      subject: 'Forgot Password',
+      html: `<p>Your Otp is ${otp} this expires in 10 minutes</p>`,
+    });
 
     return ResponseProvider.getSuccessResponse({
       data: {
         email: forgotPasswordDto.email,
       },
-      message: "Forgot password request send successfully"
-    })
+      message: 'Forgot password request send successfully',
+    });
   }
 
   async loginWithGoogle(googleLoginDto: GoogleLoginDto) {
-
-    const payload: any = await this.googleAuthService.verifyGoogleToken(googleLoginDto.access_token)
-    const user = await this.userReposiory.findOne({
+    const payload: any = await this.googleAuthService.verifyGoogleToken(
+      googleLoginDto.access_token,
+    );
+    const user = await this.userRepository.findOne({
       where: {
-        email: payload.email
-      }
-    })
+        email: payload.email,
+      },
+    });
     if (user) {
-      return this.loginUser(user)
+      return this.loginUser(user);
     }
-    const newUserInstance = this.userReposiory.create({
+    const newUserInstance = this.userRepository.create({
       email: user.email,
-      password: user.email
-    })
-    const newUser = await this.userReposiory.save(newUserInstance)
+      password: user.email,
+    });
+    const newUser = await this.userRepository.save(newUserInstance);
     return this.loginUser(newUser);
-
-
   }
 
   async verifyForgotPasswordOtp(verifyOtpDto: VerifyForgotPasswordDto) {
-
-    const user = await this.userReposiory.findOne({
+    const user = await this.userRepository.findOne({
       where: {
-        email: verifyOtpDto.email
-      }
-    })
+        email: verifyOtpDto.email,
+      },
+    });
 
-    if (!user) throw new BadRequestException("Invalid Otp, code not exist");
+    if (!user) throw new BadRequestException('Invalid Otp, code not exist');
 
-
-    await this.otpService.verifyOtp(user.id, verifyOtpDto.otp)
+    await this.otpService.verifyOtp(user.id, verifyOtpDto.otp);
 
     return ResponseProvider.getSuccessResponse({
       data: {
         email: verifyOtpDto.email,
       },
-      message: "Otp verified request sent successfully"
-    })
-
+      message: 'Otp verified request sent successfully',
+    });
   }
 
   async resetPassword(resetPasswordDto: ResetPasswordDto) {
-
-    const user = await this.userReposiory.findOne({
+    const user = await this.userRepository.findOne({
       where: {
-        email: resetPasswordDto.email
-      }
-    })
+        email: resetPasswordDto.email,
+      },
+    });
 
-    if (!user) throw new BadRequestException("Invalid Otp code not exist");
+    if (!user) throw new BadRequestException('Invalid Otp code not exist');
 
-    await this.otpService.validateOtp(user.id, resetPasswordDto.otp)
+    await this.otpService.validateOtp(user.id, resetPasswordDto.otp);
 
-    const newPassword = await bcrypt.hash(resetPasswordDto.password, 10)
+    const newPassword = await bcrypt.hash(resetPasswordDto.password, 10);
 
-    user.password = newPassword
+    user.password = newPassword;
 
-    await this.userReposiory.save(user);
-    await this.otpService.invalidateOtp(user.id)
+    await this.userRepository.save(user);
+    await this.otpService.invalidateOtp(user.id);
 
     return ResponseProvider.getSuccessResponse({
       data: {
-        email: resetPasswordDto.email
+        email: resetPasswordDto.email,
       },
-      message: "Password Reset successfully"
-    })
-
+      message: 'Password Reset successfully',
+    });
   }
   async generateSensitiveToken(action: SensitiveActionType, user: UserEntity) {
     if (!sensitiveActions.includes(action)) {
@@ -270,52 +311,52 @@ export class AuthService {
   async validateSensitiveToken(
     userId: string,
     token: string,
-    action: SensitiveActionType
+    action: SensitiveActionType,
   ) {
-
     const sensitiveToken = await this.sensitiveTokenRepo.findOne({
       where: {
         token,
         action,
         user: { id: userId },
-      }
+      },
     });
 
     if (!sensitiveToken) {
-      throw new ForbiddenException(ResponseProvider.getFailedResponse({
-        message: "Verification failed or expired. Please try again."
-      }))
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message: 'Verification failed or expired. Please try again.',
+        }),
+      );
     }
 
-    const now = DateTime.now()
-       if (now > DateTime.fromJSDate(sensitiveToken.expires_at)) {
-      throw new ForbiddenException(ResponseProvider.getFailedResponse({
-        message: "Verification failed or expired. Please try again."
-      }))
+    const now = DateTime.now();
+    if (now > DateTime.fromJSDate(sensitiveToken.expires_at)) {
+      throw new ForbiddenException(
+        ResponseProvider.getFailedResponse({
+          message: 'Verification failed or expired. Please try again.',
+        }),
+      );
     }
   }
   async invalidateSensitiveToken(
     userId: string,
     token: string,
-    action: SensitiveActionType
+    action: SensitiveActionType,
   ) {
-
     try {
       const sensitiveToken = await this.sensitiveTokenRepo.findOne({
         where: {
           token,
           action,
           user: { id: userId },
-        }
+        },
       });
 
       if (sensitiveToken) {
         await this.sensitiveTokenRepo.remove(sensitiveToken);
       }
-
     } catch (error) {
-      console.error(`Could not invalidate token ${token}`)
+      console.error(`Could not invalidate token ${token}`);
     }
   }
-
 }

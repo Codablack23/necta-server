@@ -35,6 +35,9 @@ export interface IEnvironment {
   PAYSTACK:{
     PAYSTACK_SECRET:string,
     PAYSTACK_SECRET_LIVE:string,
+  },
+  ADMIN:{
+    ROOT_ADMIN_PASSWORD:string,
   }
 }
 
@@ -71,6 +74,9 @@ export const ENVIRONMENT: IEnvironment = {
   OAUTH:{
     GOOGLE_OAUTH_CLIENT_ID:process.env.GOOGLE_OAUTH_CLIENT_ID,
     GOOGLE_MAPS_API_KEY:process.env.GOOGLE_MAPS_API_KEY,
+  } ,
+  ADMIN:{
+    ROOT_ADMIN_PASSWORD:process.env.ROOT_ADMIN_PASSWORD,
   }
 
 };

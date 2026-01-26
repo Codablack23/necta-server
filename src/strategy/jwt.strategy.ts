@@ -36,7 +36,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
                     jobs:true
                 },
                 kyc:true,
-                wallet:true
+                wallet:true,
+                admin_profile:true,
+                location:true,
+                permissions:true
             }
         })
 

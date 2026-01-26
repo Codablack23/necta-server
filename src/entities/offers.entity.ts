@@ -100,11 +100,11 @@ export class JobOffersEntity {
     service: UserEntity;
 
     @CreateDateColumn()
-    created_at: string;
+    created_at: Date;
 
     @DeleteDateColumn()
-    deleted_at: string;
+    deleted_at: Date;
 
     @UpdateDateColumn()
-    updated_at: string;
+    updated_at: Date;
 }

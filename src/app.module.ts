@@ -19,6 +19,11 @@ import { FavouritesModule } from './favourites/favourites.module';
 import { BlockedUsersModule } from './blocked_users/blocked_users.module';
 import { IssuesModule } from './issues/issues.module';
 import { JobPostingsModule } from './job-postings/job-postings.module';
+import { SeedersModule } from './seeders/seeders.module';
+import { StatsModule } from './stats/stats.module';
+import { ActivityModule } from './activity/activity.module';
+import { UsersModule } from './users/users.module';
+import { AdminsModule } from './admins/admins.module';
 import dbConfig from './config/db.config';
 
 @Module({
@@ -41,6 +46,11 @@ import dbConfig from './config/db.config';
     BlockedUsersModule,
     IssuesModule,
     JobPostingsModule,
+    SeedersModule,
+    StatsModule,
+    ActivityModule,
+    UsersModule,
+    AdminsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

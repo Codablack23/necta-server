@@ -41,6 +41,9 @@ import { TerminationRequestEntity } from "./termination_request.entity";
 import { IssueEntity } from "./issues.entity";
 import { JobPostingApplicationEntity } from "./job_posting_application.entity";
 import { JobPostingEntity } from "./job_posting.entity";
+import { AdminProfileEntity } from "./admin.entity";
+import { AdminPermissionEntity } from "./permissions.entity";
+import { ActivityEntity } from "./activity.entity";
 
 @Entity({ name: "users" })
 export class UserEntity {
@@ -93,10 +96,14 @@ export class UserEntity {
   @JoinColumn({ name: "client_profile_id" })
   client_profile: ClientEntity;
 
+  @OneToOne(() => AdminProfileEntity, (admin) => admin.user)
+  @JoinColumn({ name: "admin_profile_id" })
+  admin_profile: AdminProfileEntity;
+
   @OneToOne(() => WalletEntity, (wallet) => wallet.user)
   @JoinColumn({ name: "wallet_id" })
-  wallet: WalletEntity;  
-  
+  wallet: WalletEntity;
+
   @OneToOne(() => UserLocationEntity, (location) => location.user)
   @JoinColumn()
   location: UserLocationEntity;
@@ -107,6 +114,9 @@ export class UserEntity {
 
   @OneToMany(() => KycRetryEntity, (kycRetries) => kycRetries.user)
   kyc_retries: KycRetryEntity[]; 
+
+  @OneToMany(() => KycRetryEntity, (permissions) => permissions.user)
+  permissions: AdminPermissionEntity[];
   
   @OneToMany(() => JobPostingEntity, (jobPosting) => jobPosting.sender)
   posted_jobs: JobPostingEntity[];
@@ -145,8 +155,11 @@ export class UserEntity {
   sent_job_offers: JobOffersEntity[];
 
   @OneToMany(() => JobOffersEntity, (jobOffer) => jobOffer.service)
-  received_job_offers: JobOffersEntity[]; 
-  
+  received_job_offers: JobOffersEntity[];
+
+  @OneToMany(() => ActivityEntity, (activity) => activity.user)
+  activities: ActivityEntity[];
+
   @OneToMany(() => IssueEntity, (issues) => issues.user)
   issues: IssueEntity[];
 
