@@ -65,11 +65,7 @@ export class OnboardingProvider {
         user: Omit<UserEntity, "password">,
         userOnboardingStatus: OnboardingStatusSchema
     ) {
-
         const profile = user.contractor_profile
-
-        console.log({profile});
-
         const steps: typeof userOnboardingStatus.steps = {
             ...userOnboardingStatus.steps,
             profile:(!!profile) && (!!profile.country) && (!!profile.firstname) && (!!profile.lastname) && (!!profile.phone_number),
@@ -86,7 +82,9 @@ export class OnboardingProvider {
 
     private getOnboardingSchemaObject(steps: StepObject, userOnboardingStatus: OnboardingStatusSchema) {
 
-        const completed = Object.keys(steps).every(key => {
+        const completed = Object.keys(steps)
+        .filter(item=>userOnboardingStatus.requiredSteps.includes(item as StepKey))
+        .every(key => {
             return key && steps[key]
         })
 
