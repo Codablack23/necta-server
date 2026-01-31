@@ -456,7 +456,7 @@ export class JobPostingsService {
           ...(application.applicant.worker_profile ??
             application.applicant.contractor_profile),
           is_verified: application.applicant.kyc?.is_verified ?? false,
-          id: application.applicant.id,
+          service_id: application.applicant.id,
         },
       })),
     }));
