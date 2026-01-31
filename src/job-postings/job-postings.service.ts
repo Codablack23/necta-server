@@ -450,6 +450,7 @@ export class JobPostingsService {
       ...job,
       skills: job.skills?.split(','),
       applications: job.applications.map((application) => ({
+        ...application,
         applicant: {
           ...(application.applicant.worker_profile ??
             application.applicant.contractor_profile),
