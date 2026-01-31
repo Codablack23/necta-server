@@ -1,16 +1,30 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UserEntity } from 'src/entities/user.entity';
-import { AdminListQueryDto } from './dto/create-admin.dto';
+import { AdminListQueryDto, CreateAdminDto } from './dto/create-admin.dto';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { AccountType, AdminRole } from 'src/types';
+import { AccountType, AdminRole, UserStatus } from 'src/types';
+import generator from 'generate-password-ts';
+import { AdminPermissionEntity } from 'src/entities/permissions.entity';
+import { AdminProfileEntity } from 'src/entities/admin.entity';
+import { ADMIN_PERMISSION_PRESETS } from 'src/schemas/permissions.schema';
+import { MailProvider } from 'src/providers/mailer.provider';
+import { MailTemplateProvider } from 'src/providers/mailer-template.provider';
 
 @Injectable()
 export class AdminsService {
   constructor(
     @InjectRepository(UserEntity)
     private readonly userRepo: Repository<UserEntity>,
+    @InjectRepository(AdminPermissionEntity)
+    private readonly permissionsRepo: Repository<AdminPermissionEntity>,
+    @InjectRepository(AdminProfileEntity)
+    private readonly adminProfileRepo: Repository<AdminProfileEntity>,
   ) {}
 
   async findAll(query: AdminListQueryDto) {
@@ -137,6 +151,94 @@ export class AdminsService {
             role: user.admin_profile?.role,
           },
         },
+      },
+    });
+  }
+
+  async createAdmin(createAdminDto: CreateAdminDto) {
+    // Prevent root admin creation
+    if (createAdminDto.role === AdminRole.ROOT_ADMIN) {
+      throw new BadRequestException(
+        ResponseProvider.getFailedResponse({
+          message: 'Cannot create a root admin',
+        }),
+      );
+    }
+
+    const existingAdmin = await this.userRepo.findOne({
+      where: {
+        email: createAdminDto.email,
+        account_type: AccountType.ADMIN,
+      },
+    });
+
+    if (existingAdmin) {
+      throw new BadRequestException(
+        ResponseProvider.getFailedResponse({
+          message: 'This email is already in use',
+        }),
+      );
+    }
+
+    // Generate temporary password
+    const generatedPassword = generator.generate({
+      length: 8,
+      numbers: true,
+    });
+
+    const adminUser = this.userRepo.create({
+      email: createAdminDto.email,
+      password: generatedPassword, // entity handles hashing
+      password_changed: false,
+      email_verified: true,
+      status: UserStatus.ACTIVE,
+      account_type: AccountType.ADMIN,
+    });
+
+    const savedAdminUser = await this.userRepo.save(adminUser);
+
+    // 2️⃣ Create admin profile
+    const adminProfile = this.adminProfileRepo.create({
+      firstname: createAdminDto.firstname,
+      lastname: createAdminDto.lastname,
+      phone_number: createAdminDto.phone_number,
+      role: createAdminDto.role,
+      user: savedAdminUser,
+    });
+
+    await this.adminProfileRepo.save(adminProfile);
+
+    const rolePermissions = ADMIN_PERMISSION_PRESETS[createAdminDto.role];
+
+    await this.permissionsRepo.save(
+      rolePermissions.base.map((item) =>
+        this.permissionsRepo.create({
+          module: item.module,
+          actions: item.actions,
+          user: savedAdminUser,
+        }),
+      ),
+    );
+
+    const mailTemplate = MailTemplateProvider.welcomeAdmin({
+      firstname: createAdminDto.firstname,
+      email: createAdminDto.email,
+      temporaryPassword: generatedPassword,
+      loginUrl: 'https://nectere-admin.vercel.app',
+    });
+
+    void MailProvider.sendMail({
+      to: createAdminDto.email,
+      subject: 'Welcome to Nectere Admin Panel',
+      html: mailTemplate,
+    }).catch((err) => {
+      console.error(`Failed to send admin welcome email: ${err}`);
+    });
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'Admin added successfully',
+      data: {
+        admin: savedAdminUser,
       },
     });
   }

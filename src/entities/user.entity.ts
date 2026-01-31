@@ -65,6 +65,9 @@ export class UserEntity {
   @Column("boolean", { default: false, name: "email_verified" })
   email_verified: boolean;
 
+  @Column("boolean", { default: true, name: "password_changed" })
+  password_changed: boolean;
+
   @Column({
     type: "enum",
     enum: AccountType,
