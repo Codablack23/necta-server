@@ -452,6 +452,7 @@ export class JobPostingsService {
       applications: job.applications.map((application) => ({
         ...application,
         applicant: {
+          ...application.applicant,
           ...(application.applicant.worker_profile ??
             application.applicant.contractor_profile),
           is_verified: application.applicant.kyc?.is_verified ?? false,
