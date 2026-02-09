@@ -9,7 +9,7 @@ import {
   Param,
 } from '@nestjs/common';
 import { AuthService } from './auth.services.ts/auth.service';
-import { CreateUserDto, ForgotPasswordDto, GoogleLoginDto, ResetPasswordDto, VerifyForgotPasswordDto, VerifyOtpDto } from './dto/auth.dto';
+import { ChangePasswordDto, CreateUserDto, ForgotPasswordDto, GoogleLoginDto, ResetPasswordDto, VerifyForgotPasswordDto, VerifyOtpDto } from './dto/auth.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { ResponseProvider } from 'src/providers/response.provider';
@@ -104,6 +104,14 @@ export class AuthController {
     return ResponseProvider.getSuccessResponse({
       message: "Otp Verified successfully",
     });
+  } 
+  
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiBody({ type: ChangePasswordDto })
+  @Post("change-password")
+  async changePassword(@Body() changePasswordDto: ChangePasswordDto, @Request() request: Request & { user: any }) {
+    return this.authService.changePassword(request.user.id, changePasswordDto.password)
   }
 
   @UseGuards(JwtAuthGuard)

@@ -34,9 +34,9 @@ export class ProfileGuard implements CanActivate {
             }));
         }
 
-        if (userOnboardingStatus.completedStep.includes("profile")) {
-            throw new BadRequestException("You have already completed your profile");
-        }
+        // if (userOnboardingStatus.completedStep.includes("profile")) {
+        //     throw new BadRequestException("You have already completed your profile");
+        // }
 
         return true
     }
@@ -77,9 +77,9 @@ export class PinGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
-        if (userOnboardingStatus.completedStep.includes("pin")) {
-            throw new BadRequestException("You have already added your pin, you change your pin on your profile");
-        }
+        // if (userOnboardingStatus.completedStep.includes("pin")) {
+        //     throw new BadRequestException("You have already added your pin, you change your pin on your profile");
+        // }
         
         UtilsProvider.getPreviousStepFromOnboarding(
             "pin",
@@ -106,9 +106,9 @@ export class SecurityQuestionGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
-        if (userOnboardingStatus.completedStep.includes("security_question")) {
-            throw new BadRequestException("You have already set your security question.");
-        }
+        // if (userOnboardingStatus.completedStep.includes("security_question")) {
+        //     throw new BadRequestException("You have already set your security question.");
+        // }
 
         UtilsProvider.getPreviousStepFromOnboarding(
             "security_question",
@@ -137,9 +137,9 @@ export class ProfilePictureGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
-        if (userOnboardingStatus.completedStep.includes("profile_picture")) {
-            throw new BadRequestException("You have already uploaded a profile picture.");
-        }
+        // if (userOnboardingStatus.completedStep.includes("profile_picture")) {
+        //     throw new BadRequestException("You have already uploaded a profile picture.");
+        // }
 
         UtilsProvider.getPreviousStepFromOnboarding(
             "profile_picture",
@@ -167,9 +167,9 @@ export class LicenseGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
-        if (userOnboardingStatus.completedStep.includes("license")) {
-            throw new BadRequestException("ou have already submitted your license.");
-        }
+        // if (userOnboardingStatus.completedStep.includes("license")) {
+        //     throw new BadRequestException("ou have already submitted your license.");
+        // }
 
         UtilsProvider.getPreviousStepFromOnboarding("license",
             user.account_type,
@@ -196,9 +196,9 @@ export class KycGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
-        if (userOnboardingStatus.completedStep.includes("kyc")) {
-            throw new BadRequestException("You have already completed your KYC.");
-        }
+        // if (userOnboardingStatus.completedStep.includes("kyc")) {
+        //     throw new BadRequestException("You have already completed your KYC.");
+        // }
 
         UtilsProvider.getPreviousStepFromOnboarding("kyc",
             user.account_type,
@@ -226,9 +226,9 @@ export class SelectEngineeringTypeGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
-        if (userOnboardingStatus.completedStep.includes("select_engineering_type")) {
-            throw new BadRequestException("You have already selected your engineering type.");
-        }
+        // if (userOnboardingStatus.completedStep.includes("select_engineering_type")) {
+        //     throw new BadRequestException("You have already selected your engineering type.");
+        // }
 
         return true
     }
@@ -249,9 +249,9 @@ export class SelectSkillsGuard implements CanActivate {
         const user = request.user;
         const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
 
-        if (userOnboardingStatus.completedStep.includes("skills")) {
-            throw new BadRequestException("You have already selected your skills");
-        }
+        // if (userOnboardingStatus.completedStep.includes("skills")) {
+        //     throw new BadRequestException("You have already selected your skills");
+        // }
 
         UtilsProvider.getPreviousStepFromOnboarding(
             "skills",
@@ -284,9 +284,9 @@ export class AddClientPreferenceGuard implements CanActivate {
             throw new BadRequestException("Sorry only users client accounts can set their preferences");
         }
 
-        if (userOnboardingStatus.completedStep.includes("preference")) {
-            throw new BadRequestException("You have already added preference you can change this later on your profile");
-        }
+        // if (userOnboardingStatus.completedStep.includes("preference")) {
+        //     throw new BadRequestException("You have already added preference you can change this later on your profile");
+        // }
 
         UtilsProvider.getPreviousStepFromOnboarding(
             "preference",

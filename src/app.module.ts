@@ -24,6 +24,7 @@ import { StatsModule } from './stats/stats.module';
 import { ActivityModule } from './activity/activity.module';
 import { UsersModule } from './users/users.module';
 import { AdminsModule } from './admins/admins.module';
+import { SupportModule } from './support/support.module';
 import dbConfig from './config/db.config';
 
 @Module({
@@ -51,6 +52,7 @@ import dbConfig from './config/db.config';
     ActivityModule,
     UsersModule,
     AdminsModule,
+    SupportModule,
   ],
   controllers: [AppController],
   providers: [AppService],

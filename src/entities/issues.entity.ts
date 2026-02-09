@@ -14,7 +14,7 @@ import {
 import { ConversationEntity } from './conversations.entity';
 import { DisputeEntity } from './disputes.entity';
 import { UserEntity } from './user.entity';
-import { ConversationStatus } from 'src/types';
+import { NewIssueStatus } from 'src/types';
 
 export enum IssueType {
   PAYMENT_ISSUES = 'PAYMENT_ISSUE',
@@ -39,8 +39,8 @@ export class IssueEntity {
   @Column('longtext')
   description: string;
 
-  @Column({enum:ConversationStatus,type:"enum",default:ConversationStatus.OPEN})
-  status:ConversationStatus
+  @Column({enum:NewIssueStatus,type:"enum",default:NewIssueStatus.OPEN})
+  status:NewIssueStatus
 
   @OneToMany(() => ConversationEntity, (conversation) => conversation.issue)
   @JoinColumn()

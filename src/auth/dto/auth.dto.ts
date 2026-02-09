@@ -76,6 +76,19 @@ export class VerifyOtpDto {
    @IsEnum(SensitiveActionType, { message: `actions can only be ${sensitiveActions.join("")}` })
    action?: SensitiveActionType;
 }
+export class ChangePasswordDto {
+   @IsStrongPassword({
+      minLowercase:1,
+      minSymbols:1,
+      minLength:8
+   })
+   @ApiProperty({
+      example: "@StrongPassword23",
+      name: "password",
+      type: "string"
+   })
+   password: string
+}
 export class ResetPasswordDto {
    @IsEmail()
    @ApiProperty({

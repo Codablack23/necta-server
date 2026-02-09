@@ -84,19 +84,24 @@ export class AdminsService {
 
     const [rows, total] = await qb.getManyAndCount();
 
-    const admins = rows.map((user) => ({
-      id: user.id,
-      email: user.email,
-      email_verified: user.email_verified,
-      status: user.status,
-      permissions: user.permissions, // ✅ source of truth
-      created_at: user.created_at,
-      admin_profile: {
-        firstname: user.admin_profile?.firstname,
-        lastname: user.admin_profile?.lastname,
-        role: user.admin_profile?.role,
-      },
-    }));
+    const admins = rows.map((user) => {
+      console.log({ user });
+
+      return {
+        id: user.id,
+        email: user.email,
+        email_verified: user.email_verified,
+        status: user.status,
+        permissions: user.permissions, // ✅ source of truth
+        created_at: user.created_at,
+        profile: {
+          firstname: user.admin_profile?.firstname,
+          lastname: user.admin_profile?.lastname,
+          role: user.admin_profile?.role,
+          profile_picture: user.admin_profile.profile_picture,
+        },
+      };
+    });
 
     const totalPages = Math.ceil(total / limit);
 

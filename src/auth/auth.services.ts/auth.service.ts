@@ -282,6 +282,28 @@ export class AuthService {
       message: 'Password Reset successfully',
     });
   }
+  async changePassword(userId:string, password: string) {
+    const user = await this.userRepository.findOne({
+      where: {
+        id:userId,
+      },
+    });
+
+    if (!user) throw new BadRequestException('Sorry you are not logged in');
+    if(user.password_changed) throw new ForbiddenException("You have already changed your password")
+
+    const newPassword = await bcrypt.hash(password, 10);
+
+    user.password = newPassword;
+    user.password_changed = true;
+
+    await this.userRepository.save(user);
+
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'Password Changed successfully',
+    });
+  }
   async generateSensitiveToken(action: SensitiveActionType, user: UserEntity) {
     if (!sensitiveActions.includes(action)) {
       return null; // or throw an error

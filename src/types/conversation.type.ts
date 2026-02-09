@@ -18,6 +18,11 @@ export enum ConversationStatus {
     OPEN = "OPEN",
     CLOSED = "CLOSED",
 }
+export enum NewIssueStatus {
+    OPEN = "OPEN",
+    IN_PROGRESS = "IN_PROGRESS",
+    CLOSED = "CLOSED",
+}
 
 export enum MessageType {
     TEXT = "TEXT",
