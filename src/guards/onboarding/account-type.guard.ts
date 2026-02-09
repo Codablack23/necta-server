@@ -20,9 +20,9 @@ export class AccountTypeGuard implements CanActivate {
 
     console.log(user);
 
-    if(user.account_type !== AccountType.PENDING){
-        throw new BadRequestException("You have already selected your account type");
-    }
+    // if(user.account_type !== AccountType.PENDING){
+    //     throw new BadRequestException("You have already selected your account type");
+    // }
     return true
   }
 }
