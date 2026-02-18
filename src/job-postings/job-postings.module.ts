@@ -7,6 +7,7 @@ import { JobPostingEntity } from 'src/entities/job_posting.entity';
 import { JobPostingApplicationEntity } from 'src/entities/job_posting_application.entity';
 import { WalletEntity } from 'src/entities/wallet.entity';
 import { TransactionEntity } from 'src/entities/transactions.entity';
+import { ApplicationResumeEntity } from 'src/entities/resumes.entity';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { TransactionEntity } from 'src/entities/transactions.entity';
       JobPostingApplicationEntity,
       WalletEntity,
       TransactionEntity,
+      ApplicationResumeEntity,
     ]),
   ],
   controllers: [JobPostingsController],

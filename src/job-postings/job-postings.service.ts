@@ -29,6 +29,7 @@ import {
 } from 'src/entities/transactions.entity';
 import { JOB_OFFER_FEE } from 'src/constants';
 import { UpdateJobPostingDto } from './dto/update-job-posting.dto';
+import { ApplicationResumeEntity } from 'src/entities/resumes.entity';
 
 @Injectable()
 export class JobPostingsService {
@@ -47,6 +48,9 @@ export class JobPostingsService {
 
     @InjectRepository(TransactionEntity)
     private readonly transactionRepository: Repository<TransactionEntity>,
+
+    @InjectRepository(ApplicationResumeEntity)
+    private readonly applicationResumeRepo: Repository<ApplicationResumeEntity>,
 
     // Inject the DataSource to use for manual transactions
     @InjectDataSource()
@@ -362,6 +366,17 @@ export class JobPostingsService {
     });
     if (existing) throw new ForbiddenException('Already applied to this job');
 
+    if (
+      job.target == 'CONTRACTOR' &&
+      (!dto.attachments || !dto.attachments.length)
+    ) {
+      throw new BadRequestException(
+        ResponseProvider.getFailedResponse({
+          message: 'Please upload your resume',
+        }),
+      );
+    }
+
     const user = await this.userRepo.findOne({ where: { id: userId } });
 
     const application = this.applicationRepo.create({
@@ -369,7 +384,16 @@ export class JobPostingsService {
       applicant: user,
       message: dto.message,
     });
-    await this.applicationRepo.save(application);
+    const newApplication = await this.applicationRepo.save(application);
+
+    await this.applicationResumeRepo.save(
+      dto.attachments.map((item) => {
+        return this.applicationResumeRepo.create({
+          ...item,
+          application: newApplication,
+        });
+      }),
+    );
 
     return ResponseProvider.getSuccessResponse({
       message: 'Application submitted successfully',

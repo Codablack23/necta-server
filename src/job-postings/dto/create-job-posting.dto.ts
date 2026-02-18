@@ -13,7 +13,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { JobOfferPaymentType, JobPostingStatus } from 'src/types/offers.types';
-import { MilestoneStatus } from 'src/types';
+import { AttachmentType, MilestoneStatus } from 'src/types';
 
 class JobPostingMilestoneDto {
   @ApiProperty({ example: 'uuid' })
@@ -100,6 +100,27 @@ export class CreateJobPostingDto {
   milestones?: JobPostingMilestoneDto[];
 }
 
+export class AttachmentDto {
+  @ApiProperty({ enum: AttachmentType, description: 'Type of attachment' })
+  @IsEnum(AttachmentType, { message: 'Invalid attachment type' })
+  attachment_type: AttachmentType;
+
+  @ApiProperty({ description: 'Name of the file' })
+  @IsString()
+  file_name: string;
+
+  @ApiProperty({ description: 'MIME type of the file' })
+  @IsString()
+  file_type: string;
+
+  @ApiProperty({ description: 'URL to access the file' })
+  @IsString()
+  file_url: string;
+
+  @ApiProperty({ description: 'Size of the file in bytes' })
+  @IsNumber()
+  file_size: number;
+}
 // ---------------------------------------------
 // Application DTO
 // src/job-postings/dto/apply-job-posting.dto.ts
@@ -110,6 +131,16 @@ export class ApplyJobPostingDto {
   @IsString()
   @IsNotEmpty()
   message: string;
+
+  @ApiPropertyOptional({
+    type: [AttachmentDto],
+    description: 'Optional list of resume for the job application',
+  })
+  @IsOptional()
+  @IsArray({ message: 'Attachments must be an array' })
+  @ValidateNested({ each: true })
+  @Type(() => AttachmentDto)
+  attachments?: AttachmentDto[];
 }
 
 // ---------------------------------------------

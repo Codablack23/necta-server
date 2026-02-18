@@ -7,12 +7,14 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
   Unique,
   UpdateDateColumn,
 } from "typeorm";
 import { UserEntity } from "./user.entity";
 import { JobPostingEntity } from "./job_posting.entity";
+import { ApplicationResumeEntity } from "./resumes.entity";
 
 /* ------------------------------------------------
    FILE-LOCAL ENUM (NOT EXPORTED)
@@ -41,6 +43,11 @@ export class JobPostingApplicationEntity {
   })
   @JoinColumn({ name: "applicant_id" })
   applicant: UserEntity;
+
+  @OneToMany(() => ApplicationResumeEntity, (resumes) => resumes.application, {
+    nullable: false,
+  })
+  resumes: ApplicationResumeEntity[];
 
   @Index()
   @ManyToOne(() => JobPostingEntity, (jobPosting) => jobPosting.applications, {
