@@ -401,6 +401,7 @@ export class JobPostingsService {
     const applications = await this.applicationRepo
       .createQueryBuilder('application')
       .leftJoinAndSelect('application.applicant', 'user')
+      .leftJoinAndSelect('application.resumes', 'resumes')
       .leftJoinAndSelect('user.contractor_profile', 'contractor_profile')
       .leftJoinAndSelect('user.worker_profile', 'worker_profile')
       .leftJoinAndSelect('user.kyc', 'kyc')
