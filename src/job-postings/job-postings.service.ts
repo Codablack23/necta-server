@@ -93,16 +93,16 @@ export class JobPostingsService {
         }
       }
 
-      // 4️⃣ Check balance
-      const systemChargeAmount = dto.project_budget * JOB_OFFER_FEE;
-      const totalAmount = dto.project_budget + systemChargeAmount;
-      if (!wallet.canWithdraw(totalAmount)) {
-        throw new UnprocessableEntityException(
-          ResponseProvider.getFailedResponse({
-            message: 'Insufficient balance to post this job.',
-          }),
-        );
-      }
+      // // 4️⃣ Check balance
+      // const systemChargeAmount = dto.project_budget * JOB_OFFER_FEE;
+      // const totalAmount = dto.project_budget + systemChargeAmount;
+      // if (!wallet.canWithdraw(totalAmount)) {
+      //   throw new UnprocessableEntityException(
+      //     ResponseProvider.getFailedResponse({
+      //       message: 'Insufficient balance to post this job.',
+      //     }),
+      //   );
+      // }
 
       // 5️⃣ Create job posting
       const job = manager.create(JobPostingEntity, {
@@ -111,13 +111,13 @@ export class JobPostingsService {
       });
       const newJobPosting = await manager.save(job);
 
-      // 6️⃣ Create offer transactions
-      await this.createPostingTransactions(
-        user.id,
-        dto.project_budget,
-        newJobPosting,
-        manager,
-      );
+      // // 6️⃣ Create offer transactions
+      // await this.createPostingTransactions(
+      //   user.id,
+      //   dto.project_budget,
+      //   newJobPosting,
+      //   manager,
+      // );
 
       return ResponseProvider.getSuccessResponse({
         message: 'Job posting created successfully',
@@ -337,13 +337,13 @@ export class JobPostingsService {
       job.status = JobPostingStatus.CLOSED;
       await manager.save(job);
 
-      // Reverse related transactions using same transaction manager
-      await this.reversePostingTransactions(
-        job.sender.id,
-        job.project_budget,
-        job,
-        manager,
-      );
+      // // Reverse related transactions using same transaction manager
+      // await this.reversePostingTransactions(
+      //   job.sender.id,
+      //   job.project_budget,
+      //   job,
+      //   manager,
+      // );
 
       return ResponseProvider.getSuccessResponse({
         message: 'Job posting closed successfully',
