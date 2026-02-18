@@ -150,11 +150,11 @@ export class JobOffersService {
       }),
     );
 
-    await this.createOfferTransactions(
-      user.id,
-      createJobOfferDto.project_budget,
-      jobOffer,
-    );
+    // await this.createOfferTransactions(
+    //   user.id,
+    //   createJobOfferDto.project_budget,
+    //   jobOffer,
+    // );
 
     return ResponseProvider.getSuccessResponse({
       data: {
@@ -460,6 +460,7 @@ async findAll(user: AuthUser, query: JobOfferQuery) {
       },
       relations: {
         service: true,
+        sender:true,
       },
     });
 
@@ -478,6 +479,11 @@ async findAll(user: AuthUser, query: JobOfferQuery) {
     jobOffer.accepted_at = new Date();
 
     await this.jobOfferRepository.save(jobOffer);
+     await this.createOfferTransactions(
+      jobOffer.sender.id,
+      jobOffer.project_budget,
+      jobOffer,
+    );
 
     return ResponseProvider.getSuccessResponse({
       data: {
