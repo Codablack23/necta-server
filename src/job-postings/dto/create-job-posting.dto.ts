@@ -140,7 +140,7 @@ export class ApplyJobPostingDto {
   @IsArray({ message: 'Attachments must be an array' })
   @ValidateNested({ each: true })
   @Type(() => AttachmentDto)
-  attachments?: AttachmentDto[];
+  resumes?: AttachmentDto[];
 }
 
 // ---------------------------------------------

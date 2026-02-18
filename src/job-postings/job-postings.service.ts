@@ -366,10 +366,7 @@ export class JobPostingsService {
     });
     if (existing) throw new ForbiddenException('Already applied to this job');
 
-    if (
-      job.target == 'CONTRACTOR' &&
-      (!dto.attachments || !dto.attachments.length)
-    ) {
+    if (job.target == 'CONTRACTOR' && (!dto.resumes || !dto.resumes.length)) {
       throw new BadRequestException(
         ResponseProvider.getFailedResponse({
           message: 'Please upload your resume',
@@ -387,7 +384,7 @@ export class JobPostingsService {
     const newApplication = await this.applicationRepo.save(application);
 
     await this.applicationResumeRepo.save(
-      dto.attachments.map((item) => {
+      dto.resumes.map((item) => {
         return this.applicationResumeRepo.create({
           ...item,
           application: newApplication,
