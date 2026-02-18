@@ -267,6 +267,7 @@ export class JobPostingsService {
 
       .leftJoinAndSelect('job.applications', 'application')
       .leftJoinAndSelect('application.applicant', 'applicant')
+      .leftJoinAndSelect('application.resumes', 'resumes')
       .leftJoinAndSelect('applicant.worker_profile', 'worker_profile')
       .leftJoinAndSelect('applicant.contractor_profile', 'contractor_profile')
       .leftJoinAndSelect('applicant.kyc', 'applicant_kyc')
