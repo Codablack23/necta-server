@@ -201,7 +201,7 @@ async findAll(user: AuthUser, query: JobOfferQuery) {
         break;
 
       case JobOfferQueryStatus.PENDING:
-        whereQuery.status = JobOfferStatus.PENDING;
+        whereQuery.status = In([JobOfferStatus.PENDING,JobOfferStatus.ACCEPTED]);
         break;
 
       case JobOfferQueryStatus.ALL:
