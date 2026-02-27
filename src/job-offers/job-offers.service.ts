@@ -469,7 +469,7 @@ async findAll(user: AuthUser, query: JobOfferQuery) {
       );
     }
 
-    jobOffer.status = JobOfferStatus.IN_PROGRESS;
+    jobOffer.status = JobOfferStatus.ACCEPTED;
     jobOffer.accepted_at = new Date();
 
     await this.jobOfferRepository.save(jobOffer);
@@ -737,7 +737,7 @@ async findAll(user: AuthUser, query: JobOfferQuery) {
     }
     if (![JobOfferStatus.PENDING, JobOfferStatus.ACCEPTED].includes(jobOffer.status)) {
       throw new ForbiddenException(
-        'You cannot cancel this offer. Only pending job offers can be cancelled.',
+        'You cannot cancel this offer. Only pending and accepted job offers can be cancelled.',
       );
     }
 
