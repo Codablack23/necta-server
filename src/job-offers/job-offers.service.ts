@@ -150,12 +150,6 @@ export class JobOffersService {
       }),
     );
 
-    // await this.createOfferTransactions(
-    //   user.id,
-    //   createJobOfferDto.project_budget,
-    //   jobOffer,
-    // );
-
     return ResponseProvider.getSuccessResponse({
       data: {
         job_offer: createJobOfferDto,
@@ -437,11 +431,11 @@ async findAll(user: AuthUser, query: JobOfferQuery) {
     jobOffer.rejected_at = new Date();
 
     await this.jobOfferRepository.save(jobOffer);
-    await this.reverseOfferTransactions(
-      userId,
-      jobOffer.project_budget,
-      jobOffer,
-    );
+    // await this.reverseOfferTransactions(
+    //   userId,
+    //   jobOffer.project_budget,
+    //   jobOffer,
+    // );
 
     return ResponseProvider.getSuccessResponse({
       data: {
@@ -479,7 +473,57 @@ async findAll(user: AuthUser, query: JobOfferQuery) {
     jobOffer.accepted_at = new Date();
 
     await this.jobOfferRepository.save(jobOffer);
-     await this.createOfferTransactions(
+
+    return ResponseProvider.getSuccessResponse({
+      data: {
+        job_offer_id: id,
+      },
+      message: 'Job Offer Accepted successfully',
+    });
+  }
+
+  async commenceJob(id: string, userId: string) {
+    const jobOffer = await this.jobOfferRepository.findOne({
+      where: {
+        id,
+        sender: {
+          id: userId,
+        },
+      },
+      relations: {
+        sender:{
+          wallet:true
+        },
+      },
+    });
+
+    if (!jobOffer) {
+      throw new ForbiddenException(
+        'You cannot commence this offer. It may not exist or you are not authorized to act on it.',
+      );
+    }
+    if (jobOffer.status !== JobOfferStatus.ACCEPTED) {
+      throw new ForbiddenException(
+        'You cannot commence this job offer. Only accepted job offers can be commenced.',
+      );
+    }
+
+    const systemChargeAmount = jobOffer.project_budget * JOB_OFFER_FEE;
+    const totalAmount = jobOffer.project_budget + systemChargeAmount;
+    // Ensure user has enough balance to proceed
+    if (!jobOffer.sender.wallet.canWithdraw(totalAmount)) {
+      throw new UnprocessableEntityException(
+        ResponseProvider.getFailedResponse({
+          message: 'Insufficient balance to commence this job offer.',
+        }),
+      );
+    }
+
+    jobOffer.status = JobOfferStatus.IN_PROGRESS;
+    jobOffer.commenced_at = new Date();
+
+    await this.jobOfferRepository.save(jobOffer);
+    await this.createOfferTransactions(
       jobOffer.sender.id,
       jobOffer.project_budget,
       jobOffer,
@@ -489,7 +533,7 @@ async findAll(user: AuthUser, query: JobOfferQuery) {
       data: {
         job_offer_id: id,
       },
-      message: 'Job Offer Accepted successfully',
+      message: 'Job offer commenced successfully',
     });
   }
   async completeOffer(id: string, userId: string) {

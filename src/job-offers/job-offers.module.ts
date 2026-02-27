@@ -29,6 +29,7 @@ import { IssueEntity } from 'src/entities/issues.entity';
       IssueEntity,
     ])
   ],
+  exports:[JobOffersService],
   controllers: [JobOffersController],
   providers: [JobOffersService],
 })

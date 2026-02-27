@@ -24,6 +24,8 @@ type JobPostingMilestone = {
   id: string;
   budget: number;
   description: string;
+  start_date:string,
+  end_date:string,
   status: MilestoneStatus;
 };
 

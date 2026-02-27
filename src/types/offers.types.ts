@@ -3,6 +3,7 @@ export enum JobOfferStatus{
     IN_PROGRESS = "IN_PROGRESS",
     DISPUTED = "DISPUTED",
     PENDING = "PENDING",
+    ACCEPTED = "ACCEPTED",
     COMPLETED = "COMPLETED",
     IN_REVIEW = "IN_REVIEW",
     REJECTED = "REJECTED",

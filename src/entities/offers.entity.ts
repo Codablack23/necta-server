@@ -48,7 +48,10 @@ export class JobOffersEntity {
 
     @Column("datetime",{nullable:true})
     accepted_at?: Date;
-    
+
+    @Column("datetime",{nullable:true})
+    commenced_at?: Date;
+
     @Column("datetime",{nullable:true})
     review_at?: Date;
 

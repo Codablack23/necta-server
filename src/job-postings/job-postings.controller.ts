@@ -132,7 +132,8 @@ export class JobPostingsController {
   acceptApplication(
     @Param('id') id: string,
     @Body() dto: AcceptApplicationDto,
+    @Request() req: AuthRequest,
   ) {
-    return this.jobPostingsService.acceptApplication(id, dto);
+    return this.jobPostingsService.acceptApplication(id, dto, req.user.id);
   }
 }

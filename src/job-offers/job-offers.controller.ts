@@ -59,7 +59,15 @@ export class JobOffersController {
   @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
   acceptOffer(@Param('id') id: string, @Request() req: AuthRequest) {
     return this.jobOffersService.acceptOffer(id, req.user.id);
-  }  
+  }
+
+  @Patch(':id/commence')
+  @ApiOperation({ summary: 'Accept a job offer (for receiver)' })
+  @ApiResponse({ status: 200, description: 'Job offer accepted successfully' })
+  @ApiResponse({ status: 403, description: 'Not authorized or invalid status' })
+  commenceJob(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.jobOffersService.commenceJob(id, req.user.id);
+  }
   
   @Patch(':id/complete')
   @ApiOperation({ summary: 'Complete a job offer ' })

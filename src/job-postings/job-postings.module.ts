@@ -8,6 +8,9 @@ import { JobPostingApplicationEntity } from 'src/entities/job_posting_applicatio
 import { WalletEntity } from 'src/entities/wallet.entity';
 import { TransactionEntity } from 'src/entities/transactions.entity';
 import { ApplicationResumeEntity } from 'src/entities/resumes.entity';
+import { ConversationEntity } from 'src/entities/conversations.entity';
+import { MilestoneEntity } from 'src/entities/milestones.entity';
+import { JobOffersEntity } from 'src/entities/offers.entity';
 
 @Module({
   imports: [
@@ -18,6 +21,10 @@ import { ApplicationResumeEntity } from 'src/entities/resumes.entity';
       WalletEntity,
       TransactionEntity,
       ApplicationResumeEntity,
+      JobOffersEntity,
+      UserEntity,
+      ConversationEntity,
+      MilestoneEntity,
     ]),
   ],
   controllers: [JobPostingsController],

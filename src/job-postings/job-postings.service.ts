@@ -30,6 +30,9 @@ import {
 import { JOB_OFFER_FEE } from 'src/constants';
 import { UpdateJobPostingDto } from './dto/update-job-posting.dto';
 import { ApplicationResumeEntity } from 'src/entities/resumes.entity';
+import { ConversationEntity } from 'src/entities/conversations.entity';
+import { MilestoneEntity } from 'src/entities/milestones.entity';
+import { JobOffersEntity } from 'src/entities/offers.entity';
 
 @Injectable()
 export class JobPostingsService {
@@ -46,8 +49,20 @@ export class JobPostingsService {
     @InjectRepository(WalletEntity)
     private readonly walletRepository: Repository<WalletEntity>,
 
+    @InjectRepository(JobOffersEntity)
+    private jobOfferRepository: Repository<JobOffersEntity>,
+
+    @InjectRepository(ConversationEntity)
+    private conversationRepository: Repository<ConversationEntity>,
+
+    @InjectRepository(UserEntity)
+    private userRepository: Repository<UserEntity>,
+
+    @InjectRepository(MilestoneEntity)
+    private milestoneRepository: Repository<MilestoneEntity>,
+
     @InjectRepository(TransactionEntity)
-    private readonly transactionRepository: Repository<TransactionEntity>,
+    private transactionRepository: Repository<TransactionEntity>,
 
     @InjectRepository(ApplicationResumeEntity)
     private readonly applicationResumeRepo: Repository<ApplicationResumeEntity>,
@@ -183,17 +198,6 @@ export class JobPostingsService {
         }
       }
 
-      // 5️⃣ Handle budget decrease (refund client)
-      if (newBudget < oldBudget) {
-        const refundAmount = oldBudget - newBudget;
-        await this.reversePostingTransactions(
-          userId,
-          refundAmount,
-          jobPosting,
-          manager,
-        );
-      }
-
       // 6️⃣ Handle budget increase (charge client)
       if (newBudget > oldBudget) {
         const extraAmount = newBudget - oldBudget;
@@ -207,14 +211,6 @@ export class JobPostingsService {
             }),
           );
         }
-
-        // Charge extra amount
-        await this.createPostingTransactions(
-          userId,
-          extraAmount,
-          jobPosting,
-          manager,
-        );
       }
 
       // 7️⃣ Update job posting
@@ -429,33 +425,113 @@ export class JobPostingsService {
   }
 
   // -------- ACCEPT APPLICATION --------
-  async acceptApplication(jobId: string, dto: AcceptApplicationDto) {
-    const application = await this.applicationRepo.findOne({
-      where: { id: dto.application_id },
-      relations: ['job_posting', 'applicant'],
-    });
-    if (!application) throw new NotFoundException('Application not found');
+  async acceptApplication(
+    jobId: string,
+    dto: AcceptApplicationDto,
+    userId: string,
+  ) {
+    return this.dataSource.transaction(async (manager) => {
+      const applicationRepo = manager.getRepository(
+        JobPostingApplicationEntity,
+      );
+      const jobRepo = manager.getRepository(JobPostingEntity);
+      const walletRepo = manager.getRepository(WalletEntity);
 
-    application.job_posting.status = JobPostingStatus.CLOSED;
-    await this.jobPostingRepo.save(application.job_posting);
+      // LOCK APPLICATION ROW
+      const application = await applicationRepo
+        .createQueryBuilder('application')
+        .setLock('pessimistic_write')
+        .leftJoinAndSelect('application.job_posting', 'job')
+        .leftJoinAndSelect('job.milestones', 'milestones')
+        .leftJoinAndSelect('job.sender', 'sender')
+        .leftJoinAndSelect('application.applicant', 'applicant')
+        .where('application.id = :id', { id: dto.application_id })
+        .getOne();
 
-    // Optional: mark all other applications as rejected
-    await this.applicationRepo
-      .createQueryBuilder()
-      .update(JobPostingApplicationEntity)
-      .set({ status: JobPostingApplicationStatus.REJECTED })
-      .where('job_posting_id = :jobId AND id != :applicationId', {
-        jobId,
-        applicationId: dto.application_id,
-      })
-      .execute();
+      if (!application) throw new NotFoundException('Application not found');
 
-    application.status = JobPostingApplicationStatus.ACCEPTED;
-    await this.applicationRepo.save(application);
+      // ✅ ownership check
+      if (application.job_posting.sender.id !== userId)
+        throw new ForbiddenException('Unauthorized');
 
-    return ResponseProvider.getSuccessResponse({
-      message: 'Application accepted successfully',
-      data: { application },
+      // prevent double acceptance
+      if (application.job_posting.status === JobPostingStatus.CLOSED)
+        throw new BadRequestException('Job already closed');
+
+      // LOCK WALLET
+      const wallet = await walletRepo
+        .createQueryBuilder('wallet')
+        .setLock('pessimistic_write')
+        .leftJoin('wallet.user', 'user')
+        .where('user.id = :userId', { userId })
+        .getOne();
+
+      if (!wallet) throw new BadRequestException('Wallet required');
+
+      const systemChargeAmount =
+        application.job_posting.project_budget * JOB_OFFER_FEE;
+
+      const totalAmount =
+        application.job_posting.project_budget + systemChargeAmount;
+
+      if (!wallet.canWithdraw(totalAmount))
+        throw new UnprocessableEntityException('Insufficient balance');
+
+      // ✅ NOW update statuses
+      application.status = JobPostingApplicationStatus.ACCEPTED;
+      application.job_posting.status = JobPostingStatus.CLOSED;
+
+      await applicationRepo.save(application);
+      await jobRepo.save(application.job_posting);
+
+      // reject others
+      await applicationRepo
+        .createQueryBuilder()
+        .update()
+        .set({ status: JobPostingApplicationStatus.REJECTED })
+        .where('job_posting_id = :jobId AND id != :applicationId', {
+          jobId,
+          applicationId: dto.application_id,
+        })
+        .execute();
+
+      // create offer
+      const jobOffer = await manager.save(
+        this.jobOfferRepository.create({
+          project_budget: application.job_posting.project_budget,
+          project_description: application.job_posting.project_description,
+          project_location: application.job_posting.project_location,
+          service: application.applicant,
+          project_files: application.job_posting.project_files,
+          start_date: application.job_posting.start_date,
+          end_date: application.job_posting.end_date,
+          payment_type: application.job_posting.payment_type,
+        }),
+      );
+
+      // milestones
+      for (const milestone of application.job_posting.milestones ?? []) {
+        await manager.save(
+          this.milestoneRepository.create({
+            ...milestone,
+            job_offer: jobOffer,
+          }),
+        );
+      }
+
+      // transactions (PASS MANAGER)
+      await this.createPostingTransactions(
+        userId,
+        totalAmount,
+        application.job_posting,
+        jobOffer,
+        manager,
+      );
+
+      return ResponseProvider.getSuccessResponse({
+        message: 'Application accepted successfully',
+        data: { application },
+      });
     });
   }
   async findByUser(userId: string) {
@@ -494,6 +570,7 @@ export class JobPostingsService {
     userId: string,
     budget: number,
     jobPosting?: JobPostingEntity,
+    jobOffer?: JobOffersEntity,
     manager?: EntityManager, // optional, falls back to dataSource.manager
   ) {
     const dbManager = manager ?? this.dataSource.manager;
@@ -518,6 +595,7 @@ export class JobPostingsService {
       userType: wallet.user.account_type as unknown as UserType,
       type: TransactionType.DEBIT,
       job_posting: jobPosting,
+      job_offer: jobOffer,
       currency: 'NGN',
     });
 
@@ -528,6 +606,7 @@ export class JobPostingsService {
       userType: wallet.user.account_type as unknown as UserType,
       type: TransactionType.DEBIT,
       job_posting: jobPosting,
+      job_offer: jobOffer,
       currency: 'NGN',
     });
 
@@ -537,6 +616,7 @@ export class JobPostingsService {
       userType: UserType.SYSTEM,
       type: TransactionType.CREDIT,
       job_posting: jobPosting,
+      job_offer: jobOffer,
       currency: 'NGN',
     });
 
@@ -546,6 +626,7 @@ export class JobPostingsService {
       userType: UserType.SYSTEM,
       type: TransactionType.CREDIT,
       job_posting: jobPosting,
+      job_offer: jobOffer,
       currency: 'NGN',
     });
 
