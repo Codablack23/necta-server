@@ -735,7 +735,7 @@ async findAll(user: AuthUser, query: JobOfferQuery) {
         'You cannot reject this offer. It may not exist or you are not authorized to act on it.',
       );
     }
-    if (jobOffer.status !== JobOfferStatus.PENDING) {
+    if (![JobOfferStatus.PENDING, JobOfferStatus.ACCEPTED].includes(jobOffer.status)) {
       throw new ForbiddenException(
         'You cannot cancel this offer. Only pending job offers can be cancelled.',
       );
