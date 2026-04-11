@@ -167,7 +167,6 @@ export class ServicesService {
       relations: {
         contractor_profile: { jobs: true },
         worker_profile: { jobs: true },
-        received_reviews: true,
         sent_reviews: true,
         kyc: true,
       },
