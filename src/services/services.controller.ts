@@ -149,4 +149,13 @@ export class ServicesController {
   async getServiceDetails(@Param('id') id: string, @Request() req:AuthRequest) {
     return this.servicesService.getServiceDetails(id,req.user?.id);
   }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/reviews')
+  @ApiParam({ name: 'id', description: 'User ID of service provider' })
+  @ApiOperation({ summary: 'Get service reviews information about a single service provider' })
+  @ApiResponse({ status: 200, description: 'Service details retrieved successfully.' })
+  async getServiceReviews(@Param('id') id: string) {
+    return this.servicesService.getServiceReviews(id);
+  }
 }

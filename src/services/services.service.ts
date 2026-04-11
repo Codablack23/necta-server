@@ -21,6 +21,7 @@ import {
   AddServiceDescriptionDto,
 } from './dto/dto.service';
 import { ConversationEntity } from 'src/entities/conversations.entity';
+import { WorkerReviews } from 'src/entities/reviews.entity';
 
 @Injectable()
 export class ServicesService {
@@ -39,6 +40,9 @@ export class ServicesService {
 
     @InjectRepository(ConversationEntity)
     private conversationRepo: Repository<ConversationEntity>,
+
+    @InjectRepository(WorkerReviews)
+    private workerReviewRepo: Repository<WorkerReviews>,
 
     private readonly workerSeeder: WorkerSeeder,
   ) {}
@@ -218,6 +222,25 @@ export class ServicesService {
 
     return ResponseProvider.getSuccessResponse({
       data: { service_details },
+      message: 'Service details retrieved successfully',
+    });
+  }
+
+  /**
+   * Retrieves detailed info for a specific service by user ID.
+   * @param id User ID
+   */
+  async getServiceReviews(workerId: string) {
+    const reviews = await this.workerReviewRepo.find({
+      where: {
+        receiver: {
+          id: workerId,
+        },
+      },
+    });
+
+    return ResponseProvider.getSuccessResponse({
+      data: { reviews },
       message: 'Service details retrieved successfully',
     });
   }
