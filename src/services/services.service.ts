@@ -177,11 +177,6 @@ export class ServicesService {
       throw new NotFoundException('Service not found or has been deleted');
     }
 
-    const reviews = await this.workerReviewRepo.find({
-      where:{
-        id:user.id
-      }
-    })
 
     const conversation = await this.conversationRepo.findOne({
       where: {
@@ -227,7 +222,6 @@ export class ServicesService {
         is_verified: user.kyc ? 'Verified' : 'Unverified',
       },
       conversation: conversationData,
-      reviews,
     };
 
     return ResponseProvider.getSuccessResponse({
@@ -247,6 +241,11 @@ export class ServicesService {
           id: workerId,
         },
       },
+      relations:{
+        sender:{
+          client_profile:true,
+        }
+      }
     });
 
     return ResponseProvider.getSuccessResponse({
