@@ -200,6 +200,14 @@ export class ServicesService {
       },
     });
 
+    const total_reviews = await this.workerReviewRepo.count({
+      where:{
+        receiver:{
+          id:user.id
+        }
+      }
+    })
+
     const conversationData = conversation
       ? {
           ...conversation,
@@ -222,6 +230,7 @@ export class ServicesService {
         is_verified: user.kyc ? 'Verified' : 'Unverified',
       },
       conversation: conversationData,
+      total_reviews,
     };
 
     return ResponseProvider.getSuccessResponse({
