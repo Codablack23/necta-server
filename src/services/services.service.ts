@@ -243,7 +243,7 @@ export class ServicesService {
    * @param id User ID
    */
   async getServiceReviews(workerId: string) {
-    const reviews = await this.workerReviewRepo.find({
+    const reviewsRes = await this.workerReviewRepo.find({
       where: {
         receiver: {
           id: workerId,
@@ -255,6 +255,17 @@ export class ServicesService {
         }
       }
     });
+
+    const reviews = reviewsRes.map(item=>{
+      return {
+        ...item,
+        sender:{
+          firstname:item.sender.client_profile.firstname,
+          lastname:item.sender.client_profile.lastname,
+          avatar:item.sender.client_profile.profile_picture
+        }
+      }
+    })
 
     return ResponseProvider.getSuccessResponse({
       data: { reviews },
