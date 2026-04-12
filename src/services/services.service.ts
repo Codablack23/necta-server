@@ -180,8 +180,12 @@ export class ServicesService {
         initiator: true,
         receiver: {
           client_profile: true,
-          contractor_profile: true,
-          worker_profile: true,
+          contractor_profile: {
+            jobs:true
+          },
+          worker_profile: {
+            jobs:true
+          },
         },
       },
     });
@@ -224,7 +228,7 @@ export class ServicesService {
       ...user,
       conversation_exists: !!conversation,
       job_percentage_completion,
-      past_jobs:user.contractor_profile.jobs ?? user.worker_profile.jobs ?? [],
+      past_jobs:user?.contractor_profile?.jobs ?? user?.worker_profile?.jobs ?? [],
       profile: {
         ...user.contractor_profile,
         ...user.worker_profile,
