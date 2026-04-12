@@ -5,14 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, In, Raw, Repository } from 'typeorm';
+import { FindOptionsWhere, In, Like, Repository } from 'typeorm';
 
 import { UserEntity } from 'src/entities/user.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
 import { WorkerJobsEntity } from 'src/entities/works.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { AccountType, ServiceListQuery } from 'src/types';
+import { AccountType, JobOfferStatus, ServiceListQuery } from 'src/types';
 import { WorkerSeeder } from '../seeders/seeders.services';
 
 import {
@@ -22,6 +22,7 @@ import {
 } from './dto/dto.service';
 import { ConversationEntity } from 'src/entities/conversations.entity';
 import { WorkerReviews } from 'src/entities/reviews.entity';
+import { JobOffersEntity } from 'src/entities/offers.entity';
 
 @Injectable()
 export class ServicesService {
@@ -38,6 +39,9 @@ export class ServicesService {
     @InjectRepository(WorkerJobsEntity)
     private jobRepo: Repository<WorkerJobsEntity>,
 
+    @InjectRepository(JobOffersEntity)
+    private jobOfferRepo: Repository<JobOffersEntity>,
+
     @InjectRepository(ConversationEntity)
     private conversationRepo: Repository<ConversationEntity>,
 
@@ -51,7 +55,8 @@ export class ServicesService {
    * Retrieves all worker and contractor services with their profiles and reviews.
    */
   async getAllServices(query: ServiceListQuery) {
-    const search = query.search_query?.toLowerCase();
+    // Use a fallback for search_query to avoid issues with undefined
+    const search = query.search_query ? query.search_query.toLowerCase() : '';
     const whereQuery: FindOptionsWhere<UserEntity>[] = [];
 
     const base = {
@@ -64,17 +69,13 @@ export class ServicesService {
         {
           ...base,
           contractor_profile: {
-            engineering_type: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
-              search: `%${search}%`,
-            }),
+            engineering_type: Like(`%${search}%`),
           },
         },
         {
           ...base,
           worker_profile: {
-            skills: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
-              search: `%${search}%`,
-            }),
+            skills: Like(`%${search}%`),
           },
         },
       );
@@ -83,44 +84,11 @@ export class ServicesService {
     // --- General search ---
     if (query.search_query) {
       whereQuery.push(
-        {
-          ...base,
-          contractor_profile: {
-            firstname: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
-              search: `%${search}%`,
-            }),
-          },
-        },
-        {
-          ...base,
-          contractor_profile: {
-            lastname: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
-              search: `%${search}%`,
-            }),
-          },
-        },
-        {
-          ...base,
-          worker_profile: {
-            firstname: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
-              search: `%${search}%`,
-            }),
-          },
-        },
-        {
-          ...base,
-          worker_profile: {
-            lastname: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
-              search: `%${search}%`,
-            }),
-          },
-        },
-        {
-          ...base,
-          email: Raw((alias) => `LOWER(${alias}) LIKE :search`, {
-            search: `%${search}%`,
-          }),
-        },
+        { ...base, contractor_profile: { firstname: Like(`%${search}%`) } },
+        { ...base, contractor_profile: { lastname: Like(`%${search}%`) } },
+        { ...base, worker_profile: { firstname: Like(`%${search}%`) } },
+        { ...base, worker_profile: { lastname: Like(`%${search}%`) } },
+        { ...base, email: Like(`%${search}%`) },
       );
     }
 
@@ -132,18 +100,40 @@ export class ServicesService {
         received_reviews: true,
         sent_reviews: true,
         kyc: true,
+        received_job_offers: true,
       },
     });
 
-    const services = users.map((user) => ({
-      service_type: user.account_type,
-      id: user.id,
-      profile: {
-        ...(user.worker_profile ?? user.contractor_profile),
-        reviews: user.received_reviews,
-        is_verified: user.kyc ? 'Verified' : 'Unverified',
-      },
-    }));
+    const services = users.map((user) => {
+      const jobOffers = user.received_job_offers || [];
+      const totalJobs = jobOffers.length;
+
+      // 1. Calculate completed jobs
+      const totalCompletedJob = jobOffers.filter(
+        (item) => item.status === JobOfferStatus.COMPLETED,
+      ).length;
+
+      // 2. Safe Percentage Calculation (Prevents NaN)
+      const percentageCompletion =
+        totalJobs > 0 ? Math.round((totalCompletedJob / totalJobs) * 100) : 0;
+
+      return {
+        service_type: user.account_type,
+        id: user.id,
+        job_percentage_completion: percentageCompletion,
+        profile: {
+          // Merges existing profile data
+          ...(user.worker_profile ?? user.contractor_profile),
+          reviews: user.received_reviews,
+          is_verified: !!user.kyc ? 'Verified' : 'Unverified',
+        },
+      };
+    });
+
+    // 3. Sort by percentage descending
+    services.sort(
+      (a, b) => b.job_percentage_completion - a.job_percentage_completion,
+    );
 
     return ResponseProvider.getSuccessResponse({
       data: { services },
@@ -156,9 +146,6 @@ export class ServicesService {
    * @param id User ID
    */
   async getServiceDetails(id: string, userId: string) {
-
-
-
     const user = await this.userRepo.findOne({
       where: {
         id,
@@ -169,13 +156,13 @@ export class ServicesService {
         worker_profile: { jobs: true },
         sent_reviews: true,
         kyc: true,
+        received_job_offers:true
       },
     });
 
     if (!user) {
       throw new NotFoundException('Service not found or has been deleted');
     }
-
 
     const conversation = await this.conversationRepo.findOne({
       where: {
@@ -200,12 +187,12 @@ export class ServicesService {
     });
 
     const total_reviews = await this.workerReviewRepo.count({
-      where:{
-        receiver:{
-          id:user.id
-        }
-      }
-    })
+      where: {
+        receiver: {
+          id: user.id,
+        },
+      },
+    });
 
     const conversationData = conversation
       ? {
@@ -220,9 +207,24 @@ export class ServicesService {
         }
       : null;
 
+
+      const jobOffers = user.received_job_offers || [];
+      const totalJobs = jobOffers.length;
+
+      // 1. Calculate completed jobs
+      const totalCompletedJob = jobOffers.filter(
+        (item) => item.status === JobOfferStatus.COMPLETED,
+      ).length;
+
+      // 2. Safe Percentage Calculation (Prevents NaN)
+      const job_percentage_completion =
+        totalJobs > 0 ? Math.round((totalCompletedJob / totalJobs) * 100) : 0;
+
     const service_details = {
       ...user,
       conversation_exists: !!conversation,
+      job_percentage_completion,
+      past_jobs:user.contractor_profile.jobs ?? user.worker_profile.jobs ?? [],
       profile: {
         ...user.contractor_profile,
         ...user.worker_profile,
@@ -249,23 +251,23 @@ export class ServicesService {
           id: workerId,
         },
       },
-      relations:{
-        sender:{
-          client_profile:true,
-        }
-      }
+      relations: {
+        sender: {
+          client_profile: true,
+        },
+      },
     });
 
-    const reviews = reviewsRes.map(item=>{
+    const reviews = reviewsRes.map((item) => {
       return {
         ...item,
-        sender:{
-          firstname:item.sender.client_profile.firstname,
-          lastname:item.sender.client_profile.lastname,
-          avatar:item.sender.client_profile.profile_picture
-        }
-      }
-    })
+        sender: {
+          firstname: item.sender.client_profile.firstname,
+          lastname: item.sender.client_profile.lastname,
+          avatar: item.sender.client_profile.profile_picture,
+        },
+      };
+    });
 
     return ResponseProvider.getSuccessResponse({
       data: { reviews },
@@ -451,3 +453,4 @@ export class ServicesService {
     });
   }
 }
+
