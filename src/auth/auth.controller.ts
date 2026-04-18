@@ -57,10 +57,16 @@ export class AuthController {
   async register(@Body() createUserDto: CreateUserDto) {
     const response = await this.authService.register(createUserDto);
     const otp = await this.otpService.generateOtp(response.data.user)
+
+     const otpMailTemplate = MailTemplateProvider.otpVerification({
+      otp,
+      purpose:"Email Verification"
+    })
+
     await MailProvider.sendMail({
       to: response.data.user.email,
-      subject: "Verify Otp",
-      html: `<p>Your Otp is ${otp} this expires in 5 minutes</p>`
+      subject: "Email Verification",
+      html: otpMailTemplate
     })
     return response;
   }
@@ -85,7 +91,7 @@ export class AuthController {
 
     await MailProvider.sendMail({
       to: request.user.email,
-      subject: "Verify Otp",
+      subject: "Email Verification",
       html: otpMailTemplate
     })
 
