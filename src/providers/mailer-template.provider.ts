@@ -217,7 +217,7 @@ export class MailTemplateProvider {
     </h2>
 
     <p>
-      Hi${firstname ? ` ${firstname}` : 'User'},
+      Hi ${firstname ? ` ${firstname}` : 'User'},
     </p>
 
     <p>
