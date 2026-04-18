@@ -5,7 +5,7 @@ export class MailTemplateProvider {
   // Brand Config
   // ======================================================
 
-  private static companyName = 'Nectere';
+  private static companyName = 'Lokson';
   private static primaryColor = 'rgba(23, 76, 182, 1)';
 
   // ✅ Replace with your real hosted logo URL
@@ -194,6 +194,71 @@ export class MailTemplateProvider {
   // ======================================================
 
   // static passwordReset() {}
-  // static otpVerification() {}
+  /**
+   * OTP Verification Email
+   * Used for login, password reset, email verification, etc.
+   */
+  static otpVerification(data: {
+    firstname?: string;
+    otp: string;
+    purpose?: string; // e.g. "login", "password reset"
+    expiryMinutes?: number;
+  }) {
+    const {
+      firstname,
+      otp,
+      purpose = 'verification',
+      expiryMinutes = 10,
+    } = data;
+
+    const body = `
+    <h2 style="margin: 0 0 12px 0;">
+      ${purpose.charAt(0).toUpperCase() + purpose.slice(1)} Code 🔐
+    </h2>
+
+    <p>
+      Hi${firstname ? ` ${firstname}` : 'User'},
+    </p>
+
+    <p>
+      Use the OTP below to complete your ${purpose} process on
+      <strong>${this.companyName}</strong>.
+    </p>
+
+    <!-- OTP Box -->
+    <div style="
+      margin: 25px 0;
+      text-align: center;
+      background: #f4f6fb;
+      padding: 22px;
+      border-radius: 12px;
+      letter-spacing: 6px;
+      font-size: 26px;
+      font-weight: 800;
+      color: ${this.primaryColor};
+    ">
+      ${otp}
+    </div>
+
+    <p style="text-align: center; font-size: 13px; color: #555;">
+      This code expires in <strong>${expiryMinutes} minutes</strong>.
+    </p>
+
+    <p style="
+      color: #d40000;
+      font-weight: bold;
+      margin-top: 18px;
+    ">
+      ⚠️ If you did not request this code, please ignore this email or secure your account immediately.
+    </p>
+
+    <p style="margin-top: 28px;">
+      Regards,<br/>
+      <strong>The ${this.companyName} Team</strong>
+    </p>
+  `;
+
+    return this.layout(body);
+  }
   // static adminSuspended() {}
 }

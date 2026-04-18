@@ -3,9 +3,9 @@ import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/co
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, LessThan } from "typeorm";
 import { OtpEntity } from "src/entities/otp.entity";
-import { UserEntity } from "src/entities/user.entity";
 import * as bcrypt from "bcrypt";
 import { randomInt } from "crypto";
+import { AuthUser } from "src/types";
 
 @Injectable()
 export class OtpService {
@@ -19,7 +19,7 @@ export class OtpService {
   /**
    * Generates a new OTP, invalidates expired or verified ones
    */
-  async generateOtp(user: UserEntity): Promise<string> {
+  async generateOtp(user: AuthUser): Promise<string> {
     const otpCode = randomInt(1000, 9999).toString();
 
     // Delete expired or verified OTPs before generating a new one

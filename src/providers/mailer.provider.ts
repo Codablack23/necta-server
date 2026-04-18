@@ -36,8 +36,8 @@ export class MailProvider {
     try {
       await this.zeptoClient.sendMail({
         from: {
-          address: 'nectere@setapat.com',
-          name: 'Nectere',
+          address: 'lokson@setapat.com',
+          name: 'Lokson',
         },
         to: [
           {

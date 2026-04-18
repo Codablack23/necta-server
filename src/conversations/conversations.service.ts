@@ -343,7 +343,7 @@ export class ConversationsService {
             ...conversation,
             receiver:{
               id: v4(),
-              firstname: "Nectere",
+              firstname: "Lokson",
               lastname: "Support",
               phone_number: "",
               country: "",

@@ -17,6 +17,8 @@ import { ApiBearerAuth, ApiBody, ApiParam } from '@nestjs/swagger';
 import { OtpService } from './auth.services.ts';
 import { MailProvider } from 'src/providers/mailer.provider';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
+import { MailTemplateProvider } from 'src/providers/mailer-template.provider';
+import { AuthRequest } from 'src/types';
 
 
 @Controller('auth')
@@ -73,12 +75,18 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Post("otp")
-  async generateOtp(@Request() request: Request & { user: any }) {
+  async generateOtp(@Request() request: AuthRequest) {
     const otp = await this.otpService.generateOtp(request.user)
+
+    const otpMailTemplate = MailTemplateProvider.otpVerification({
+      otp,
+      purpose:"Email Verification"
+    })
+
     await MailProvider.sendMail({
       to: request.user.email,
       subject: "Verify Otp",
-      html: `<p>Your Otp is ${otp} this expires in 5 minutes</p>`
+      html: otpMailTemplate
     })
 
     return ResponseProvider.getSuccessResponse({ message: "otp generated successfully" })

@@ -29,6 +29,7 @@ import {
 } from 'src/entities/sensitive_token.entity';
 import { randomBytes } from 'crypto';
 import { DateTime } from 'luxon';
+import { MailTemplateProvider } from 'src/providers/mailer-template.provider';
 
 @Injectable()
 export class AuthService {
@@ -204,10 +205,16 @@ export class AuthService {
     if (!user) throw new BadRequestException('User does not exist');
 
     const otp = await this.otpService.generateOtp(user);
+
+    const otpMailTemplate = MailTemplateProvider.otpVerification({
+      purpose:"Reset Password",
+      otp
+    })
+
     await MailProvider.sendMail({
       to: user.email,
       subject: 'Forgot Password',
-      html: `<p>Your Otp is ${otp} this expires in 10 minutes</p>`,
+      html: otpMailTemplate,
     });
 
     return ResponseProvider.getSuccessResponse({
