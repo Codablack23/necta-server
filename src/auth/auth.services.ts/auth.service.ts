@@ -63,7 +63,8 @@ export class AuthService {
   }
 
   async loginUser(user: any) {
-    const token = this.jwtService.sign(user);
+
+    const token = this.jwtService.sign({...user});
     if (user.account_type == 'ADMIN') {
       return ResponseProvider.getSuccessResponse({
         data: {
