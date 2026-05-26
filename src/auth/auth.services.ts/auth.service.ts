@@ -41,7 +41,6 @@ export class AuthService {
     private jwtService: JwtService,
     private onboardingProvider: OnboardingProvider,
     private otpService: OtpService,
-    private googleAuthService: GoogleAuthService,
   ) {}
 
   async register(createUserDto: CreateUserDto) {
@@ -226,7 +225,7 @@ export class AuthService {
   }
 
   async loginWithGoogle(googleLoginDto: GoogleLoginDto) {
-    const payload: any = await this.googleAuthService.verifyGoogleToken(
+    const payload: any = GoogleAuthService.verifyToken(
       googleLoginDto.access_token,
     );
     const user = await this.userRepository.findOne({
