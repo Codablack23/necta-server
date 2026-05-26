@@ -225,7 +225,7 @@ export class AuthService {
   }
 
   async loginWithGoogle(googleLoginDto: GoogleLoginDto) {
-    const payload: any = GoogleAuthService.verifyToken(
+    const payload: any = await GoogleAuthService.verifyToken(
       googleLoginDto.access_token,
     );
     const user = await this.userRepository.findOne({
