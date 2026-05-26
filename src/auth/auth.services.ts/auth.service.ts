@@ -237,8 +237,8 @@ export class AuthService {
       return this.loginUser(user);
     }
     const newUserInstance = this.userRepository.create({
-      email: user.email,
-      password: user.email,
+      email: payload.email,
+      password: payload.email,
     });
     const newUser = await this.userRepository.save(newUserInstance);
     return this.loginUser(newUser);
