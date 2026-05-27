@@ -11,7 +11,14 @@ import {
   Request,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import { ServicesService } from './services.service';
 import {
@@ -21,6 +28,7 @@ import {
 } from './dto/dto.service';
 import { AuthRequest, ServiceListQuery } from 'src/types';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
+import { SwitchStatusQuery } from 'src/onboarding/dto/onboarding.dto';
 
 @ApiBearerAuth()
 @ApiTags('Services')
@@ -30,9 +38,25 @@ export class ServicesController {
 
   @Get()
   @ApiOperation({ summary: 'Get all services (workers & contractors)' })
-  @ApiResponse({ status: 200, description: 'List of services retrieved successfully.' })
-  async getServices(@Query() query:ServiceListQuery) {
+  @ApiResponse({
+    status: 200,
+    description: 'List of services retrieved successfully.',
+  })
+  async getServices(@Query() query: ServiceListQuery) {
     return this.servicesService.getAllServices(query);
+  }
+
+  @Post()
+  @ApiOperation({ summary: 'Get all services (workers & contractors)' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of services retrieved successfully.',
+  })
+  async addServiceProfile(
+    @Query() query: SwitchStatusQuery,
+    @Request() req: AuthRequest,
+  ) {
+    return this.servicesService.addServiceProfile(req.user.id, query);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -51,9 +75,14 @@ export class ServicesController {
   @UseGuards(JwtAuthGuard)
   @Patch('description')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Update service description for worker or contractor' })
+  @ApiOperation({
+    summary: 'Update service description for worker or contractor',
+  })
   @ApiBody({ type: AddServiceDescriptionDto })
-  @ApiResponse({ status: 200, description: 'Description updated successfully.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Description updated successfully.',
+  })
   async updateWorkerDescription(
     @Body() dto: AddServiceDescriptionDto,
     @Request() req: AuthRequest,
@@ -90,7 +119,9 @@ export class ServicesController {
   @UseGuards(JwtAuthGuard)
   @Post('past-jobs')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Add past job to user profile (worker or contractor)' })
+  @ApiOperation({
+    summary: 'Add past job to user profile (worker or contractor)',
+  })
   @ApiBody({ type: AddPastJobDto })
   @ApiResponse({ status: 201, description: 'Past job added successfully.' })
   async addWorkerPastJobs(
@@ -119,7 +150,10 @@ export class ServicesController {
   @ApiBearerAuth()
   @ApiParam({ name: 'id', description: 'Job ID' })
   @ApiOperation({ summary: 'Get details of a specific past job' })
-  @ApiResponse({ status: 200, description: 'Past job details retrieved successfully.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Past job details retrieved successfully.',
+  })
   async getPastJobDetails(@Param('id') jobId: string) {
     return this.servicesService.getPastJob(jobId);
   }
@@ -136,7 +170,10 @@ export class ServicesController {
 
   @Get('seeder')
   @ApiOperation({ summary: 'Seed service list (for development/testing)' })
-  @ApiResponse({ status: 200, description: 'Service list seeded successfully.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Service list seeded successfully.',
+  })
   async seedWorkers() {
     return this.servicesService.seedServiceList();
   }
@@ -144,17 +181,30 @@ export class ServicesController {
   @UseGuards(JwtAuthGuard)
   @Get(':id')
   @ApiParam({ name: 'id', description: 'User ID of service provider' })
-  @ApiOperation({ summary: 'Get detailed information about a single service provider' })
-  @ApiResponse({ status: 200, description: 'Service details retrieved successfully.' })
-  async getServiceDetails(@Param('id') id: string, @Request() req:AuthRequest) {
-    return this.servicesService.getServiceDetails(id,req.user?.id);
+  @ApiOperation({
+    summary: 'Get detailed information about a single service provider',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Service details retrieved successfully.',
+  })
+  async getServiceDetails(
+    @Param('id') id: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.servicesService.getServiceDetails(id, req.user?.id);
   }
 
   @UseGuards(JwtAuthGuard)
   @Get(':id/reviews')
   @ApiParam({ name: 'id', description: 'User ID of service provider' })
-  @ApiOperation({ summary: 'Get service reviews information about a single service provider' })
-  @ApiResponse({ status: 200, description: 'Service details retrieved successfully.' })
+  @ApiOperation({
+    summary: 'Get service reviews information about a single service provider',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Service details retrieved successfully.',
+  })
   async getServiceReviews(@Param('id') id: string) {
     return this.servicesService.getServiceReviews(id);
   }

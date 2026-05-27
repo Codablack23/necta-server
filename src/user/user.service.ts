@@ -177,6 +177,7 @@ export class UserService {
 
     return ResponseProvider.getSuccessResponse({
       data: {
+        current_account_type:userProfile.account_type,
         allowed_switch_accounts: allowedSwitchAccount[query.account_type],
       },
       message: 'Profile Retrieved successfully',
