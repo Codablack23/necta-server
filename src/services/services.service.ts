@@ -3,6 +3,8 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Query,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, In, Like, Repository } from 'typeorm';
@@ -23,6 +25,7 @@ import {
 import { ConversationEntity } from 'src/entities/conversations.entity';
 import { WorkerReviews } from 'src/entities/reviews.entity';
 import { JobOffersEntity } from 'src/entities/offers.entity';
+import { SwitchStatusQuery } from 'src/onboarding/dto/onboarding.dto';
 
 @Injectable()
 export class ServicesService {
@@ -156,7 +159,7 @@ export class ServicesService {
         worker_profile: { jobs: true },
         sent_reviews: true,
         kyc: true,
-        received_job_offers:true
+        received_job_offers: true,
       },
     });
 
@@ -181,10 +184,10 @@ export class ServicesService {
         receiver: {
           client_profile: true,
           contractor_profile: {
-            jobs:true
+            jobs: true,
           },
           worker_profile: {
-            jobs:true
+            jobs: true,
           },
         },
       },
@@ -211,24 +214,24 @@ export class ServicesService {
         }
       : null;
 
+    const jobOffers = user.received_job_offers || [];
+    const totalJobs = jobOffers.length;
 
-      const jobOffers = user.received_job_offers || [];
-      const totalJobs = jobOffers.length;
+    // 1. Calculate completed jobs
+    const totalCompletedJob = jobOffers.filter(
+      (item) => item.status === JobOfferStatus.COMPLETED,
+    ).length;
 
-      // 1. Calculate completed jobs
-      const totalCompletedJob = jobOffers.filter(
-        (item) => item.status === JobOfferStatus.COMPLETED,
-      ).length;
-
-      // 2. Safe Percentage Calculation (Prevents NaN)
-      const job_percentage_completion =
-        totalJobs > 0 ? Math.round((totalCompletedJob / totalJobs) * 100) : 0;
+    // 2. Safe Percentage Calculation (Prevents NaN)
+    const job_percentage_completion =
+      totalJobs > 0 ? Math.round((totalCompletedJob / totalJobs) * 100) : 0;
 
     const service_details = {
       ...user,
       conversation_exists: !!conversation,
       job_percentage_completion,
-      past_jobs:user?.contractor_profile?.jobs ?? user?.worker_profile?.jobs ?? [],
+      past_jobs:
+        user?.contractor_profile?.jobs ?? user?.worker_profile?.jobs ?? [],
       profile: {
         ...user.contractor_profile,
         ...user.worker_profile,
@@ -241,6 +244,88 @@ export class ServicesService {
     return ResponseProvider.getSuccessResponse({
       data: { service_details },
       message: 'Service details retrieved successfully',
+    });
+  }
+
+  async addServiceProfile(userId: string, @Query() query: SwitchStatusQuery) {
+    const allowedAccountTypes = [AccountType.CONTRACTOR, AccountType.CLIENT];
+
+    const user = await this.userRepo.findOne({
+      where: {
+        id: userId,
+      },
+      relations: {
+        client_profile: true,
+        worker_profile: true,
+        contractor_profile: true,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException(
+        ResponseProvider.generateFailedResponse('Sorry you are not logged in'),
+      );
+    }
+
+    const isServiceType = allowedAccountTypes.includes(query.account_type);
+
+    if (!isServiceType) {
+      throw new BadRequestException(
+        ResponseProvider.generateFailedResponse(
+          `Service account type can only either be ${allowedAccountTypes.join(' or ')}`,
+        ),
+      );
+    }
+
+    const hasServiceProfile = user.contractor_profile || user.worker_profile;
+
+    if (allowedAccountTypes.includes(user.account_type) || hasServiceProfile) {
+      throw new BadRequestException(
+        ResponseProvider.generateFailedResponse(
+          `You are already have a ${query.account_type} account`,
+        ),
+      );
+    }
+
+    if (query.account_type == AccountType.CONTRACTOR) {
+      const contractor = this.contractorRepo.create({
+        firstname: user.client_profile.firstname,
+        lastname: user.client_profile.lastname,
+        phone_number: user.client_profile.phone_number,
+        country: user.client_profile.country,
+        profile_picture: user.client_profile.profile_picture,
+        user,
+      });
+
+      const profile = await this.contractorRepo.save(contractor);
+
+      return ResponseProvider.getSuccessResponse({
+        message: `Experienced professional profile created successfully`,
+        data: {
+          contractor_profile: profile,
+        },
+      });
+    }
+
+    const workerProfile = this.workerRepo.create({
+      firstname: user.client_profile.firstname,
+      lastname: user.client_profile.lastname,
+      phone_number: user.client_profile.phone_number,
+      country: user.client_profile.country,
+      profile_picture: user.client_profile.profile_picture,
+      user,
+    });
+
+
+    const profile = await this.workerRepo.save(workerProfile);
+    user.account_type = query.account_type;
+    await this.userRepo.save(user)
+
+    return ResponseProvider.getSuccessResponse({
+      message: `Worker profile created successfully`,
+      data: {
+        contractor_profile: profile,
+      },
     });
   }
 
@@ -457,4 +542,3 @@ export class ServicesService {
     });
   }
 }
-

@@ -31,4 +31,10 @@ export class ResponseProvider{
         message
     }
    }
+   static generateFailedResponse(message:string){
+    return {
+        status:"failed",
+        message
+    }
+   }
 }

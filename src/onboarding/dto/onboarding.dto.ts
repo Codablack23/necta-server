@@ -134,6 +134,12 @@ export class CompleteKycDto {
     @IsNotEmpty({ message: "Please provide a selfie photo of you holding your ID" })
     id_photo: string;
 }
+export class SwitchStatusQuery {
+    @ApiProperty({ description: "Account Type to Switch To", enum: IdType, example: IdType.NIN })
+    @IsNotEmpty({ message: "Please provide your account type" })
+    @IsEnum(AccountType)
+    account_type: AccountType;
+}
 
 export class SaveSellerDto {
     @ApiProperty({ description: "UUID of the seller", example: "f47ac10b-58cc-4372-a567-0e02b2c3d479" })
