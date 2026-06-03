@@ -49,6 +49,11 @@ export class UserController {
     return this.userService.updateProfilePicture(req.user, updateProfilePictureDto);
   }
 
+  @Get('location')
+  getLocation(@Request() req: AuthRequest) {
+    return this.userService.getLocation(req.user);
+  }
+  
   @Patch('location')
   updateLocation(@Body() locationDto: UpdateUserLocationDto, @Request() req: AuthRequest) {
     return this.userService.updateLocation(req.user, locationDto);

@@ -334,6 +334,22 @@ export class UserService {
       message: 'Profile picture updated successfully',
     });
   }
+  async getLocation(user: AuthUser) {
+    const location = await this.userLocationRepo.findOne({
+      where: {
+        user: {
+          id: user.id,
+        },
+      },
+    });
+
+    return ResponseProvider.getSuccessResponse({
+      data: {
+        location,
+      },
+      message: 'Location updated successfully',
+    });
+  }
   async updateLocation(user: AuthUser, locationDto: UpdateUserLocationDto) {
     const location = await this.userLocationRepo.findOne({
       where: {
@@ -354,8 +370,8 @@ export class UserService {
       });
     }
 
-    const newlocation = this.userLocationRepo.create(locationDto);
-    await this.userLocationRepo.save(newlocation);
+    const newLocation = this.userLocationRepo.create(locationDto);
+    await this.userLocationRepo.save(newLocation);
 
     return ResponseProvider.getSuccessResponse({
       data: {
