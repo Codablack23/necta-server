@@ -82,7 +82,7 @@ export class OnboardingController {
     return res;
 
   }
-  @UseGuards(OnboardingCompletedGuard,AccountSelectedGuard,AddClientPreferenceGuard)
+  @UseGuards(AccountSelectedGuard,AddClientPreferenceGuard)
   @Post("preference")
   addClientPreference(@Body() addClientPreferenceDto:AddClientPreferenceDto , @Request() req: OnboardingRequest) {
     return this.onboardingService.addPreference(req.user,addClientPreferenceDto)
