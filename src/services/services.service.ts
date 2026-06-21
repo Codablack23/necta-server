@@ -3,7 +3,6 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
-  Query,
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -25,7 +24,7 @@ import {
 import { ConversationEntity } from 'src/entities/conversations.entity';
 import { WorkerReviews } from 'src/entities/reviews.entity';
 import { JobOffersEntity } from 'src/entities/offers.entity';
-import { SwitchStatusQuery } from 'src/onboarding/dto/onboarding.dto';
+import { AddServiceAccount } from 'src/onboarding/dto/onboarding.dto';
 
 @Injectable()
 export class ServicesService {
@@ -247,87 +246,161 @@ export class ServicesService {
     });
   }
 
-  async addServiceProfile(userId: string, @Query() query: SwitchStatusQuery) {
-    const allowedAccountTypes = [AccountType.CONTRACTOR, AccountType.CLIENT];
+async addServiceProfile(userId: string, dto: AddServiceAccount) {
+  const allowedAccountTypes = [
+    AccountType.CONTRACTOR,
+    AccountType.WORKER,
+  ];
 
-    const user = await this.userRepo.findOne({
-      where: {
-        id: userId,
-      },
-      relations: {
-        client_profile: true,
-        worker_profile: true,
-        contractor_profile: true,
-      },
-    });
+  const user = await this.userRepo.findOne({
+    where: { id: userId },
+    relations: {
+      client_profile: true,
+      worker_profile: true,
+      contractor_profile: true,
+    },
+  });
 
-    if (!user) {
-      throw new UnauthorizedException(
-        ResponseProvider.generateFailedResponse('Sorry you are not logged in'),
-      );
-    }
-
-    const isServiceType = allowedAccountTypes.includes(query.account_type);
-
-    if (!isServiceType) {
-      throw new BadRequestException(
-        ResponseProvider.generateFailedResponse(
-          `Service account type can only either be ${allowedAccountTypes.join(' or ')}`,
-        ),
-      );
-    }
-
-    const hasServiceProfile = user.contractor_profile || user.worker_profile;
-
-    if (allowedAccountTypes.includes(user.account_type) || hasServiceProfile) {
-      throw new BadRequestException(
-        ResponseProvider.generateFailedResponse(
-          `You are already have a ${query.account_type} account`,
-        ),
-      );
-    }
-
-    if (query.account_type == AccountType.CONTRACTOR) {
-      const contractor = this.contractorRepo.create({
-        firstname: user.client_profile.firstname,
-        lastname: user.client_profile.lastname,
-        phone_number: user.client_profile.phone_number,
-        country: user.client_profile.country,
-        profile_picture: user.client_profile.profile_picture,
-        user,
-      });
-
-      const profile = await this.contractorRepo.save(contractor);
-
-      return ResponseProvider.getSuccessResponse({
-        message: `Experienced professional profile created successfully`,
-        data: {
-          contractor_profile: profile,
-        },
-      });
-    }
-
-    const workerProfile = this.workerRepo.create({
-      firstname: user.client_profile.firstname,
-      lastname: user.client_profile.lastname,
-      phone_number: user.client_profile.phone_number,
-      country: user.client_profile.country,
-      profile_picture: user.client_profile.profile_picture,
-      user,
-    });
-
-
-    const profile = await this.workerRepo.save(workerProfile);
-    user.account_type = query.account_type;
-    await this.userRepo.save(user)
-
-    return ResponseProvider.getSuccessResponse({
-      message: `Worker profile created successfully`,
-      data: {
-        contractor_profile: profile,
-      },
-    });
+  if (!user) {
+    throw new UnauthorizedException(
+      ResponseProvider.generateFailedResponse(
+        "Sorry you are not logged in",
+      ),
+    );
   }
+
+  // =========================
+  // VALIDATION: allowed types
+  // =========================
+  const isServiceType = allowedAccountTypes.includes(dto.account_type);
+
+  if (!isServiceType) {
+    throw new BadRequestException(
+      ResponseProvider.generateFailedResponse(
+        `Service account type can only be ${allowedAccountTypes.join(
+          " or ",
+        )}`,
+      ),
+    );
+  }
+
+  // =========================
+  // VALIDATION: existing profile
+  // =========================
+  const hasServiceProfile = !!(
+    user.contractor_profile || user.worker_profile
+  );
+
+  if (hasServiceProfile) {
+    throw new BadRequestException(
+      ResponseProvider.generateFailedResponse(
+        `You already have a service account`,
+      ),
+    );
+  }
+
+  // =========================
+  // DOMAIN VALIDATION
+  // =========================
+
+  if (dto.account_type === AccountType.CONTRACTOR) {
+    if (
+      !dto.engineering_type ||
+      dto.engineering_type.trim().length === 0
+    ) {
+      throw new BadRequestException(
+        ResponseProvider.generateFailedResponse(
+          "Engineering type is required for contractor accounts",
+        ),
+      );
+    }
+  }
+
+  if (dto.account_type === AccountType.WORKER) {
+    if (!dto.skills || !Array.isArray(dto.skills)) {
+      throw new BadRequestException(
+        ResponseProvider.generateFailedResponse(
+          "Skills are required for worker accounts",
+        ),
+      );
+    }
+
+    if (dto.skills.length < 3) {
+      throw new BadRequestException(
+        ResponseProvider.generateFailedResponse(
+          "Please provide at least 3 skills",
+        ),
+      );
+    }
+
+    const invalidSkill = dto.skills.some(
+      (s) => typeof s !== "string" || s.trim().length === 0,
+    );
+
+    if (invalidSkill) {
+      throw new BadRequestException(
+        ResponseProvider.generateFailedResponse(
+          "All skills must be valid non-empty strings",
+        ),
+      );
+    }
+  }
+
+  // =========================
+  // CREATE PROFILE
+  // =========================
+
+  let profile: any;
+
+  if (dto.account_type === AccountType.CONTRACTOR) {
+    const contractor = this.contractorRepo.create({
+      firstname: user.client_profile?.firstname,
+      lastname: user.client_profile?.lastname,
+      phone_number: user.client_profile?.phone_number,
+      country: user.client_profile?.country,
+      profile_picture: user.client_profile?.profile_picture,
+      user,
+      engineering_type: dto.engineering_type,
+    });
+
+    profile = await this.contractorRepo.save(contractor);
+  }
+
+  if (dto.account_type === AccountType.WORKER) {
+    const workerProfile = this.workerRepo.create({
+      firstname: user.client_profile?.firstname,
+      lastname: user.client_profile?.lastname,
+      phone_number: user.client_profile?.phone_number,
+      country: user.client_profile?.country,
+      profile_picture: user.client_profile?.profile_picture,
+      user,
+      skills: dto.skills,
+    });
+
+    profile = await this.workerRepo.save(workerProfile);
+  }
+
+  // =========================
+  // UPDATE USER
+  // =========================
+
+  user.account_type = dto.account_type;
+  await this.userRepo.save(user);
+
+  // =========================
+  // RESPONSE
+  // =========================
+
+  return ResponseProvider.getSuccessResponse({
+    message:
+      dto.account_type === AccountType.CONTRACTOR
+        ? "Experienced professional profile created successfully"
+        : "Worker profile created successfully",
+    data: {
+      profile,
+    },
+  });
+}
 
   /**
    * Retrieves detailed info for a specific service by user ID.

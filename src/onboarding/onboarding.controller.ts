@@ -75,7 +75,7 @@ export class OnboardingController {
 
   }
 
-  @UseGuards(OnboardingCompletedGuard)
+  @UseGuards()
   @Post("kyc",)
   async addKYC(@Body() completeKycDto: CompleteKycDto, @Request() req: OnboardingRequest) {
     const res = await this.onboardingService.addKYC(req.user,completeKycDto)
@@ -88,7 +88,7 @@ export class OnboardingController {
     return this.onboardingService.addPreference(req.user,addClientPreferenceDto)
 
   }
-  @UseGuards(OnboardingCompletedGuard,AccountSelectedGuard)
+  @UseGuards(AccountSelectedGuard)
   @Post("license")
   aaddContractorLicense(@Body() addLicenseDto:AddLicenseDto , @Request() req: OnboardingRequest) {
     return this.onboardingService.addEngineeringLicense(req.user.id,addLicenseDto)

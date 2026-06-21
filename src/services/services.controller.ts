@@ -28,7 +28,7 @@ import {
 } from './dto/dto.service';
 import { AuthRequest, ServiceListQuery } from 'src/types';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
-import { SwitchStatusQuery } from 'src/onboarding/dto/onboarding.dto';
+import { AddServiceAccount } from 'src/onboarding/dto/onboarding.dto';
 
 @ApiBearerAuth()
 @ApiTags('Services')
@@ -47,16 +47,16 @@ export class ServicesController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Get all services (workers & contractors)' })
+  @ApiOperation({ summary: 'Add service account (workers & contractors)' })
   @ApiResponse({
     status: 200,
-    description: 'List of services retrieved successfully.',
+    description: 'Service account added successfully.',
   })
   async addServiceProfile(
-    @Query() query: SwitchStatusQuery,
+    @Body() dto: AddServiceAccount,
     @Request() req: AuthRequest,
   ) {
-    return this.servicesService.addServiceProfile(req.user.id, query);
+    return this.servicesService.addServiceProfile(req.user.id, dto);
   }
 
   @UseGuards(JwtAuthGuard)

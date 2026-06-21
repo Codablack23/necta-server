@@ -7,7 +7,7 @@ import { AccountType } from '../../types/accounts.type';
 import { IdType } from "src/types";
 import { IsWordArray } from "../validators/validator.word";
 import { Type } from "class-transformer";
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class AddProfileDto {
     @ApiProperty({ description: "User's first name", example: "John" })
@@ -140,6 +140,37 @@ export class SwitchStatusQuery {
     @IsEnum(AccountType)
     account_type: AccountType;
 }
+
+
+export class AddServiceAccount {
+  @ApiProperty({
+    description: "Account Type to Switch To",
+    enum: AccountType,
+    example: AccountType.WORKER,
+  })
+  @IsNotEmpty({ message: "Please provide your account type" })
+  @IsEnum(AccountType, { message: "Invalid account type" })
+  account_type: AccountType;
+
+  @ApiPropertyOptional({
+    description: "List of worker skills",
+    type: [String],
+    example: ["Plumbing", "Carpentry", "Wiring"],
+  })
+  @IsArray({ message: "Skills must be an array" })
+  @ArrayNotEmpty({ message: "Please provide at least one skill" })
+  @ArrayMinSize(3, { message: "Please provide at least 3 skills" })
+  @IsString({ each: true, message: "Each skill must be a string" })
+  skills?: string[];
+
+  @ApiPropertyOptional({
+    description: "User's engineering type",
+    example: "Civil Engineering",
+  })
+  @IsString({ message: "Engineering type must be a string" })
+  engineering_type?: string;
+}
+
 
 export class SaveSellerDto {
     @ApiProperty({ description: "UUID of the seller", example: "f47ac10b-58cc-4372-a567-0e02b2c3d479" })
