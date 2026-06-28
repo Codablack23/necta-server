@@ -1,7 +1,7 @@
 /* eslint-disable prettier/prettier */
 
 import { 
-  ArrayMinSize, ArrayNotEmpty, IsArray, IsEnum, IsNotEmpty, IsNumber, IsString, IsUUID, Length, ValidateNested 
+  ArrayMinSize, ArrayNotEmpty, IsArray, IsEnum, IsNotEmpty, IsNumber, IsString, IsUUID, Length, ValidateIf, ValidateNested 
 } from "class-validator";
 import { AccountType } from '../../types/accounts.type';
 import { IdType } from "src/types";
@@ -141,7 +141,6 @@ export class SwitchStatusQuery {
     account_type: AccountType;
 }
 
-
 export class AddServiceAccount {
   @ApiProperty({
     description: "Account Type to Switch To",
@@ -152,21 +151,29 @@ export class AddServiceAccount {
   @IsEnum(AccountType, { message: "Invalid account type" })
   account_type: AccountType;
 
+  // =========================
+  // OPTIONAL: skills
+  // =========================
   @ApiPropertyOptional({
     description: "List of worker skills",
     type: [String],
     example: ["Plumbing", "Carpentry", "Wiring"],
   })
+  @ValidateIf((obj) => obj.skills !== undefined)
   @IsArray({ message: "Skills must be an array" })
   @ArrayNotEmpty({ message: "Please provide at least one skill" })
   @ArrayMinSize(3, { message: "Please provide at least 3 skills" })
   @IsString({ each: true, message: "Each skill must be a string" })
   skills?: string[];
 
+  // =========================
+  // OPTIONAL: engineering_type
+  // =========================
   @ApiPropertyOptional({
     description: "User's engineering type",
     example: "Civil Engineering",
   })
+  @ValidateIf((obj) => obj.engineering_type !== undefined)
   @IsString({ message: "Engineering type must be a string" })
   engineering_type?: string;
 }

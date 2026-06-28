@@ -68,7 +68,7 @@ export class OnboardingController {
     return this.onboardingService.addSecurityQuestion(req.user,addSecurityQuestionDto)
   }
 
-  @UseGuards(OnboardingCompletedGuard,AccountSelectedGuard,ProfilePictureGuard)
+  @UseGuards(AccountSelectedGuard,ProfilePictureGuard)
   @Post("profile-picture")
   profilePicture(@Body() addProfilePicture: AddProfilePictureDto, @Request() req: OnboardingRequest) {
     return this.onboardingService.addProfilePicture(req.user,addProfilePicture)

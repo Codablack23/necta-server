@@ -299,6 +299,8 @@ async addServiceProfile(userId: string, dto: AddServiceAccount) {
     );
   }
 
+  console.log({hasServiceProfile,user})
+
   // =========================
   // DOMAIN VALIDATION
   // =========================
@@ -316,7 +318,7 @@ async addServiceProfile(userId: string, dto: AddServiceAccount) {
     }
   }
 
-  if (dto.account_type === AccountType.WORKER) {
+  if (dto.account_type == AccountType.WORKER) {
     if (!dto.skills || !Array.isArray(dto.skills)) {
       throw new BadRequestException(
         ResponseProvider.generateFailedResponse(
@@ -352,7 +354,7 @@ async addServiceProfile(userId: string, dto: AddServiceAccount) {
 
   let profile: any;
 
-  if (dto.account_type === AccountType.CONTRACTOR) {
+  if (dto.account_type == AccountType.CONTRACTOR) {
     const contractor = this.contractorRepo.create({
       firstname: user.client_profile?.firstname,
       lastname: user.client_profile?.lastname,
@@ -364,6 +366,8 @@ async addServiceProfile(userId: string, dto: AddServiceAccount) {
     });
 
     profile = await this.contractorRepo.save(contractor);
+    user.contractor_profile = profile;
+
   }
 
   if (dto.account_type === AccountType.WORKER) {
@@ -378,11 +382,15 @@ async addServiceProfile(userId: string, dto: AddServiceAccount) {
     });
 
     profile = await this.workerRepo.save(workerProfile);
+    user.worker_profile = profile;
   }
 
   // =========================
   // UPDATE USER
   // =========================
+
+
+  console.log(profile)
 
   user.account_type = dto.account_type;
   await this.userRepo.save(user);

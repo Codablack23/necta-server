@@ -46,6 +46,8 @@ export class ServicesController {
     return this.servicesService.getAllServices(query);
   }
 
+
+  @UseGuards(JwtAuthGuard)
   @Post()
   @ApiOperation({ summary: 'Add service account (workers & contractors)' })
   @ApiResponse({
