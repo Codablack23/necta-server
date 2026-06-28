@@ -42,11 +42,11 @@ export class WalletService {
 
     if (userWallet && user.wallet) throw new BadRequestException("Wallet has been created already");
 
-    const wallet = this.walletRepository.create({})
-    const newWallet = await this.walletRepository.save(wallet)
+    const newWallet = this.walletRepository.create({
+      user
+    })
+    const wallet = await this.walletRepository.save(newWallet)
 
-    user.wallet = newWallet
-    await this.userRepository.save(user)
 
     const balance = await wallet.getAvailableBalance();
 
