@@ -104,7 +104,6 @@ export class UserEntity {
   admin_profile: AdminProfileEntity;
 
   @OneToOne(() => WalletEntity, (wallet) => wallet.user)
-  @JoinColumn({ name: "wallet_id" })
   wallet: WalletEntity;
 
   @OneToOne(() => UserLocationEntity, (location) => location.user)
