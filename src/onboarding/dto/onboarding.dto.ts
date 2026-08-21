@@ -1,13 +1,14 @@
 /* eslint-disable prettier/prettier */
 
 import { 
-  ArrayMinSize, ArrayNotEmpty, IsArray, IsEnum, IsNotEmpty, IsNumber, IsString, IsUUID, Length, ValidateIf, ValidateNested 
+  ArrayMinSize, ArrayNotEmpty, IsArray, IsEnum, IsNotEmpty, IsNumber, IsNumberString, IsString, IsUUID, Length, ValidateIf, ValidateNested 
 } from "class-validator";
 import { AccountType } from '../../types/accounts.type';
 import { IdType } from "src/types";
 import { IsWordArray } from "../validators/validator.word";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ServiceProviderType } from "src/entities/service_providers.entity";
 
 export class AddProfileDto {
     @ApiProperty({ description: "User's first name", example: "John" })
@@ -29,9 +30,15 @@ export class AddProfileDto {
 
 export class SelectAccountTypeDto {
     @ApiProperty({ description: "Type of account", enum: AccountType, example: AccountType.CLIENT })
-    @IsNotEmpty({ message: "Please account_type is required" })
+    @IsNotEmpty({ message: "Please account type is required" })
     @IsEnum(AccountType)
     account_type: AccountType;
+}
+export class SelectProviderTypeDto {
+    @ApiProperty({ description: "Type of service provider", enum: ServiceProviderType, example: ServiceProviderType.PROFESSIONAL })
+    @IsNotEmpty({ message: "Please account type is required" })
+    @IsEnum(ServiceProviderType)
+    type: ServiceProviderType;
 }
 
 export class LicenseFile {
@@ -98,9 +105,9 @@ export class AddClientPreferenceDto {
 }
 
 export class AddEngineeringTypeDto {
-    @ApiProperty({ description: "User's engineering type", example: "Civil Engineering" })
-    @IsNotEmpty({ message: "Please provide your engineering type" })
-    engineering_type: string;
+    @ApiProperty({ description: "User's expertise", example: "Social Media Marketing" })
+    @IsNotEmpty({ message: "Please provide your expertise" })
+    expertise: string;
 }
 
 export class AddProfilePictureDto {
@@ -134,6 +141,18 @@ export class CompleteKycDto {
     @IsNotEmpty({ message: "Please provide a selfie photo of you holding your ID" })
     id_photo: string;
 }
+
+    export class AddBvnDto {
+    @ApiProperty({
+        description: "Bank Verification Number (BVN)",
+        example: "12345678901",
+    })
+    @IsNotEmpty({ message: "Please provide your BVN" })
+    @IsNumberString({}, { message: "BVN must contain only numbers" })
+    @Length(11, 11, { message: "BVN must be exactly 11 digits" })
+    bvn: string;
+    }
+
 export class SwitchStatusQuery {
     @ApiProperty({ description: "Account Type to Switch To", enum: IdType, example: IdType.NIN })
     @IsNotEmpty({ message: "Please provide your account type" })
@@ -145,11 +164,11 @@ export class AddServiceAccount {
   @ApiProperty({
     description: "Account Type to Switch To",
     enum: AccountType,
-    example: AccountType.WORKER,
+    example: ServiceProviderType.WORKER,
   })
   @IsNotEmpty({ message: "Please provide your account type" })
   @IsEnum(AccountType, { message: "Invalid account type" })
-  account_type: AccountType;
+  service_provider_type: ServiceProviderType;
 
   // =========================
   // OPTIONAL: skills

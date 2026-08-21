@@ -24,6 +24,10 @@ export class NotificationsController {
   getNotifications(@Request() req: AuthRequest) {
     return this.notificationsService.getNotifications(req.user.id);
   }
+  @Get('stats')
+  getNotificationStats(@Request() req: AuthRequest) {
+    return this.notificationsService.getNotificationStats(req.user.id);
+  }
   @Patch('read-all')
   readAllNotifications(@Request() req: AuthRequest) {
     return this.notificationsService.getNotifications(req.user.id);

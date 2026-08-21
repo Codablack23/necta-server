@@ -25,6 +25,7 @@ import { ActivityModule } from './activity/activity.module';
 import { UsersModule } from './users/users.module';
 import { AdminsModule } from './admins/admins.module';
 import { SupportModule } from './support/support.module';
+import { EarningsModule } from './earnings/earnings.module';
 import dbConfig from './config/db.config';
 
 @Module({
@@ -53,6 +54,7 @@ import dbConfig from './config/db.config';
     UsersModule,
     AdminsModule,
     SupportModule,
+    EarningsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

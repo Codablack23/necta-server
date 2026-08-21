@@ -7,12 +7,11 @@ import { setupSwagger } from './swagger';
 import { join } from 'path';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import * as bodyParser from 'body-parser';
+import { corsOptions } from './config/config.cors';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    cors: {
-      origin: '*',
-    },
+    cors: corsOptions,
   });
 
   app.setBaseViewsDir(join(__dirname, '../..', 'views'));

@@ -7,8 +7,8 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { UserEntity } from './user.entity';
 import { AdminPermissionAction, AdminPermissionModule } from 'src/types';
+import { AdminProfileEntity } from './admin.entity';
 
 @Entity({ name: 'admin_permissions' })
 export class AdminPermissionEntity {
@@ -32,9 +32,9 @@ export class AdminPermissionEntity {
   description?: string;
 
   /** Admin users who have this permission */
-  @ManyToOne(() => UserEntity, (user) => user.permissions)
+  @ManyToOne(() => AdminProfileEntity, (admin) => admin.permissions)
   @JoinColumn()
-  user: UserEntity;
+  admin: AdminProfileEntity;
 
   @CreateDateColumn()
   created_at: Date;

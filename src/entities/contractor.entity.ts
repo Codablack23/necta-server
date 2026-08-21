@@ -6,11 +6,9 @@ import {
     Entity,
     JoinColumn,
     OneToMany,
-    OneToOne,
     PrimaryGeneratedColumn,
     UpdateDateColumn
 } from "typeorm";
-import { UserEntity } from "./user.entity";
 import { WorkerJobsEntity } from "./works.entity";
 
 @Entity({ name: "contractors" })
@@ -44,9 +42,6 @@ export class ContractorEntity {
 
     @Column("longtext")
     banner: string
-
-    @OneToOne(() => UserEntity, (user) => user.contractor_profile)
-    user: UserEntity
 
     @OneToMany(() => WorkerJobsEntity, (jobs) => jobs.contractor, { nullable: true })
     @JoinColumn()

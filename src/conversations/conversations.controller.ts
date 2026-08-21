@@ -37,6 +37,11 @@ export class ConversationsController {
   findAll(@Request() req: AuthRequest) {
     return this.conversationsService.findAll(req.user.id);
   }
+  
+  @Get("unread-messages")
+  getConversationStats(@Request() req: AuthRequest) {
+    return this.conversationsService.getUnreadMessages(req.user.id);
+  }
 
   @Get('support')
   getSupportConversation(@Request() req: AuthRequest) {
@@ -50,6 +55,10 @@ export class ConversationsController {
   findOne(@Param('id') id: string, @Request() req: AuthRequest) {
     return this.conversationsService.findOne(req.user.id, id);
   }
+  @Get(':id/messages')
+  getMessages(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.conversationsService.getMessages(req.user.id, id);
+  }
 
   @Patch(':id')
   update(@Param('id') id: string, @Request() req: AuthRequest, @Body() updateConversationDto: UpdateConversationDto) {
@@ -61,7 +70,7 @@ export class ConversationsController {
     return this.conversationsService.deleteConversation(req.user.id, id);
   }
 
-  @Post(":id/message")
+  @Post(":id/messages")
   sendMessage(@Param('id') id: string, @Body() sendMessageDto: SendMessageDto, @Request() req: AuthRequest) {
     return this.conversationsService.sendMessage(req.user, id, sendMessageDto);
   }

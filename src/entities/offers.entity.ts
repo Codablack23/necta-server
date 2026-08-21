@@ -1,113 +1,147 @@
 /* eslint-disable prettier/prettier */
 import {
-    Column,
-    CreateDateColumn,
-    DeleteDateColumn,
-    Entity,
-    JoinColumn,
-    ManyToOne,
-    OneToMany,
-    OneToOne,
-    PrimaryGeneratedColumn,
-    UpdateDateColumn,
-} from "typeorm";
-import { UserEntity } from "./user.entity";
-import { MilestoneEntity } from "./milestones.entity";
-import { JobOfferPaymentType, JobOfferStatus } from "src/types/offers.types";
-import { DisputeEntity } from "./disputes.entity";
-import { amountTransformer, TransactionEntity } from "./transactions.entity";
-import { ConversationEntity } from "./conversations.entity";
-import { WorkerReviews } from "./reviews.entity";
-import { TerminationRequestEntity } from "./termination_request.entity";
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  OneToOne,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { UserEntity } from './user.entity';
+import { MilestoneEntity } from './milestones.entity';
+import { JobOfferPaymentType, JobOfferStatus } from 'src/types/offers.types';
+import { DisputeEntity } from './disputes.entity';
+import { amountTransformer, TransactionEntity } from './transactions.entity';
+import { ConversationEntity } from './conversations.entity';
+import { WorkerReviews } from './reviews.entity';
+import { TerminationRequestEntity } from './termination_request.entity';
+import { ServiceProviderEntity } from './service_providers.entity';
+import { ProjectFileEntity } from './project_files.entity';
+import { JobLocationEntity } from './job_location.entity';
+import { PaymentEntity } from './payment.entity';
+import { JobPostingEntity } from './job_posting.entity';
 
-@Entity({ name: "job_offers" })
+@Entity({ name: 'job_offers' })
 export class JobOffersEntity {
-    @PrimaryGeneratedColumn("uuid")
-    id: string;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-    @Column("longtext")
-    project_title: string;
+  @Column('longtext')
+  project_title: string;
 
-    @Column({ type: "enum", enum: JobOfferStatus,default:JobOfferStatus.PENDING })
-    status: JobOfferStatus
+  @Column({
+    type: 'enum',
+    enum: JobOfferStatus,
+    default: JobOfferStatus.PENDING,
+  })
+  status: JobOfferStatus;
 
-    @Column({ type: "enum", enum: JobOfferPaymentType })
-    payment_type: JobOfferPaymentType
+  @Column({ type: 'enum', enum: JobOfferPaymentType })
+  payment_type: JobOfferPaymentType;
 
-    @Column("longtext")
-    project_description: string;
+  @OneToMany(() => PaymentEntity, (payment) => payment.job_offer)
+  payments: PaymentEntity;
 
-    @Column("longtext")
-    project_location: string;
+  @Column('longtext')
+  project_description: string;
 
-    @Column("bigint", { transformer: amountTransformer })
-    project_budget: number;
+  @Column('longtext')
+  project_location: string;
 
-    @Column("datetime")
-    start_date: Date;
+  @Column('bigint', { transformer: amountTransformer })
+  project_budget: number;
 
-    @Column("datetime",{nullable:true})
-    accepted_at?: Date;
+  @Column('datetime')
+  start_date: Date;
 
-    @Column("datetime",{nullable:true})
-    commenced_at?: Date;
+  @Column('datetime', { nullable: true })
+  accepted_at?: Date;
 
-    @Column("datetime",{nullable:true})
-    review_at?: Date;
+  @Column('datetime', { nullable: true })
+  commenced_at?: Date;
 
-    @Column("datetime",{nullable:true})
-    ended_at?: Date;
+  @Column('datetime', { nullable: true })
+  review_at?: Date;
 
-    @Column("datetime",{nullable:true})
-    rejected_at?: Date;
+  @Column('datetime', { nullable: true })
+  ended_at?: Date;
 
-    @Column("datetime",{nullable:true})
-    completed_at?: Date;
+  @Column('datetime', { nullable: true })
+  rejected_at?: Date;
 
-    @Column("datetime",{nullable:true})
-    cancelled_at?: Date;
+  @Column('datetime', { nullable: true })
+  completed_at?: Date;
 
-    @Column("datetime",{nullable:true})
-    disputed_at?: Date;
+  @Column('datetime', { nullable: true })
+  cancelled_at?: Date;
 
-    @Column("datetime")
-    end_date: Date;
+  @Column('datetime', { nullable: true })
+  disputed_at?: Date;
 
-    @Column("json")
-    project_files: Record<string, any>[];
+  @Column('datetime')
+  end_date: Date;
 
-    @OneToMany(() => MilestoneEntity, (milestone) => milestone.job_offer)
-    milestones: MilestoneEntity[];
+  /* ---------------- FILES ---------------- */
+  @OneToMany(() => ProjectFileEntity, (file) => file.job_offer)
+  project_files?: ProjectFileEntity[];
 
-    @OneToMany(() => TransactionEntity, (transaction) => transaction.job_offer)
-    transactions: TransactionEntity[];
+  @OneToMany(() => MilestoneEntity, (milestone) => milestone.job_offer)
+  milestones: MilestoneEntity[];
 
-    @OneToMany(() => DisputeEntity, (dispute) => dispute.job_offer, { nullable: true })
-    disputes: DisputeEntity[];
+  @OneToMany(() => TransactionEntity, (transaction) => transaction.job_offer)
+  transactions: TransactionEntity[];
 
-    @ManyToOne(() => UserEntity, (user) => user.sent_job_offers)
-    @JoinColumn()
-    sender: UserEntity;
+  @OneToOne(() => JobLocationEntity, (location) => location.job_offer)
+  @JoinColumn()
+  location: JobLocationEntity;
 
-    @OneToOne(() => ConversationEntity, (conversation) => conversation.job_offer)
-    conversation: ConversationEntity;
-    
-    @OneToOne(() => WorkerReviews, (review) => review.job_offer,{nullable:true})
-    review?: WorkerReviews;
-    
-    @OneToOne(() => TerminationRequestEntity, (terminationRequest) => terminationRequest.job_offer,{nullable:true})
-    termination_request?: TerminationRequestEntity;
+  @OneToMany(() => DisputeEntity, (dispute) => dispute.job_offer, {
+    nullable: true,
+  })
+  disputes: DisputeEntity[];
 
-    @ManyToOne(() => UserEntity, (user) => user.received_job_offers)
-    @JoinColumn()
-    service: UserEntity;
+  @ManyToOne(() => UserEntity, (user) => user.sent_job_offers)
+  @JoinColumn()
+  sender: UserEntity;
 
-    @CreateDateColumn()
-    created_at: Date;
+  @OneToOne(() => ConversationEntity, (conversation) => conversation.job_offer)
+  conversation: ConversationEntity;
 
-    @DeleteDateColumn()
-    deleted_at: Date;
+  @OneToOne(() => WorkerReviews, (review) => review.job_offer, {
+    nullable: true,
+  })
+  review?: WorkerReviews;
 
-    @UpdateDateColumn()
-    updated_at: Date;
+  @OneToOne(
+    () => TerminationRequestEntity,
+    (terminationRequest) => terminationRequest.job_offer,
+    { nullable: true },
+  )
+  termination_request?: TerminationRequestEntity;
+
+  @OneToOne(
+    () => ServiceProviderEntity,
+    (serviceProvider) => serviceProvider.job_offer,
+  )
+  service_provider: ServiceProviderEntity;
+
+  @OneToOne(() => JobPostingEntity, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'job_posting_id' })
+  job_posting?: JobPostingEntity;
+
+  @CreateDateColumn()
+  created_at: Date;
+
+  @DeleteDateColumn()
+  deleted_at: Date;
+
+  @UpdateDateColumn()
+  updated_at: Date;
 }

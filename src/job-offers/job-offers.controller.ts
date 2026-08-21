@@ -41,8 +41,8 @@ export class JobOffersController {
   @ApiOperation({ summary: 'Update a job offer' })
   @ApiResponse({ status: 200, description: 'Job offer updated successfully' })
   @ApiBody({ type: UpdateJobOfferDto })
-  update(@Param('id') id: string, @Body() updateJobOfferDto: UpdateJobOfferDto) {
-    return this.jobOffersService.update(+id, updateJobOfferDto);
+  update(@Param('id') id: string, @Body() updateJobOfferDto: UpdateJobOfferDto,@Request() req:AuthRequest) {
+    return this.jobOffersService.update(id, updateJobOfferDto,req.user.id);
   }
 
   @Patch(':id/reject')

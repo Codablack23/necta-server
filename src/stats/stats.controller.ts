@@ -3,10 +3,10 @@ import { StatsService } from './stats.service';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { Roles, UserRoleGuard } from 'src/guards/auth/roles.guard';
-import { AccountType } from 'src/types';
+import { UserType } from 'src/types';
 
 @UseGuards(JwtAuthGuard, UserRoleGuard)
-@Roles(AccountType.ADMIN)
+@Roles(UserType.ADMIN)
 @ApiBearerAuth()
 @Controller('stats')
 export class StatsController {

@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Req,
   Request,
   UseGuards,
 } from '@nestjs/common';
@@ -13,7 +14,6 @@ import { JobPostingsService } from './job-postings.service';
 import {
   CreateJobPostingDto,
   ApplyJobPostingDto,
-  AcceptApplicationDto,
 } from './dto/create-job-posting.dto';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import {
@@ -45,8 +45,8 @@ export class JobPostingsController {
     status: 200,
     description: 'All job postings retrieved successfully',
   })
-  findAll() {
-    return this.jobPostingsService.findAll();
+  findAll(@Req() req: AuthRequest) {
+    return this.jobPostingsService.findAll(req.user);
   }
 
   @Get('me')
@@ -59,6 +59,17 @@ export class JobPostingsController {
   })
   getMyPostings(@Request() req: AuthRequest) {
     return this.jobPostingsService.findByUser(req.user.id);
+  }
+  @Get('me/stats')
+  @ApiOperation({
+    summary: 'Get all job postings created by the logged-in user',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Your job postings stats retrieved successfully',
+  })
+  getUserPostingStats(@Request() req: AuthRequest) {
+    return this.jobPostingsService.getUserJobPostingStats(req.user.id);
   }
 
   @Get(':id')
@@ -94,8 +105,8 @@ export class JobPostingsController {
     description: 'Job posting retrieved successfully',
   })
   @ApiResponse({ status: 404, description: 'Job posting not found' })
-  closeJobPosting(@Param('id') id: string) {
-    return this.jobPostingsService.closeJobPosting(id);
+  closeJobPosting(@Request() req: AuthRequest, @Param('id') id: string) {
+    return this.jobPostingsService.closeJobPosting(req.user.id, id);
   }
 
   @Get(':id/applications')
@@ -122,7 +133,7 @@ export class JobPostingsController {
     return this.jobPostingsService.apply(id, req.user.id, dto);
   }
 
-  @Post(':id/application/accept')
+  @Post(':id/applications/:application_id/accept')
   @ApiOperation({ summary: 'Accept a job application' })
   @ApiResponse({
     status: 200,
@@ -131,9 +142,13 @@ export class JobPostingsController {
   @ApiResponse({ status: 404, description: 'Application not found' })
   acceptApplication(
     @Param('id') id: string,
-    @Body() dto: AcceptApplicationDto,
+    @Param('application_id') applicationId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.jobPostingsService.acceptApplication(id, dto, req.user.id);
+    return this.jobPostingsService.acceptApplication(
+      id,
+      applicationId,
+      req.user.id,
+    );
   }
 }

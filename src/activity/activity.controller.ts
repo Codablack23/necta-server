@@ -3,7 +3,7 @@ import { ActivityService } from './activity.service';
 import { GetActivityQueryDto } from './dto/create-activity.dto';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { Roles, UserRoleGuard } from 'src/guards/auth/roles.guard';
-import { AccountType } from 'src/types';
+import { UserType } from 'src/types';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -15,7 +15,7 @@ import {
 
 @ApiTags('Activity')
 @UseGuards(JwtAuthGuard, UserRoleGuard)
-@Roles(AccountType.ADMIN)
+@Roles(UserType.ADMIN)
 @ApiBearerAuth()
 @Controller('activity')
 export class ActivityController {

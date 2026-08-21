@@ -6,19 +6,14 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import {
-  AccountType,
-  AdminRole,
-  AuthRequest,
-  PermissionObject,
-} from 'src/types';
+import { AdminRole, AuthRequest, PermissionObject, UserType } from 'src/types';
 import { ResponseProvider } from 'src/providers/response.provider';
 
 // =========================
 // Decorators
 // =========================
 
-export const Roles = (...roles: AccountType[]) => SetMetadata('roles', roles);
+export const Roles = (...roles: UserType[]) => SetMetadata('roles', roles);
 
 export const RequirePermission = (permission: PermissionObject) =>
   SetMetadata('permission', permission);
@@ -32,10 +27,10 @@ export class UserRoleGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const allowedRoles = this.reflector.getAllAndOverride<AccountType[]>(
-      'roles',
-      [context.getHandler(), context.getClass()],
-    );
+    const allowedRoles = this.reflector.getAllAndOverride<UserType[]>('roles', [
+      context.getHandler(),
+      context.getClass(),
+    ]);
 
     if (!allowedRoles || allowedRoles.length === 0) return true;
 
@@ -46,7 +41,7 @@ export class UserRoleGuard implements CanActivate {
       return true;
     }
 
-    if (!allowedRoles.includes(req.user.account_type)) {
+    if (!allowedRoles.includes(req.user.user_type)) {
       throw new ForbiddenException(
         ResponseProvider.getFailedResponse({
           message: 'You are not allowed to access this resource',
@@ -82,12 +77,14 @@ export class UserPermissionsGuard implements CanActivate {
       return true;
     }
 
-    const hasPermission = req.user.permissions.some((permission) => {
-      return (
-        permission.module === requiredPermission.module &&
-        permission.actions.includes(requiredPermission.action)
-      );
-    });
+    const hasPermission = req.user.admin_profile.permissions.some(
+      (permission) => {
+        return (
+          permission.module === requiredPermission.module &&
+          permission.actions.includes(requiredPermission.action)
+        );
+      },
+    );
 
     if (!hasPermission) {
       throw new ForbiddenException(

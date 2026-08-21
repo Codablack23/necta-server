@@ -32,6 +32,13 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Get()
+  getAuth(@Request() request: Request & { user: any }) {
+    return this.authService.getUserAuth(request.user)
+  }
+  
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Get("status")
   getAuthStatus(@Request() request: Request & { user: any }) {
     return this.authService.getUserAuth(request.user)
   }

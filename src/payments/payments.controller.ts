@@ -18,6 +18,7 @@ import { AuthRequest } from 'src/types';
 import { PaymentDto } from './dto/payment.dto';
 import { Request as ExpressRequest, Response } from 'express';
 import { ENVIRONMENT } from 'src/config/env.config';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 @Controller('payments')
 export class PaymentsController {
@@ -25,6 +26,7 @@ export class PaymentsController {
 
   @Post('checkout')
   @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth()
   async initializePayment(
     @Request() req: AuthRequest,
     @Body() paymentDto: PaymentDto,
@@ -32,7 +34,7 @@ export class PaymentsController {
     const baseUrl = `${req.protocol}://${req.get('host')}/api/v1`;
     return this.paymentsService.initializePayment(
       req.user,
-      paymentDto.amount,
+      paymentDto,
       baseUrl,
     );
   }
@@ -75,7 +77,7 @@ export class PaymentsController {
       await this.paymentsService.generateCheckout(checkoutId, baseUrl);
     if (checkoutResponse.status !== 'success') {
       return res.redirect(
-        `/api/v1/payments/checkout/failed?message=${checkoutResponse.message}payment_id=${checkoutId}`,
+        `/api/v1/payments/checkout/failed?message=${checkoutResponse.message}&payment_id=${checkoutId}`,
       );
     }
     return checkoutResponse;

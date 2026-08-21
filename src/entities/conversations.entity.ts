@@ -12,13 +12,13 @@ import {
     UpdateDateColumn,
 } from "typeorm";
 import { MessageEntity } from "./messages.entity";
-import { UserEntity } from "./user.entity";
 import { IssueEntity } from "./issues.entity";
 import { JobOffersEntity } from "./offers.entity";
 import { ConversationStatus, ConversationType } from "src/types";
 import { BlockedConversationEntity } from "./blocked_conversations.entity";
 import { MutedConversationEntity } from "./muted_conversations.entity";
 import { PinnedConversationEntity } from "./pinned_conversations.entity";
+import { ConversationParticipantEntity } from "./participants.entity";
 
 
 @Entity({ name: "conversations" })
@@ -54,14 +54,9 @@ export class ConversationEntity {
 
     @OneToMany(() => MessageEntity, (message) => message.conversation)
     messages: MessageEntity[];
-
-    @ManyToOne(() => UserEntity, (user) => user.initiated_conversations)
-    @JoinColumn()
-    initiator: UserEntity;
-
-    @ManyToOne(() => UserEntity, (user) => user.received_conversations)
-    @JoinColumn()
-    receiver: UserEntity;
+    
+    @OneToMany(() => ConversationParticipantEntity, (participants) => participants.conversation)
+    participants: ConversationParticipantEntity[];
 
     @CreateDateColumn()
     created_at: string;

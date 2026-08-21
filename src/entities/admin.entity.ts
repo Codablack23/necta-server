@@ -4,35 +4,28 @@ import {
     CreateDateColumn,
     DeleteDateColumn,
     Entity,
+    OneToMany,
     OneToOne,
     PrimaryGeneratedColumn,
     UpdateDateColumn
 } from "typeorm";
 import { UserEntity } from "./user.entity";
 import { AdminRole } from "src/types";
+import { AdminPermissionEntity } from "./permissions.entity";
 
 @Entity({ name: "admins" })
 export class AdminProfileEntity {
     @PrimaryGeneratedColumn("uuid")
     id: string;
 
-    @Column("longtext")
-    firstname: string
-
     @Column({type:"enum",enum:AdminRole})
     role:AdminRole
 
-    @Column("longtext")
-    lastname: string
-
-    @Column("longtext")
-    phone_number: string
-
-    @Column("longtext")
-    profile_picture: string
-
     @OneToOne(() => UserEntity, (user) => user.admin_profile)
     user: UserEntity
+
+    @OneToMany(() => AdminPermissionEntity, (permissions) => permissions.admin)
+    permissions: AdminPermissionEntity[];
 
     @CreateDateColumn()
     created_at: string

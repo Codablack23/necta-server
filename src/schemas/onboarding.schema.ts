@@ -11,7 +11,8 @@ export type StepKey =
   | 'skills'
   | 'kyc'
   | 'select_engineering_type'
-  | 'preference';
+  | 'preference'
+  | 'service_provider_type';
 
 export interface StepObject {
   select_account_type: boolean;
@@ -24,6 +25,7 @@ export interface StepObject {
   skills?: boolean;
   kyc?: boolean;
   select_engineering_type?: boolean;
+  service_provider_type?: boolean;
 }
 
 export interface OnboardingStatusSchema {
@@ -39,26 +41,29 @@ interface OnboardingStatus {
   [key: string]: OnboardingStatusSchema;
 }
 
-export const onboardingStatus: OnboardingStatus = {
-  [AccountType.PENDING]: {
+export const defaultOnboardingStatus:OnboardingStatusSchema = {
+
     completed: false,
-    currentStep: 'select_account_type',
-    completedStep: [],
     requiredSteps: [
       'select_account_type',
       'security_question',
       'pin',
       'profile',
     ],
+    currentStep: 'select_account_type',
+    completedStep: ['select_account_type'],
     steps: {
-      select_account_type: false,
+      select_account_type: true,
       profile: false,
       pin: false,
       security_question: false,
       profile_picture: false,
+      preference: false,
     },
-    accountType: AccountType.PENDING,
-  },
+    accountType: AccountType.CLIENT,
+  }
+
+export const onboardingStatus: OnboardingStatus = {
   [AccountType.CLIENT]: {
     completed: false,
      requiredSteps: [
@@ -79,14 +84,14 @@ export const onboardingStatus: OnboardingStatus = {
     },
     accountType: AccountType.CLIENT,
   },
-  [AccountType.CONTRACTOR]: {
+  [AccountType.SERVICE_PROVIDER]: {
     completed: false,
     currentStep: 'select_account_type',
     completedStep: ['select_account_type'],
      requiredSteps: [
       'select_account_type',
+      'service_provider_type',
       'security_question',
-      'select_engineering_type',
       'pin',
       'profile',
     ],
@@ -98,31 +103,10 @@ export const onboardingStatus: OnboardingStatus = {
       security_question: false,
       profile_picture: false,
       license: false,
+      service_provider_type:false,
       kyc: false,
     },
-    accountType: AccountType.CONTRACTOR,
-  },
-  [AccountType.WORKER]: {
-    completed: false,
-    currentStep: 'select_account_type',
-    completedStep: ['select_account_type'],
-    requiredSteps: [
-      'select_account_type',
-      'security_question',
-      'pin',
-      "profile",
-      'skills',
-    ],
-    steps: {
-      select_account_type: true,
-      skills: false,
-      profile: false,
-      pin: false,
-      security_question: false,
-      profile_picture: false,
-      kyc: false,
-    },
-    accountType: AccountType.WORKER,
+    accountType: AccountType.SERVICE_PROVIDER,
   },
 };
 
@@ -140,13 +124,7 @@ interface OrdererdOnboardingSteps {
 
 export const ordererdOnboardingSteps: OrdererdOnboardingSteps = {
   [AccountType.CLIENT]: BASE_ONBOARDING_STEPS,
-  [AccountType.WORKER]: ['skills', ...BASE_ONBOARDING_STEPS, 'kyc'],
-  [AccountType.CONTRACTOR]: [
-    'select_engineering_type',
-    ...BASE_ONBOARDING_STEPS,
-    'license',
-    'kyc',
-  ],
+  [AccountType.SERVICE_PROVIDER]: ['skills', ...BASE_ONBOARDING_STEPS, 'kyc'],
 };
 
 export const getOrderedOnboardingSteps = (accountType: AccountType) => {

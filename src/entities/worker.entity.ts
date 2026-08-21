@@ -1,6 +1,5 @@
 /* eslint-disable prettier/prettier */
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, OneToMany, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
-import { UserEntity } from "./user.entity";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { WorkerJobsEntity } from "./works.entity";
 
 @Entity({ name: "workers" })
@@ -31,9 +30,6 @@ export class WorkerEntity {
 
     @Column("longtext", { nullable: true })
     description: string
-
-    @OneToOne(() => UserEntity, (user) => user.worker_profile)
-    user: UserEntity
 
     @OneToMany(() => WorkerJobsEntity, (jobs) => jobs.worker, { nullable: true })
     @JoinColumn()

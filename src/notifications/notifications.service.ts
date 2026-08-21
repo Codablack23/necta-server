@@ -4,12 +4,13 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { UserNotificationEntity } from 'src/entities/user-notification.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { Repository } from 'typeorm';
-import { UpdateNotificationSettingsDto } from './dto';
 import {
-  NOTIFICATION_SETTINGS,
-  NotificationChannel,
-  NotificationSettingCode,
-} from 'src/providers/notification.provider';
+  CreateUserNotificationDto,
+  UpdateNotificationSettingsDto,
+} from './dto';
+import { UserEntity } from 'src/entities/user.entity';
+import { MailTemplateProvider } from 'src/providers/mailer-template.provider';
+import { MailProvider } from 'src/providers/mailer.provider';
 
 @Injectable()
 export class NotificationsService {
@@ -36,49 +37,60 @@ export class NotificationsService {
     });
   }
 
+  async createNotification(user: UserEntity, dto: CreateUserNotificationDto) {
+    const newNotification = await this.notificationRepo.save(
+      this.notificationRepo.create({
+        receiver: user,
+        ...dto,
+      }),
+    );
+
+    const html = MailTemplateProvider.notification({
+      firstname: user.firstname,
+      title: newNotification.title,
+      message: newNotification.message,
+    });
+
+    void MailProvider.sendMail({
+      to: user.email,
+      subject: newNotification.title,
+      html,
+    });
+  }
+  async getNotificationStats(userId: string) {
+    const total_unread_notifications = await this.notificationRepo.count({
+      where: {
+        receiver: {
+          id: userId,
+        },
+        is_read: false,
+      },
+      order: { created_at: 'DESC' },
+    });
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'Notifications stats retrieved successfully',
+      data: { total_unread_notifications },
+    });
+  }
+
   async getNotificationSettings(userId: string) {
-    // Fetch disabled notifications for the user
-    const disabledNotifications = await this.disabledNotificationRepo.find({
+    const disabled_notifications = await this.disabledNotificationRepo.find({
       where: {
         user: {
           id: userId,
         },
       },
-    });
-
-    const disabledNotificationCodes = disabledNotifications.map(
-      (item) => item.code,
-    );
-
-    // Initialize the response structure
-    const notification_settings: {
-      [key in NotificationChannel]: NotificationSettingCode[];
-    } = {
-      email: [],
-      push: [],
-    };
-
-    // Loop through channels and add matching codes
-    const channels = Object.keys(
-      NOTIFICATION_SETTINGS,
-    ) as NotificationChannel[];
-
-    channels.forEach((channel) => {
-      const codes = Object.keys(
-        NOTIFICATION_SETTINGS[channel],
-      ) as NotificationSettingCode[];
-
-      codes.forEach((code) => {
-        if (disabledNotificationCodes.includes(code)) {
-          notification_settings[channel].push(code);
-        }
-      });
+      select: {
+        code: true,
+        channel: true,
+      },
     });
 
     return ResponseProvider.getSuccessResponse({
       message: 'Notification settings retrieved successfully',
       data: {
-        notification_settings,
+        disabled_notifications,
       },
     });
   }
@@ -87,30 +99,28 @@ export class NotificationsService {
     userId: string,
     dto: UpdateNotificationSettingsDto,
   ) {
-    // First, remove any existing disabled settings for this user + channel
     await this.disabledNotificationRepo.delete({
-      user: { id: userId },
-      channel: dto.channel,
+      user: {
+        id: userId,
+      },
     });
 
-    // Now, insert the new disabled codes for that channel
-    if (dto.disabled && dto.disabled.length > 0) {
-      const entities = dto.disabled.map((code) =>
-        this.disabledNotificationRepo.create({
-          user: { id: userId },
-          channel: dto.channel,
+    if (dto.disabled_notifications.length > 0) {
+      await this.disabledNotificationRepo.insert(
+        dto.disabled_notifications.map(({ code, channel }) => ({
+          user: {
+            id: userId,
+          },
           code,
-        }),
+          channel,
+        })),
       );
-
-      await this.disabledNotificationRepo.save(entities);
     }
 
     return ResponseProvider.getSuccessResponse({
-      message: `Notification settings updated successfully for channel "${dto.channel}"`,
+      message: 'Notification settings updated successfully',
       data: {
-        channel: dto.channel,
-        disabled: dto.disabled ?? [],
+        disabled_notifications: dto.disabled_notifications,
       },
     });
   }

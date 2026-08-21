@@ -22,22 +22,7 @@ export class ProfileGuard implements CanActivate {
         return this.validateRequest(request);
     }
 
-    validateRequest(request: OnboardingRequest) {
-        const user = request.user;
-        const userOnboardingStatus = this.onboardingProvider.getOnboardingStatus(user);
-
-        console.log(user)
-
-        if(user.account_type === AccountType.PENDING){
-            throw new ForbiddenException(ResponseProvider.getFailedResponse({
-                message:"Please select your account type before proceeding"
-            }));
-        }
-
-        // if (userOnboardingStatus.completedStep.includes("profile")) {
-        //     throw new BadRequestException("You have already completed your profile");
-        // }
-
+    validateRequest(request: OnboardingRequest) {    
         return true
     }
 }
@@ -53,7 +38,7 @@ export class AccountSelectedGuard implements CanActivate {
     validateRequest(request: OnboardingRequest) {
         const user = request.user;
 
-        if(user.account_type === AccountType.PENDING){
+        if(!user.account_type){
             throw new ForbiddenException(ResponseProvider.getFailedResponse({
                 message:"Please select your account type before proceeding"
             }));
@@ -141,11 +126,7 @@ export class ProfilePictureGuard implements CanActivate {
         //     throw new BadRequestException("You have already uploaded a profile picture.");
         // }
 
-        UtilsProvider.getPreviousStepFromOnboarding(
-            "profile_picture",
-            user.account_type,
-            userOnboardingStatus.completedStep
-        )
+    
 
 
         return true
@@ -253,11 +234,11 @@ export class SelectSkillsGuard implements CanActivate {
         //     throw new BadRequestException("You have already selected your skills");
         // }
 
-        UtilsProvider.getPreviousStepFromOnboarding(
-            "skills",
-            user.account_type,
-            userOnboardingStatus.completedStep
-        )
+        // UtilsProvider.getPreviousStepFromOnboarding(
+        //     "skills",
+        //     user.account_type,
+        //     userOnboardingStatus.completedStep
+        // )
 
 
         return true
@@ -288,11 +269,11 @@ export class AddClientPreferenceGuard implements CanActivate {
         //     throw new BadRequestException("You have already added preference you can change this later on your profile");
         // }
 
-        UtilsProvider.getPreviousStepFromOnboarding(
-            "preference",
-            user.account_type,
-            userOnboardingStatus.completedStep
-        )
+        // UtilsProvider.getPreviousStepFromOnboarding(
+        //     "preference",
+        //     user.account_type,
+        //     userOnboardingStatus.completedStep
+        // )
 
         return true
     }

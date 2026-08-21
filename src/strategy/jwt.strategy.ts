@@ -28,18 +28,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
                 id: payload?.id
             },
             relations:{
-                client_profile:true,
-                worker_profile:{
-                    jobs:true
-                },
-                contractor_profile:{
-                    jobs:true
+                service_provider: {
+                    skills: true,
+                    licenses:true
                 },
                 kyc:true,
                 wallet:true,
-                admin_profile:true,
-                location:true,
+                admin_profile: {
                 permissions:true
+                },
+                location:true,
             }
         })
 

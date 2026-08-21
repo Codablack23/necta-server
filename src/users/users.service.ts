@@ -4,7 +4,7 @@ import { Not, Repository } from 'typeorm';
 import { UserEntity } from 'src/entities/user.entity';
 import { UserListQueryDto } from './dto/create-user.dto';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { AccountType } from 'src/types';
+import { UserType } from 'src/types';
 
 @Injectable()
 export class UsersService {
@@ -26,7 +26,7 @@ export class UsersService {
       .leftJoinAndSelect('user.worker_profile', 'worker_profile')
       .leftJoinAndSelect('user.kyc', 'kyc')
       .where('user.account_type != :admin', {
-        admin: AccountType.ADMIN,
+        admin: UserType.ADMIN,
       });
 
     if (search) {
@@ -94,22 +94,7 @@ export class UsersService {
 
     qb.skip(skip).take(limit).orderBy('user.created_at', 'DESC');
 
-    const [usersRes, total] = await qb.getManyAndCount();
-
-    const users = usersRes.map((user) => ({
-      id: user.id,
-      email: user.email,
-      email_verified: user.email_verified,
-      account_type: user.account_type,
-      status: user.status,
-      created_at: user.created_at,
-      profile: {
-        ...user.client_profile,
-        ...user.contractor_profile,
-        ...user.worker_profile,
-      },
-      kyc: user.kyc,
-    }));
+    const [users, total] = await qb.getManyAndCount();
 
     const totalPages = Math.ceil(total / limit);
 
@@ -130,41 +115,27 @@ export class UsersService {
   }
 
   async findOne(id: string) {
-    const userRes = await this.userRepo.findOne({
+    const user = await this.userRepo.findOne({
       where: {
         id,
-        account_type: Not(AccountType.ADMIN),
+        user_type: Not(UserType.ADMIN),
       },
       relations: {
-        contractor_profile: true,
+        service_provider: {
+          skills: true,
+          licenses: true,
+        },
         kyc: true,
-        client_profile: true,
-        worker_profile: true,
       },
     });
 
-    if (!userRes) {
+    if (!user) {
       throw new NotFoundException(
         ResponseProvider.getFailedResponse({
           message: 'User not found',
         }),
       );
     }
-
-    const user = {
-      email: userRes.email,
-      email_verified: userRes.email_verified,
-      account_type: userRes.account_type,
-      id: userRes.id,
-      status: userRes.status,
-      create_at: userRes.created_at,
-      profile: {
-        ...userRes.client_profile,
-        ...userRes.contractor_profile,
-        ...userRes.worker_profile,
-      },
-      kyc: userRes.kyc,
-    };
 
     return ResponseProvider.getSuccessResponse({
       message: 'User retrieved successfully',

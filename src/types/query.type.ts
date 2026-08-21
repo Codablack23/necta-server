@@ -38,7 +38,7 @@ export class JobOfferQuery extends PaginationQuery {
   })
   @IsOptional()
   @IsEnum(JobOfferQueryStatus)
-  status?: JobOfferQueryStatus = JobOfferQueryStatus.PENDING;
+  status?: JobOfferQueryStatus;
 }
 export class ServiceListQuery extends PaginationQuery {
   @ApiPropertyOptional({

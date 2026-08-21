@@ -7,7 +7,7 @@ import { AdminPermissionEntity } from 'src/entities/permissions.entity';
 import { UserEntity } from 'src/entities/user.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { ADMIN_PERMISSION_PRESETS } from 'src/schemas/permissions.schema';
-import { AccountType, AdminRole, UserStatus } from 'src/types';
+import { AdminRole, UserStatus, UserType } from 'src/types';
 
 @Injectable()
 export class SeedersService {
@@ -44,8 +44,10 @@ export class SeedersService {
       const user = userRepo.create({
         email: 'nectereadmin@mailsac.com',
         email_verified: true,
-        account_type: AccountType.ADMIN,
+        user_type: UserType.ADMIN,
         status: UserStatus.ACTIVE,
+        firstname: 'Root',
+        lastname: 'Admin',
         password: ENVIRONMENT.ADMIN.ROOT_ADMIN_PASSWORD,
       });
 
@@ -54,8 +56,6 @@ export class SeedersService {
       // Create admin profile
       const adminProfile = adminRepo.create({
         user: savedUser,
-        firstname: 'Root',
-        lastname: 'Admin',
         role: AdminRole.ROOT_ADMIN,
       });
 
@@ -66,15 +66,14 @@ export class SeedersService {
         ADMIN_PERMISSION_PRESETS.ROOT_ADMIN.base.map((item) => ({
           module: item.module,
           actions: item.actions,
-          user: savedUser,
+          admin: adminProfile,
         })),
       );
 
-      const savedPermissions = await permissionRepo.save(permissions);
+      await permissionRepo.save(permissions);
 
       // Attach relations (no extra saves needed)
       savedUser.admin_profile = savedAdminProfile;
-      savedUser.permissions = savedPermissions;
 
       return savedUser;
     });
@@ -86,7 +85,7 @@ export class SeedersService {
           id: user.id,
           email: user.email,
           role: AdminRole.ROOT_ADMIN,
-          permissions: user.permissions,
+          permissions: user.admin_profile.permissions,
         },
       },
     });

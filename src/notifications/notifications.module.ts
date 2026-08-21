@@ -14,5 +14,6 @@ import { DisabledNotificationEntity } from 'src/entities/disabled_notification.e
   ],
   controllers: [NotificationsController],
   providers: [NotificationsService],
+  exports: [NotificationsService],
 })
 export class NotificationsModule {}

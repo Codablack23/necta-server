@@ -8,7 +8,7 @@ import { WorkerEntity } from 'src/entities/worker.entity';
 import { UserEntity } from 'src/entities/user.entity';
 import { KycEntity } from 'src/entities/kyc.entity';
 import { WalletEntity } from 'src/entities/wallet.entity';
-import { AccountType, UserStatus, AuthType } from 'src/types/accounts.type';
+import { UserStatus, AuthType, UserType } from 'src/types/accounts.type';
 import * as bcrypt from 'bcrypt';
 import { AppData } from 'src/data/data.services';
 import { IdType } from 'src/types';
@@ -41,7 +41,7 @@ export class WorkerSeeder {
       const user = this.userRepo.create({
         email: p.email,
         password: await bcrypt.hash('@Password123', 10),
-        account_type: p.type === 'contractor' ? AccountType.CONTRACTOR : AccountType.WORKER,
+        user_type:UserType.USER,
         status: UserStatus.ACTIVE,
         auth_type: AuthType.FORM,
         email_verified: true
@@ -62,28 +62,17 @@ export class WorkerSeeder {
 
       if (p.type === 'contractor') {
         await this.contractorRepo.save(this.contractorRepo.create({
-          firstname: p.firstname,
-          lastname: p.lastname,
-          phone_number: p.phone_number,
-          
-          country: p.country,
           engineering_type: i % 2 === 0 ? 'Electrical' : 'Mechanical',
           license: [{
             number: `LIC-${i}-${Date.now()}`,
             issued: new Date().toISOString(),
           }],
-          profile_picture: `https://picsum.photos/seed/contractor${i}/200/200`,
-          user
+          banner: `https://picsum.photos/seed/contractor${i}/200/200`,
         }));
       } else {
         await this.workerRepo.save(this.workerRepo.create({
-          firstname: p.firstname,
-          lastname: p.lastname,
-          phone_number: p.phone_number,
-          country: p.country,
           skills: ['Plumbing', 'Painting', 'Carpentry'].slice(0, (i % 3) + 1),
-          profile_picture: `https://picsum.photos/seed/worker${i}/200/200`,
-          user
+          banner: `https://picsum.photos/seed/worker${i}/200/200`,
         }));
       }
     }

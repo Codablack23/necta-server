@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 
 import {
   CreateConversationDto,
@@ -16,7 +16,13 @@ import { UserEntity } from 'src/entities/user.entity';
 import { ConversationEntity } from 'src/entities/conversations.entity';
 import { MessageEntity } from 'src/entities/messages.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { AuthUser, ConversationAction, ConversationStatus, ConversationType, MessageType } from 'src/types';
+import {
+  AuthUser,
+  ConversationAction,
+  ConversationStatus,
+  ConversationType,
+  MessageType,
+} from 'src/types';
 import { UpdateConversationDto } from './dto/update-conversation.dto';
 import { MutedConversationEntity } from 'src/entities/muted_conversations.entity';
 import { BlockedConversationEntity } from 'src/entities/blocked_conversations.entity';
@@ -25,6 +31,9 @@ import { MessageAttachmentEntity } from 'src/entities/attachments.entity';
 import { MessageVoiceNoteEntity } from 'src/entities/voice_notes.entity';
 import { SendMessageDto } from './dto/send-message.dto';
 import { v4 } from 'uuid';
+import { ConversationParticipantEntity } from 'src/entities/participants.entity';
+import { NotificationsService } from 'src/notifications/notifications.service';
+import { NotificationScope } from 'src/entities/user-notification.entity';
 
 @Injectable()
 export class ConversationsService {
@@ -34,6 +43,9 @@ export class ConversationsService {
 
     @InjectRepository(ConversationEntity)
     private readonly conversationRepository: Repository<ConversationEntity>,
+
+    @InjectRepository(ConversationParticipantEntity)
+    private readonly participantRepo: Repository<ConversationParticipantEntity>,
 
     @InjectRepository(MessageEntity)
     private readonly messageRepository: Repository<MessageEntity>,
@@ -52,6 +64,8 @@ export class ConversationsService {
 
     @InjectRepository(MessageVoiceNoteEntity)
     private readonly voiceNoteRepository: Repository<MessageVoiceNoteEntity>,
+
+    private notificationService: NotificationsService,
   ) {}
 
   /**
@@ -61,39 +75,40 @@ export class ConversationsService {
    */
   async create(authUser: AuthUser, dto: CreateConversationDto) {
     const receiver = await this.userRepository.findOne({
-      where: { id: dto.receiver_id },
-    });
-    const existingConversation = await this.conversationRepository.findOne({
       where: {
-        receiver: {
-          id: dto.receiver_id,
-        },
-        initiator: {
-          id: authUser.id,
-        },
-      },
-      relations: {
-        muted_conversation: true,
-        pinned_conversation: true,
-        blocked_conversation: true,
-        initiator: true,
-        receiver: true,
-        messages: {
-          call_attempt: true,
-          sender: true,
-          attachments: true,
-          voice_note: true,
-          receiver: true,
-        },
+        id: dto.receiver_id,
       },
     });
 
     if (!receiver) {
-      throw new BadRequestException('Sorry, receiver account does not exist');
+      throw new BadRequestException('Sorry, User does not exist');
     }
 
+    const existingConversation = await this.conversationRepository
+      .createQueryBuilder('conversation')
+      .innerJoin('conversation.participants', 'participant')
+      .innerJoin('participant.user', 'user')
+      .where('user.id IN (:...users)', {
+        users: [authUser.id, receiver.id],
+      })
+      .andWhere('conversation.type = :type', {
+        type: ConversationType.DIRECT_MESSAGE,
+      })
+      .groupBy('conversation.id')
+      .having('COUNT(DISTINCT user.id) = 2')
+      .andHaving(
+        `
+    (
+      SELECT COUNT(*)
+      FROM conversation_participants p2
+      WHERE p2.conversationId = conversation.id
+    ) = 2
+  `,
+      )
+      .getOne();
+
     if (existingConversation) {
-      existingConversation.messages.sort(
+      existingConversation.messages?.sort(
         (a, b) =>
           new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
       );
@@ -104,13 +119,22 @@ export class ConversationsService {
       });
     }
 
-    const conversation = this.conversationRepository.create({
-      initiator: authUser,
-      receiver,
-    });
+    const newConversation = this.conversationRepository.create({});
+    const conversation =
+      await this.conversationRepository.save(newConversation);
 
-    conversation.messages = [];
-    await this.conversationRepository.save(conversation);
+    await this.participantRepo.save(
+      this.participantRepo.create([
+        {
+          user: receiver,
+          conversation,
+        },
+        {
+          user: authUser,
+          conversation,
+        },
+      ]),
+    );
 
     return ResponseProvider.getSuccessResponse({
       data: { conversation },
@@ -130,17 +154,18 @@ export class ConversationsService {
     const requestData = dto;
 
     const receiver = await this.userRepository.findOne({
-      where: { id: dto.receiver_id },
+      where: {
+        service_provider: {
+          id: dto.receiver_id,
+        },
+      },
     });
 
     if (!receiver) {
       throw new BadRequestException('Sorry, receiver account does not exist');
     }
 
-    const conversation = this.conversationRepository.create({
-      initiator: authUser,
-      receiver,
-    });
+    const conversation = this.conversationRepository.create({});
 
     await this.conversationRepository.save(conversation);
 
@@ -148,7 +173,6 @@ export class ConversationsService {
       message: dto.message,
       sender: authUser,
       conversation,
-      receiver,
     });
 
     await this.messageRepository.save(message);
@@ -158,7 +182,7 @@ export class ConversationsService {
         requestData.attachments.map(async (attachment) => {
           const newAttachment = this.attachmentRepository.create({
             message,
-            type: attachment.attachment_type,
+            type: attachment.type,
             file_type: attachment.file_type,
             file_size: attachment.file_size,
             file_name: attachment.file_name,
@@ -223,34 +247,32 @@ export class ConversationsService {
       },
     });
 
+    console.log({message:requestData.message})
+
     const message = this.messageRepository.create({
       message: requestData.message ?? '',
       conversation,
       type: requestData.message_type,
       sender: authUser,
       reply_to: replyMessage ?? undefined,
-      receiver:
-        conversation.initiator.id == authUser.id
-          ? conversation.receiver
-          : conversation.initiator,
     });
 
-    await this.messageRepository.save(message);
+    const newMessage  = await this.messageRepository.save(message);
+
+    console.log({message:newMessage})
 
     if (requestData.message_type === MessageType.ATTACHMENT) {
       const attachments = await Promise.all(
         requestData.attachments.map(async (attachment) => {
           const newAttachment = this.attachmentRepository.create({
             message,
-            type: attachment.attachment_type,
+            type: attachment.type,
             file_type: attachment.file_type,
             file_size: attachment.file_size,
             file_name: attachment.file_name,
             file_url: attachment.file_url,
             file_duration: attachment.file_duration,
           });
-
-          console.log({ newAttachment });
 
           await this.attachmentRepository.save(newAttachment);
           return newAttachment;
@@ -290,90 +312,156 @@ export class ConversationsService {
       });
     }
 
+    const particpants = conversation.participants;
+
+    for (const participant of particpants) {
+      if (participant.user.id == authUser.id || !participant.user) {
+        continue;
+      }
+      this.notificationService
+        .createNotification(participant.user, {
+          title: conversation.job_offer
+            ? 'New Message From Job Offer'
+            : 'New Message',
+          scope: conversation.job_offer
+            ? NotificationScope.JOB_OFFER
+            : NotificationScope.MESSAGE,
+          message: `You received a new message from ${authUser.firstname}`,
+          resource_id: conversation.job_offer
+            ? conversation.job_offer.id
+            : conversationId,
+        })
+        .catch((err) => {
+          console.error(err);
+        });
+      continue;
+    }
+
     return ResponseProvider.getSuccessResponse({
       data: { message },
       message: 'Message sent successfully',
     });
   }
 
-  /**
-   * Retrieves all active conversations involving the authenticated user.
-   * @param userId Authenticated user ID
-   */
   async findAll(userId: string) {
-    const conversationList = await this.conversationRepository.find({
-      where: [{ initiator: { id: userId } }, { receiver: { id: userId } }],
-      relations: {
-        initiator: {
-          worker_profile: true,
-          client_profile: true,
-          contractor_profile: true,
-        },
-        receiver: {
-          worker_profile: true,
-          client_profile: true,
-          contractor_profile: true,
-        },
-        messages: true,
-        job_offer: true,
-      },
-    });
+    const conversations = await this.conversationRepository
+      .createQueryBuilder('conversation')
 
+      // Filter conversations the user belongs to
+      .innerJoin('conversation.participants', 'filterParticipant')
+      .innerJoin('filterParticipant.user', 'filterUser')
+      .where('filterUser.id = :userId', { userId })
 
+      // Load every participant
+      .leftJoinAndSelect('conversation.participants', 'participant')
+      .leftJoinAndSelect('participant.user', 'user')
 
-    const conversations = conversationList
-      .filter((conversation) => !conversation.job_offer)
-      .filter((conversation) => conversation.type != ConversationType.SUPPORT)
-      .map((conversation) => {
-        const sortedMessages = [...conversation.messages].sort((a, b) => {
-          const dateA = new Date(a.created_at);
-          const dateB = new Date(b.created_at);
-          return dateB.getTime() - dateA.getTime(); // swap A and B
-        });
+      // Load job offer
+      .leftJoinAndSelect('conversation.job_offer', 'jobOffer')
 
-        const unreadMessages = conversation.messages.filter(
-          (message) => !message.is_read,
+      // Exclude support & job offer chats
+      .andWhere('conversation.type != :supportType', {
+        supportType: ConversationType.SUPPORT,
+      })
+      .andWhere('jobOffer.id IS NULL')
+
+      .orderBy('conversation.updated_at', 'DESC')
+
+      .getMany();
+
+    const conversationsWithMeta = await Promise.all(
+      conversations.map(async (conversation) => {
+        const recipient = conversation.participants.find(
+          (participant) => participant.user.id !== userId,
         );
 
-        const last_message =
-          sortedMessages.length > 0 ? sortedMessages[0] : null;
+        const [lastMessage, unreadMessages] = await Promise.all([
+          this.messageRepository.findOne({
+            where: {
+              conversation: {
+                id: conversation.id,
+              },
+            },
+            relations: {
+              sender: true,
+              attachments: true,
+              voice_note: true,
+              call_attempt: true,
+            },
+            order: {
+              created_at: 'DESC',
+            },
+          }),
 
-        if(conversation.type == ConversationType.ISSUE){
-          return {
-            ...conversation,
-            receiver:{
-              id: v4(),
-              firstname: "Lokson",
-              lastname: "Support",
-              phone_number: "",
-              country: "",
-              profile_picture: "https://nectere-storage.b-cdn.net/uploads/8dfa93bc-692a-4172-bf2a-ef9163d1cfd2_1762079515947_avatar-stats.png"
-            }
-          }
-        }
+          this.messageRepository.count({
+            where: {
+              conversation: {
+                id: conversation.id,
+              },
+              is_read: false,
+              sender: {
+                id: Not(userId),
+              },
+            },
+          }),
+        ]);
 
         return {
           ...conversation,
-          receiver: {
-            ...(conversation.receiver.client_profile ??
-              conversation.receiver.worker_profile ??
-              conversation.receiver.contractor_profile),
-            id: conversation.receiver.id,
-          },
-          initiator: {
-            ...(conversation.initiator.client_profile ??
-              conversation.initiator.worker_profile ??
-              conversation.initiator.contractor_profile),
-            id: conversation.initiator.id,
-          },
-          last_message,
-          unread_messages: unreadMessages.length,
+          recipient,
+          last_message: lastMessage,
+          unread_messages: unreadMessages,
         };
-      });
+      }),
+    );
 
     return ResponseProvider.getSuccessResponse({
-      data: { conversations },
+      data: {
+        conversations: conversationsWithMeta,
+      },
       message: 'Conversations retrieved successfully',
+    });
+  }
+
+  async getUnreadMessages(userId: string) {
+    const unreadMessages = this.messageRepository.count({
+      where: {
+        sender: {
+          id: userId,
+        },
+        is_read: false,
+      },
+    });
+
+    return ResponseProvider.getSuccessResponse({
+      data: {
+        unread_messages: unreadMessages,
+      },
+      message: 'Unread Messages retrieved successfully',
+    });
+  }
+
+  async getMessages(userId: string, conversationId: string) {
+    const messages = await this.messageRepository.find({
+      where: {
+        conversation: {
+          id: conversationId,
+        },
+      },
+      relations: {
+        sender: true,
+        attachments: true,
+        voice_note: true,
+      },
+    });
+
+    console.log({messages})
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'Messages retrieved successfully',
+      data: {
+        messages,
+      },
     });
   }
 
@@ -383,62 +471,61 @@ export class ConversationsService {
    * @param conversationId ID of the conversation to retrieve
    */
   async findOne(userId: string, conversationId: string) {
-    const conversation = await this.conversationRepository.findOne({
-      where: [
-        {
-          id: conversationId,
-          initiator: {
-            id: userId,
-          },
-        },
-        {
-          id: conversationId,
-          receiver: {
-            id: userId,
-          },
-        },
-      ],
-      relations: {
-        muted_conversation: true,
-        pinned_conversation: true,
-        blocked_conversation: true,
-        initiator: true,
-        receiver: true,
-        messages: {
-          call_attempt: true,
-          sender: true,
-          attachments: true,
-          voice_note: true,
-          receiver: true,
-        },
-      },
-    });
+    const conversation = await this.conversationRepository
+      .createQueryBuilder('conversation')
+      // Ensure the authenticated user belongs to the conversation
+      .innerJoin('conversation.participants', 'filterParticipant')
+      .innerJoin('filterParticipant.user', 'filterUser')
+      .where('conversation.id = :conversationId', { conversationId })
+      .andWhere('filterUser.id = :userId', { userId })
+
+      // Load all participants
+      .leftJoinAndSelect('conversation.participants', 'participant')
+      .leftJoinAndSelect('participant.user', 'user')
+
+      // Load conversation settings
+      .leftJoinAndSelect('conversation.muted_conversation', 'mutedConversation')
+      .leftJoinAndSelect(
+        'conversation.pinned_conversation',
+        'pinnedConversation',
+      )
+      .leftJoinAndSelect(
+        'conversation.blocked_conversation',
+        'blockedConversation',
+      )
+
+      // Load messages and their relations
+      .leftJoinAndSelect('conversation.messages', 'message')
+      .leftJoinAndSelect('conversation.job_offer', 'jobOffer')
+      .leftJoinAndSelect('message.sender', 'sender')
+      .leftJoinAndSelect('message.attachments', 'attachment')
+      .leftJoinAndSelect('message.voice_note', 'voiceNote')
+      .leftJoinAndSelect('message.call_attempt', 'callAttempt')
+
+      .orderBy('message.created_at', 'ASC')
+
+      .getOne();
 
     if (!conversation) {
-      throw new NotFoundException('No conversation found');
-    }
-
-    conversation.messages.sort(
-      (a, b) =>
-        new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
-    );
-
-    if (
-      conversation.initiator?.id != userId &&
-      conversation.receiver?.id != userId
-    ) {
-      throw new UnauthorizedException(
-        'Sorry you can not chat in this conversation',
+      throw new NotFoundException(
+        ResponseProvider.generateFailedResponse('No conversation found'),
       );
     }
 
-    const conversationData = {
-      ...conversation,
-
-    };
+    const recipient =
+      conversation.type === ConversationType.DIRECT_MESSAGE
+        ? conversation.participants.find(
+            (participant) => participant.user.id !== userId,
+          )
+        : null;
 
     return ResponseProvider.getSuccessResponse({
-      data: { conversation: conversationData },
+      data: {
+        conversation: {
+          ...conversation,
+          recipient,
+        },
+      },
       message: 'Conversation retrieved successfully',
     });
   }
@@ -446,59 +533,56 @@ export class ConversationsService {
     const conversation = await this.conversationRepository.findOne({
       where: [
         {
-          status:ConversationStatus.OPEN,
-          type:ConversationType.SUPPORT,
-          initiator: {
-            id: userId,
-          },
+          status: ConversationStatus.OPEN,
+          type: ConversationType.SUPPORT,
         },
       ],
       relations: {
-
-        initiator: true,
-        receiver: true,
         messages: {
           call_attempt: true,
           sender: true,
           attachments: true,
           voice_note: true,
-          receiver: true,
         },
       },
     });
 
     if (!conversation) {
       const user = await this.userRepository.findOne({
-        where:{
-          id:userId
-        }
-      })
-      if(!user) throw new UnauthorizedException(ResponseProvider.getFailedResponse({
-        message:"Sorry you are not logged in"
-      }))
+        where: {
+          id: userId,
+        },
+      });
+      if (!user)
+        throw new UnauthorizedException(
+          ResponseProvider.getFailedResponse({
+            message: 'Sorry you are not logged in',
+          }),
+        );
       const newSupportConversation = this.conversationRepository.create({
-        initiator:user,
-        type:ConversationType.SUPPORT
-      })
+        type: ConversationType.SUPPORT,
+      });
 
-      const supportConversation = await this.conversationRepository.save(newSupportConversation)
+      const supportConversation = await this.conversationRepository.save(
+        newSupportConversation,
+      );
       return ResponseProvider.getSuccessResponse({
-        message:"Support message created successfully",
-        data:{
-          conversation:{
+        message: 'Support message created successfully',
+        data: {
+          conversation: {
             ...supportConversation,
-            receiver:{
+            receiver: {
               id: v4(),
-              firstname: "Nectere",
-              lastname: "Support",
-              phone_number: "",
-              country: "",
-              profile_picture: "https://nectere-storage.b-cdn.net/uploads/8dfa93bc-692a-4172-bf2a-ef9163d1cfd2_1762079515947_avatar-stats.png"
-            }
-          }
-        }
-      })
-
+              firstname: 'Lokson',
+              lastname: 'Support',
+              phone_number: '',
+              country: '',
+              profile_picture:
+                'https://nectere-storage.b-cdn.net/uploads/8dfa93bc-692a-4172-bf2a-ef9163d1cfd2_1762079515947_avatar-stats.png',
+            },
+          },
+        },
+      });
     }
 
     conversation.messages.sort(
@@ -506,24 +590,17 @@ export class ConversationsService {
         new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
     );
 
-    if (
-      conversation.initiator?.id != userId
-    ) {
-      throw new UnauthorizedException(
-        'Sorry you can not chat in this conversation',
-      );
-    }
-
     const conversationData = {
       ...conversation,
-      receiver:{
-              id: v4(),
-              firstname: "Nectere",
-              lastname: "Support",
-              phone_number: "",
-              country: "",
-              profile_picture: "https://nectere-storage.b-cdn.net/uploads/8dfa93bc-692a-4172-bf2a-ef9163d1cfd2_1762079515947_avatar-stats.png"
-            }
+      receiver: {
+        id: v4(),
+        firstname: 'Lokson',
+        lastname: 'Support',
+        phone_number: '',
+        country: '',
+        profile_picture:
+          'https://nectere-storage.b-cdn.net/uploads/8dfa93bc-692a-4172-bf2a-ef9163d1cfd2_1762079515947_avatar-stats.png',
+      },
     };
 
     return ResponseProvider.getSuccessResponse({
@@ -531,39 +608,34 @@ export class ConversationsService {
       message: 'Conversation retrieved successfully',
     });
   }
-  async closeSupportConversation(userId: string,id:string) {
+  async closeSupportConversation(userId: string, id: string) {
     const conversation = await this.conversationRepository.findOne({
       where: [
         {
-          status:ConversationStatus.OPEN,
-          type:ConversationType.SUPPORT,
+          status: ConversationStatus.OPEN,
+          type: ConversationType.SUPPORT,
           id,
-          initiator: {
-            id: userId,
-          },
         },
       ],
       relations: {
-
-        initiator: true,
-        receiver: true,
         messages: {
           call_attempt: true,
           sender: true,
           attachments: true,
           voice_note: true,
-          receiver: true,
         },
       },
     });
 
     if (!conversation) {
-     throw new NotFoundException(ResponseProvider.getFailedResponse({
-      message:"Support Conversation does not exist"
-     }))
+      throw new NotFoundException(
+        ResponseProvider.getFailedResponse({
+          message: 'Support Conversation does not exist',
+        }),
+      );
     }
 
-    conversation.status = ConversationStatus.CLOSED
+    conversation.status = ConversationStatus.CLOSED;
 
     await this.conversationRepository.save(conversation);
 

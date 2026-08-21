@@ -8,7 +8,7 @@ import { Repository } from 'typeorm';
 import { UserEntity } from 'src/entities/user.entity';
 import { AdminListQueryDto, CreateAdminDto } from './dto/create-admin.dto';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { AccountType, AdminRole, UserStatus } from 'src/types';
+import { AdminRole, UserStatus, UserType } from 'src/types';
 import generator from 'generate-password-ts';
 import { AdminPermissionEntity } from 'src/entities/permissions.entity';
 import { AdminProfileEntity } from 'src/entities/admin.entity';
@@ -36,8 +36,8 @@ export class AdminsService {
     const qb = this.userRepo
       .createQueryBuilder('user')
       .leftJoinAndSelect('user.admin_profile', 'admin')
-      .where('user.account_type = :type', {
-        type: AccountType.ADMIN,
+      .where('user.user_type = :type', {
+        type: UserType.ADMIN,
       })
       .andWhere('admin.role != :root', {
         root: AdminRole.ROOT_ADMIN,
@@ -82,26 +82,7 @@ export class AdminsService {
 
     qb.orderBy('user.created_at', 'DESC').skip(skip).take(limit);
 
-    const [rows, total] = await qb.getManyAndCount();
-
-    const admins = rows.map((user) => {
-      console.log({ user });
-
-      return {
-        id: user.id,
-        email: user.email,
-        email_verified: user.email_verified,
-        status: user.status,
-        permissions: user.permissions, // ✅ source of truth
-        created_at: user.created_at,
-        profile: {
-          firstname: user.admin_profile?.firstname,
-          lastname: user.admin_profile?.lastname,
-          role: user.admin_profile?.role,
-          profile_picture: user.admin_profile.profile_picture,
-        },
-      };
-    });
+    const [admins, total] = await qb.getManyAndCount();
 
     const totalPages = Math.ceil(total / limit);
 
@@ -122,17 +103,17 @@ export class AdminsService {
   }
 
   async findOne(id: string) {
-    const user = await this.userRepo.findOne({
+    const admin = await this.userRepo.findOne({
       where: {
         id,
-        account_type: AccountType.ADMIN,
+        user_type: UserType.ADMIN,
       },
       relations: {
         admin_profile: true,
       },
     });
 
-    if (!user) {
+    if (!admin) {
       throw new NotFoundException(
         ResponseProvider.getFailedResponse({
           message: 'Admin not found',
@@ -143,19 +124,7 @@ export class AdminsService {
     return ResponseProvider.getSuccessResponse({
       message: 'Admin retrieved successfully',
       data: {
-        admin: {
-          id: user.id,
-          email: user.email,
-          email_verified: user.email_verified,
-          status: user.status,
-          permissions: user.permissions, // ✅ here too
-          created_at: user.created_at,
-          admin_profile: {
-            firstname: user.admin_profile?.firstname,
-            lastname: user.admin_profile?.lastname,
-            role: user.admin_profile?.role,
-          },
-        },
+        admin,
       },
     });
   }
@@ -173,7 +142,7 @@ export class AdminsService {
     const existingAdmin = await this.userRepo.findOne({
       where: {
         email: createAdminDto.email,
-        account_type: AccountType.ADMIN,
+        user_type: UserType.ADMIN,
       },
     });
 
@@ -197,21 +166,21 @@ export class AdminsService {
       password_changed: false,
       email_verified: true,
       status: UserStatus.ACTIVE,
-      account_type: AccountType.ADMIN,
+      user_type: UserType.ADMIN,
+      firstname: createAdminDto.firstname,
+      lastname: createAdminDto.lastname,
+      phone_number: createAdminDto.phone_number,
     });
 
     const savedAdminUser = await this.userRepo.save(adminUser);
 
     // 2️⃣ Create admin profile
     const adminProfile = this.adminProfileRepo.create({
-      firstname: createAdminDto.firstname,
-      lastname: createAdminDto.lastname,
-      phone_number: createAdminDto.phone_number,
       role: createAdminDto.role,
       user: savedAdminUser,
     });
 
-    await this.adminProfileRepo.save(adminProfile);
+    const admin = await this.adminProfileRepo.save(adminProfile);
 
     const rolePermissions = ADMIN_PERMISSION_PRESETS[createAdminDto.role];
 
@@ -220,7 +189,7 @@ export class AdminsService {
         this.permissionsRepo.create({
           module: item.module,
           actions: item.actions,
-          user: savedAdminUser,
+          admin,
         }),
       ),
     );

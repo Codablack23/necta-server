@@ -64,20 +64,16 @@ export class SupportService {
       where: { id },
       relations: {
         user: {
-          client_profile: true,
-          contractor_profile: true,
-          worker_profile: true,
+          service_provider: {
+            skills: true,
+            licenses: true,
+          },
         },
         conversation: true,
         dispute: {
           job_offer: {
-            sender: {
-              client_profile: true,
-            },
-            service: {
-              contractor_profile: true,
-              worker_profile: true,
-            },
+            sender: {},
+            service_provider: {},
           },
         },
       },
@@ -101,11 +97,7 @@ export class SupportService {
             email: issueDetails.user.email,
 
             // ✅ Profile is nested properly
-            profile:
-              issueDetails.user.client_profile ??
-              issueDetails.user.contractor_profile ??
-              issueDetails.user.worker_profile ??
-              null,
+            profile: issueDetails.user ?? null,
           }
         : null,
 
@@ -124,24 +116,7 @@ export class SupportService {
                         id: issueDetails.dispute.job_offer.sender.id,
                         email: issueDetails.dispute.job_offer.sender.email,
 
-                        profile:
-                          issueDetails.dispute.job_offer.sender
-                            .client_profile ?? null,
-                      }
-                    : null,
-
-                  // ✅ Service formatted cleanly
-                  service: issueDetails.dispute.job_offer.service
-                    ? {
-                        id: issueDetails.dispute.job_offer.service.id,
-                        email: issueDetails.dispute.job_offer.service.email,
-
-                        profile:
-                          issueDetails.dispute.job_offer.service
-                            .contractor_profile ??
-                          issueDetails.dispute.job_offer.service
-                            .worker_profile ??
-                          null,
+                        profile: issueDetails.dispute.job_offer.sender ?? null,
                       }
                     : null,
                 }

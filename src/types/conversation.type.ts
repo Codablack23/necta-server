@@ -6,6 +6,11 @@ export enum ConversationType {
     BROADCAST = "BROADCAST",
     DIRECT_MESSAGE = "DIRECT_MESSAGE"
 }
+export enum ParticipantStatus {
+    PENDING = "PENDING",
+    ACTIVE = "ACTIVE",
+    DISABLED = "DISABLED",
+}
 
 export enum ConversationRole {
     CLIENT = "CLIENT",

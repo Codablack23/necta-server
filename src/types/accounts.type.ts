@@ -1,11 +1,14 @@
 /* eslint-disable prettier/prettier */
 export enum AccountType{
     CLIENT = "CLIENT",
-    PENDING = "PENDING",
-    CONTRACTOR = "CONTRACTOR",
-    WORKER = "WORKER",
+    SERVICE_PROVIDER = "SERVICE_PROVIDER",
+}
+
+export enum UserType{
+    USER = "USER",
     ADMIN = "ADMIN"
 }
+
 export enum AuthType{
     FORM = "FORM",
     OAUTH = "OAUTH"

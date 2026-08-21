@@ -16,6 +16,7 @@ export default ()=>{
         ...getDBConfig(),
         autoLoadEntities:true,
         type: "mysql",
+        charset: "utf8mb4",
         entities: [__dirname + '/../**/*.entity.{js,ts}'],
         // synchronize:process.env.SERVER_ENV === "development",
         synchronize:false,

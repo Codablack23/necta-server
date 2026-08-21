@@ -12,7 +12,21 @@ import {
 } from 'typeorm';
 
 import { UserEntity } from './user.entity';
-import { TransactionType } from './transactions.entity';
+import { JobOffersEntity } from './offers.entity';
+
+
+export enum PaymentCategory {
+  JOB_OFFER = 'JOB_OFFER',
+  WALLET = 'WALLET',
+}
+
+/**
+ * Enum representing if the transaction is a debit or credit.
+ */
+export enum TransactionType {
+  DEBIT = 'DEBIT',
+  CREDIT = 'CREDIT',
+}
 
 /**
  * Enum representing if the transaction is a debit or credit.
@@ -56,6 +70,11 @@ export class PaymentEntity {
     @JoinColumn()
     user?: UserEntity;
 
+
+    @ManyToOne(() => JobOffersEntity, (jobOffer) => jobOffer.payments)
+    @JoinColumn()
+    job_offer?: JobOffersEntity;
+
     @Column({ type: 'enum', enum: PaymentSource, default: PaymentSource.PAYSTACK })
     source: PaymentSource;
 
@@ -72,8 +91,11 @@ export class PaymentEntity {
     @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.PENDING })
     status: PaymentStatus; 
     
-    @Column({ type: 'enum', enum: TransactionType, default: TransactionType.CREDIT })
+    @Column({ type: 'enum', enum: TransactionType, default:TransactionType.CREDIT })
     type: TransactionType;
+    
+    @Column({ type: 'enum', enum: PaymentCategory, default: PaymentCategory.WALLET })
+    category: PaymentCategory;
 
     @Column({ type: 'varchar', length: 3, default: "NGN" })
     currency: string;

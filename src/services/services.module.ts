@@ -14,6 +14,7 @@ import { WorkerJobsEntity } from 'src/entities/works.entity';
 import { ConversationEntity } from 'src/entities/conversations.entity';
 import { WorkerReviews } from 'src/entities/reviews.entity';
 import { JobOffersEntity } from 'src/entities/offers.entity';
+import { ServiceProviderEntity } from 'src/entities/service_providers.entity';
 
 @Module({
   imports:[
@@ -28,6 +29,7 @@ import { JobOffersEntity } from 'src/entities/offers.entity';
       WorkerReviews,
       JobOffersEntity,
       WalletEntity,
+      ServiceProviderEntity,
     ])
   ],
   controllers: [ServicesController],

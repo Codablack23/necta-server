@@ -13,26 +13,12 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { JobOfferPaymentType, JobPostingStatus } from 'src/types/offers.types';
-import { AttachmentType, MilestoneStatus } from 'src/types';
-
-class JobPostingMilestoneDto {
-  @ApiProperty({ example: 'uuid' })
-  @IsString()
-  id: string;
-
-  @ApiProperty({ example: 50000 })
-  @IsNumber()
-  @Min(0)
-  budget: number;
-
-  @ApiProperty({ example: 'Design homepage UI' })
-  @IsString()
-  description: string;
-
-  @ApiProperty({ enum: MilestoneStatus })
-  @IsEnum(MilestoneStatus)
-  status: MilestoneStatus;
-}
+import { AttachmentType } from 'src/types';
+import {
+  JobLocationDto,
+  MilestoneDto,
+  ProjectFileDto,
+} from 'src/job-offers/dto/create-job-offer.dto';
 
 export class CreateJobPostingDto {
   @ApiProperty({ example: 'Landing Page Redesign' })
@@ -62,14 +48,27 @@ export class CreateJobPostingDto {
   @IsNotEmpty()
   project_description: string;
 
-  @ApiPropertyOptional({ example: 'Figma, React, Tailwind' })
+  @ApiPropertyOptional({
+    example: ['Figma', 'React', 'Tailwind'],
+    type: [String],
+  })
   @IsOptional()
-  @IsString()
-  skills?: string;
+  @IsArray()
+  @IsString({ each: true })
+  skills?: string[];
 
   @ApiProperty({ example: 'Remote' })
   @IsString()
   project_location: string;
+
+  @ApiProperty({
+    type: JobLocationDto,
+    description: 'Google Maps details for the project location',
+  })
+  @IsNotEmpty()
+  @ValidateNested()
+  @Type(() => JobLocationDto)
+  location: JobLocationDto;
 
   @ApiProperty({ example: 150000 })
   @IsNumber()
@@ -89,15 +88,21 @@ export class CreateJobPostingDto {
     example: [{ name: 'wireframe.pdf', url: 'https://...' }],
   })
   @IsOptional()
+  @ApiProperty({
+    description: 'Array of attached project files',
+    type: [ProjectFileDto],
+  })
   @IsArray()
-  project_files?: Record<string, any>[];
+  @ValidateNested({ each: true })
+  @Type(() => ProjectFileDto)
+  project_files: ProjectFileDto[];
 
-  @ApiPropertyOptional({ type: [JobPostingMilestoneDto] })
+  @ApiPropertyOptional({ type: [MilestoneDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => JobPostingMilestoneDto)
-  milestones?: JobPostingMilestoneDto[];
+  @Type(() => MilestoneDto)
+  milestones?: MilestoneDto[];
 }
 
 export class AttachmentDto {
@@ -134,13 +139,14 @@ export class ApplyJobPostingDto {
 
   @ApiPropertyOptional({
     type: [AttachmentDto],
-    description: 'Optional list of resume for the job application',
+    description:
+      'Optional list of resume or attachments for the job application',
   })
   @IsOptional()
   @IsArray({ message: 'Attachments must be an array' })
   @ValidateNested({ each: true })
-  @Type(() => AttachmentDto)
-  resumes?: AttachmentDto[];
+  @Type(() => ProjectFileDto)
+  resumes?: ProjectFileDto[];
 }
 
 // ---------------------------------------------

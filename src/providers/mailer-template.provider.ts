@@ -260,5 +260,50 @@ export class MailTemplateProvider {
 
     return this.layout(body);
   }
+
+  /**
+   * Generic Notification Email
+   * Used for system notifications and important account updates.
+   */
+  static notification(data: {
+    firstname?: string;
+    title: string;
+    message: string;
+    actionLabel?: string;
+    actionUrl?: string;
+    details?: { label: string; value: string }[];
+  }) {
+    const { firstname, title, message, actionLabel, actionUrl, details } = data;
+
+    const body = `
+      <h2 style="margin: 0 0 12px 0;">
+        ${title}
+      </h2>
+
+      <p>
+        Hi${firstname ? ` ${firstname}` : ''},
+      </p>
+
+      <p>
+        ${message}
+      </p>
+
+      ${details?.length ? this.infoBox(details) : ''}
+
+      ${actionLabel && actionUrl ? this.button(actionLabel, actionUrl) : ''}
+
+      <p style="margin-top: 28px;">
+        If you have any questions or need assistance, please contact our support team.
+      </p>
+
+      <p style="margin-top: 18px;">
+        Regards,<br/>
+        <strong>The ${this.companyName} Team</strong>
+      </p>
+    `;
+
+    return this.layout(body);
+  }
+
   // static adminSuspended() {}
 }

@@ -40,11 +40,9 @@ export enum TransactionPurpose {
 /**
  * Enum to classify the type of user involved in a transaction.
  */
-export enum UserType {
+export enum WalletType {
   SYSTEM = 'SYSTEM',
-  CLIENT = 'CLIENT',
-  WORKER = 'WORKER',
-  CONTRACTOR = 'CONTRACTOR',
+  USER = 'USER',
 }
 
 /**
@@ -96,8 +94,8 @@ export class TransactionEntity {
   @Column({ type: 'varchar', length: 3 })
   currency: string;
 
-  @Column({ type: 'enum', enum: UserType })
-  userType: UserType;
+  @Column({ type: 'enum', enum: WalletType,default:WalletType.USER })
+  userType: WalletType;
 
   /**
    * Optional invoice or service this transaction is related to.

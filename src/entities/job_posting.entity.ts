@@ -8,115 +8,86 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
+  OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
-} from "typeorm";
-import { UserEntity } from "./user.entity";
-import { JobOfferPaymentType, JobPostingStatus } from "src/types/offers.types";
-import { amountTransformer, TransactionEntity } from "./transactions.entity";
-import { JobPostingApplicationEntity } from "./job_posting_application.entity";
-import { MilestoneStatus } from "src/types";
+} from 'typeorm';
+import { UserEntity } from './user.entity';
+import { JobOfferPaymentType, JobPostingStatus } from 'src/types/offers.types';
+import { amountTransformer, TransactionEntity } from './transactions.entity';
+import { JobPostingApplicationEntity } from './job_posting_application.entity';
+import { ProjectFileEntity } from './project_files.entity';
+import { JobPostSkillEntity } from './job_post_skills.entity';
+import { JobLocationEntity } from './job_location.entity';
+import { MilestoneEntity } from './milestones.entity';
+import { JobOffersEntity } from './offers.entity';
 
-/* ------------------------------------------------
-   FILE-LOCAL TYPES (NOT EXPORTED)
--------------------------------------------------*/
-type JobPostingMilestone = {
-  id: string;
-  budget: number;
-  description: string;
-  start_date:string,
-  end_date:string,
-  status: MilestoneStatus;
-};
-
-/* ------------------------------------------------
-   FILE-LOCAL JSON TRANSFORMER
-   (LONGTEXT, MIGRATION-SAFE)
--------------------------------------------------*/
-const jsonTransformer = {
-  to(value: any) {
-    if (value === undefined || value === null) return null;
-    return JSON.stringify(value);
-  },
-  from(value: string | null) {
-    if (!value) return null;
-    console.log({value,target:"from"})
-
-    try {
-      return JSON.parse(value);
-    } catch {
-      return null;
-    }
-  },
-};
-
-@Entity({ name: "job_posting" })
+@Entity({ name: 'job_posting' })
 export class JobPostingEntity {
-  @PrimaryGeneratedColumn("uuid")
+  @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column("longtext")
+  @Column('longtext')
   project_title: string;
 
-  @Column("longtext")
+  @Column('longtext')
   target: string;
 
   @Index()
   @Column({
-    type: "enum",
+    type: 'enum',
     enum: JobPostingStatus,
     default: JobPostingStatus.OPEN,
   })
   status: JobPostingStatus;
 
   @Column({
-    type: "enum",
+    type: 'enum',
     enum: JobOfferPaymentType,
   })
   payment_type: JobOfferPaymentType;
 
-  @Column("longtext")
+  @Column('longtext')
   project_description: string;
 
-  @Column({ type: "longtext", nullable: true })
-  skills?: string;
+  @OneToMany(() => JobPostSkillEntity, (skill) => skill.job_post)
+  skills?: JobPostSkillEntity[];
 
-  @Column("longtext")
+  @Column('longtext')
   project_location: string;
 
-  @Column("int", { transformer: amountTransformer })
+  @OneToOne(() => JobLocationEntity, (location) => location.job_offer)
+  @JoinColumn()
+  location: JobLocationEntity;
+
+  @Column('int', { transformer: amountTransformer })
   project_budget: number;
 
-  @Column({ type: "datetime" })
+  @Column({ type: 'datetime' })
   start_date: Date;
 
-  @Column({ type: "datetime", nullable: true })
+  @Column({ type: 'datetime', nullable: true })
   accepted_at?: Date;
 
-  @Column({ type: "datetime" })
+  @Column({ type: 'datetime' })
   end_date: Date;
 
   /* ---------------- FILES ---------------- */
-  @Column({
-    type: "longtext",
-    nullable: true,
-    transformer: jsonTransformer,
-  })
-  project_files?: Record<string, any>[];
+  @OneToMany(() => ProjectFileEntity, (file) => file.job_post)
+  project_files: ProjectFileEntity[];
 
   /* ---------------- MILESTONES ---------------- */
-  @Column({
-    type: "longtext",
-    nullable: true,
-    transformer: jsonTransformer,
-  })
-  milestones?: JobPostingMilestone[];
+  @OneToMany(()=>MilestoneEntity,(milestone)=>milestone.job_post)
+  milestones: MilestoneEntity[];
 
   /* ---------------- RELATIONS ---------------- */
   @Index()
   @ManyToOne(() => UserEntity, (user) => user.posted_jobs, { nullable: false })
-  @JoinColumn({ name: "sender_id" })
+  @JoinColumn({ name: 'sender_id' })
   sender: UserEntity;
+
+  @OneToOne(() => JobOffersEntity, (jobOffer) => jobOffer.job_posting)
+job_offer?: JobOffersEntity;
 
   @OneToMany(
     () => JobPostingApplicationEntity,
@@ -128,12 +99,12 @@ export class JobPostingEntity {
   transactions: TransactionEntity[];
 
   /* ---------------- TIMESTAMPS ---------------- */
-  @CreateDateColumn({ type: "datetime" })
+  @CreateDateColumn({ type: 'datetime' })
   created_at: Date;
 
-  @UpdateDateColumn({ type: "datetime" })
+  @UpdateDateColumn({ type: 'datetime' })
   updated_at: Date;
 
-  @DeleteDateColumn({ type: "datetime", nullable: true })
+  @DeleteDateColumn({ type: 'datetime', nullable: true })
   deleted_at?: Date;
 }

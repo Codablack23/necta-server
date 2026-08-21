@@ -12,6 +12,7 @@ import {
 import {  JobOffersEntity } from "./offers.entity";
 import { amountTransformer } from './transactions.entity';
 import { MilestoneStatus } from "src/types";
+import { JobPostingEntity } from "./job_posting.entity";
 
 
 @Entity({ name: "job_offers_milestones" })
@@ -40,9 +41,13 @@ export class MilestoneEntity {
     @Column("datetime")
     end_date: Date;
 
-    @ManyToOne(() => JobOffersEntity, (jobOffer) => jobOffer.milestones)
+    @ManyToOne(() => JobOffersEntity, (jobOffer) => jobOffer.milestones,{nullable:true})
     @JoinColumn()
     job_offer: JobOffersEntity;
+    
+    @ManyToOne(() => JobPostingEntity, (jobPost) => jobPost.milestones,{nullable:true})
+    @JoinColumn()
+    job_post: JobPostingEntity;
 
     @CreateDateColumn()
     created_at: string;

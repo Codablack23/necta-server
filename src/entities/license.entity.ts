@@ -1,13 +1,16 @@
 /* eslint-disable prettier/prettier */
 import {
     Column, CreateDateColumn, DeleteDateColumn, Entity,
+    JoinColumn,
+    ManyToOne,
     // JoinColumn, ManyToOne, 
     PrimaryGeneratedColumn, UpdateDateColumn
 } from "typeorm";
+import { ServiceProviderEntity } from "./service_providers.entity";
 
 
-@Entity({ name: "contractor_license" })
-export class ContractorLicense {
+@Entity({ name: "professional_licenses" })
+export class ProfessionalLicenseEntity {
     @PrimaryGeneratedColumn("uuid")
     id: string;
 
@@ -23,9 +26,9 @@ export class ContractorLicense {
     @Column("bigint")
     file_size: number;
 
-    // @ManyToOne(() => ContractorEntity, (contractor) => contractor.license)
-    // @JoinColumn()
-    // contractor: ContractorEntity
+    @ManyToOne(() => ServiceProviderEntity, (serviceProvider) => serviceProvider.licenses)
+    @JoinColumn()
+    service_provider: ServiceProviderEntity
 
     @CreateDateColumn()
     created_at: string

@@ -164,13 +164,11 @@ export class AuthService {
     const user = await this.userRepository.findOne({
       where: { email: createUserDto.email },
       relations: {
-        client_profile: true,
-        worker_profile: true,
-        contractor_profile: true,
         kyc: true,
         wallet: true,
-        admin_profile:true,
-        permissions:true,
+        admin_profile: {
+          permissions:true
+        },
       },
     });
 

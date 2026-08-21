@@ -12,9 +12,9 @@ import {
   Unique,
   UpdateDateColumn,
 } from "typeorm";
-import { UserEntity } from "./user.entity";
 import { JobPostingEntity } from "./job_posting.entity";
 import { ApplicationResumeEntity } from "./resumes.entity";
+import { ServiceProviderEntity } from "./service_providers.entity";
 
 /* ------------------------------------------------
    FILE-LOCAL ENUM (NOT EXPORTED)
@@ -38,11 +38,11 @@ export class JobPostingApplicationEntity {
   /* ---------------- RELATIONS ---------------- */
 
   @Index()
-  @ManyToOne(() => UserEntity, (user) => user.job_posting_applications, {
+  @ManyToOne(() => ServiceProviderEntity, (serviceProvider) => serviceProvider.applications, {
     nullable: false,
   })
   @JoinColumn({ name: "applicant_id" })
-  applicant: UserEntity;
+  applicant: ServiceProviderEntity;
 
   @OneToMany(() => ApplicationResumeEntity, (resumes) => resumes.application, {
     nullable: false,

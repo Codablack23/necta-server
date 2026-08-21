@@ -3,7 +3,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { FundWalletDto, WithdrawFundDto } from './dto/fund-wallet.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { TransactionEntity, TransactionPurpose, TransactionType, UserType } from 'src/entities/transactions.entity';
+import { TransactionEntity, TransactionPurpose, TransactionType, WalletType } from 'src/entities/transactions.entity';
 import { WalletEntity } from 'src/entities/wallet.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { UserEntity } from 'src/entities/user.entity';
@@ -85,7 +85,7 @@ export class WalletService {
       amount: fundWalletDto.amount,
       wallet,
       purpose: TransactionPurpose.FUNDING,
-      userType: wallet.user.account_type as unknown as UserType,
+      userType: wallet.user.user_type as unknown as WalletType,
       type: TransactionType.CREDIT,
       currency: 'NGN',
     });
@@ -94,7 +94,7 @@ export class WalletService {
       amount: systemChargeAmount,
       wallet,
       purpose: TransactionPurpose.FUNDING,
-      userType: wallet.user.account_type as unknown as UserType,
+      userType: wallet.user.user_type as unknown as WalletType,
       type: TransactionType.DEBIT,
       currency: 'NGN',
     });
@@ -102,7 +102,7 @@ export class WalletService {
     const systemChargeTransaction = this.transactionRepository.create({
       amount: systemChargeAmount,
       purpose: TransactionPurpose.FUNDING,
-      userType: UserType.SYSTEM,
+      userType: WalletType.SYSTEM,
       type: TransactionType.CREDIT,
       currency: 'NGN',
     });
@@ -146,7 +146,7 @@ export class WalletService {
     amount: fundWalletDto.amount,
     wallet,
     purpose: TransactionPurpose.REFUND,
-    userType: wallet.user.account_type as unknown as UserType,
+    userType: wallet.user.user_type as unknown as WalletType,
     type: TransactionType.CREDIT,
     reference:fundWalletDto.txn_id,
     currency: 'NGN',
@@ -156,7 +156,7 @@ export class WalletService {
     amount: systemChargeAmount,
     wallet,
     purpose: TransactionPurpose.REFUND,
-    userType: wallet.user.account_type as unknown as UserType,
+    userType: wallet.user.user_type as unknown as WalletType,
     type: TransactionType.CREDIT,
     reference:fundWalletDto.txn_id,
     currency: 'NGN',
@@ -165,7 +165,7 @@ export class WalletService {
   const systemChargeRefundTransaction = this.transactionRepository.create({
     amount: systemChargeAmount,
     purpose: TransactionPurpose.REFUND,
-    userType: UserType.SYSTEM,
+    userType: WalletType.SYSTEM,
     type: TransactionType.DEBIT,
     reference:fundWalletDto.txn_id,
     currency: 'NGN',
@@ -224,7 +224,7 @@ export class WalletService {
       amount: withdrawDto.amount,
       wallet,
       purpose: TransactionPurpose.WITHDRAWAL,
-      userType: (wallet.user.account_type as unknown) as UserType,
+      userType: (wallet.user.user_type as unknown) as WalletType,
       type: TransactionType.DEBIT,
       currency: "NGN"
     });
@@ -232,7 +232,7 @@ export class WalletService {
       amount: charges,
       wallet,
       purpose: TransactionPurpose.CHARGE,
-      userType: UserType.SYSTEM,
+      userType: WalletType.SYSTEM,
       type: TransactionType.DEBIT,
       currency: "NGN"
     });

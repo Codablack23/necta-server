@@ -53,10 +53,6 @@ export class MessageEntity {
   @JoinColumn()
   sender: UserEntity;
 
-  @ManyToOne(() => UserEntity, (user) => user.received_messages)
-  @JoinColumn()
-  receiver: UserEntity;
-
   @OneToOne(() => MessageVoiceNoteEntity, (voiceNote) => voiceNote.message, {
     nullable: true,
   })

@@ -16,27 +16,23 @@ import {
 } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from 'src/entities/user.entity';
-import { In, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { AccountType, AuthUser, KycStatus } from 'src/types';
 import { ResponseProvider } from 'src/providers/response.provider';
 import { KycEntity } from 'src/entities/kyc.entity';
 import { Sanitizer } from 'src/providers/utils.provider';
 import {
+  AddBvnDto,
   AddClientPreferenceDto,
   AddSecurityDto,
   CompleteKycDto,
   SwitchStatusQuery,
 } from 'src/onboarding/dto/onboarding.dto';
-import { ClientEntity } from 'src/entities/client.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
 import * as bcrypt from 'bcrypt';
 import { UserLocationEntity } from 'src/entities/location.entity';
 import { AuthService } from 'src/auth/auth.services.ts';
-
-interface RepoMap {
-  [key: string]: Repository<WorkerEntity | ClientEntity | ContractorEntity>;
-}
 
 @Injectable()
 export class UserService {
@@ -45,8 +41,6 @@ export class UserService {
     private userRepository: Repository<UserEntity>,
     @InjectRepository(KycEntity)
     private kycRepository: Repository<KycEntity>,
-    @InjectRepository(ClientEntity)
-    private clientRepository: Repository<ClientEntity>,
     @InjectRepository(WorkerEntity)
     private workerRepository: Repository<WorkerEntity>,
     @InjectRepository(ContractorEntity)
@@ -62,9 +56,6 @@ export class UserService {
         id: user.id,
       },
       relations: {
-        client_profile: true,
-        contractor_profile: true,
-        worker_profile: true,
         kyc: true,
       },
     });
@@ -72,7 +63,6 @@ export class UserService {
     const profileData = {
       ...userProfile,
       is_verified: !!userProfile.kyc,
-      profile: userProfile.contractor_profile ?? userProfile.worker_profile,
     };
 
     const profile = Sanitizer.sanitizeObject(profileData, [
@@ -90,58 +80,77 @@ export class UserService {
     });
   }
 
+  async getProfileStatus(user: AuthUser) {
+  const userProfile = await this.userRepository.findOne({
+    where: {
+      id: user.id,
+    },
+    relations: {
+      kyc: true,
+    },
+  });
+
+  if (!userProfile) {
+    throw new NotFoundException('User not found');
+  }
+
+  const status = {
+    basic_information: Boolean(
+      userProfile.firstname &&
+        userProfile.lastname &&
+        userProfile.country &&
+        userProfile.phone_number,
+    ),
+
+    // Prefer checking VERIFIED if applicable
+    // kyc: userProfile.kyc?.status === KycStatus.VERIFIED,
+    kyc: Boolean(userProfile.kyc),
+
+    avatar: Boolean(userProfile.avatar),
+
+    location: Boolean(userProfile.location),
+  };
+
+  const totalSteps = Object.keys(status).length;
+  const completedSteps = Object.values(status).filter(Boolean).length;
+
+  const profileCompletionStatus = Math.round(
+    (completedSteps / totalSteps) * 100,
+  );
+
+  return ResponseProvider.getSuccessResponse({
+    data: {
+      total_completion_status: profileCompletionStatus,
+      completed_steps: completedSteps,
+      total_steps: totalSteps,
+      status,
+    },
+    message: 'Profile retrieved successfully',
+  });
+}
+
   async addClientProfile(userId: string) {
     const user = await this.userRepository.findOne({
       where: {
         id: userId,
       },
       relations: {
-        client_profile: true,
-        worker_profile: true,
-        contractor_profile: true,
         kyc: true,
       },
     });
 
-    if (user.account_type == AccountType.CLIENT || user.client_profile) {
-      throw new ForbiddenException(
-        ResponseProvider.getSuccessResponse({
-          message: 'You already have a client profile',
-        }),
-      );
-    }
+    console.log(user);
 
-    if (user.contractor_profile) {
-      const profile = await this.clientRepository.save(
-        this.clientRepository.create({
-          firstname: user.contractor_profile.firstname,
-          lastname: user.contractor_profile.lastname,
-          profile_picture: user.client_profile.profile_picture,
-          phone_number: user.contractor_profile.phone_number,
-          country: user.contractor_profile.country,
-          user,
-        }),
-      );
-
-      return ResponseProvider.getSuccessResponse({
-        data: { profile },
-        message: 'Client profile added successfully',
-      });
-    }
-
-    const profile = await this.clientRepository.save(
-      this.clientRepository.create({
-        firstname: user.worker_profile.firstname,
-        lastname: user.worker_profile.lastname,
-        profile_picture: user.worker_profile.profile_picture,
-        phone_number: user.worker_profile.phone_number,
-        country: user.worker_profile.country,
-        user,
-      }),
-    );
+    // if (user.account_type == AccountType.CLIENT) {
+    //   throw new ForbiddenException(
+    //     ResponseProvider.getSuccessResponse({
+    //       message: 'You already have a client profile',
+    //     }),
+    //   );
+    // }
 
     return ResponseProvider.getSuccessResponse({
-      data: { profile },
+      data: {},
       message: 'Client profile added successfully',
     });
   }
@@ -152,9 +161,10 @@ export class UserService {
         id: userId,
       },
       relations: {
-        client_profile: true,
-        contractor_profile: true,
-        worker_profile: true,
+        service_provider: {
+          skills: true,
+          licenses: true,
+        },
         kyc: true,
       },
     });
@@ -169,15 +179,11 @@ export class UserService {
 
     const allowedSwitchAccount = {
       [AccountType.CLIENT]: defaultAccount,
-      [AccountType.CONTRACTOR]: [AccountType.CONTRACTOR, ...defaultAccount],
-      [AccountType.WORKER]: [AccountType.WORKER, ...defaultAccount],
-      [AccountType.PENDING]: defaultAccount,
-      [AccountType.ADMIN]: [AccountType.ADMIN],
     };
 
     return ResponseProvider.getSuccessResponse({
       data: {
-        current_account_type:userProfile.account_type,
+        current_account_type: userProfile.user_type,
         allowed_switch_accounts: allowedSwitchAccount[query.account_type],
       },
       message: 'Profile Retrieved successfully',
@@ -251,6 +257,32 @@ export class UserService {
       message: 'KYC Updated successfully',
     });
   }
+  
+  async addBvn(userId: string, dto: AddBvnDto) {
+ 
+
+
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new UnauthorizedException(
+        ResponseProvider.getFailedResponse({
+          message:
+            'Sorry you are not logged in',
+        }),
+      );
+    }
+
+    user.bvn = dto.bvn
+
+    await this.userRepository.save(user)
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'BVN added successfully',
+    });
+  }
+
+
   async updateSecurityQuestion(
     userId: string,
     addSecurityQuestionDto: AddSecurityDto,
@@ -274,11 +306,11 @@ export class UserService {
     });
   }
   async update(user: AuthUser, updateUserDto: UpdateUserDto) {
-    const repo = this.getRepoMap(user);
+    const repo = this.userRepository;
 
     const profile = await repo.findOne({
       where: {
-        user: { id: user.id },
+        id: user.id,
       },
     });
 
@@ -306,11 +338,11 @@ export class UserService {
     user: AuthUser,
     updateProfilePicture: UpdateProfilePictureDto,
   ) {
-    const repo = this.getRepoMap(user);
+    const repo = this.userRepository;
 
     const profile = await repo.findOne({
       where: {
-        user: { id: user.id },
+        id: user.id,
       },
     });
 
@@ -318,13 +350,9 @@ export class UserService {
       throw new UnauthorizedException('User not authorized');
     }
 
-    // Only update fields that are defined (non-null/undefined)
-    for (const [key, value] of Object.entries(updateProfilePicture)) {
-      if (value !== undefined && value !== null) {
-        profile[key] = value;
-      }
-    }
+    profile.avatar = updateProfilePicture.profile_picture;
 
+    
     await repo.save(profile);
 
     return ResponseProvider.getSuccessResponse({
@@ -385,7 +413,7 @@ export class UserService {
     const seller = await this.userRepository.findOne({
       where: {
         id: sellerId,
-        account_type: In([AccountType.CONTRACTOR, AccountType.WORKER]),
+        // user_type: In([AccountType.CONTRACTOR, AccountType.WORKER]),
       },
     });
 
@@ -444,15 +472,13 @@ export class UserService {
     userId: string,
     preferenceDto: AddClientPreferenceDto,
   ) {
-    const client = await this.clientRepository.findOne({
+    const user = await this.userRepository.findOne({
       where: {
-        user: {
-          id: userId,
-        },
+        id: userId,
       },
     });
 
-    if (!client) {
+    if (!user) {
       throw new UnauthorizedException(
         ResponseProvider.getFailedResponse({
           message: 'You do not have a client profile',
@@ -460,13 +486,36 @@ export class UserService {
       );
     }
 
-    client.contractor_preference = preferenceDto.contractor_preference;
-    client.worker_preference = preferenceDto.worker_preference;
+    user.contractor_preference = preferenceDto.contractor_preference;
+    user.worker_preference = preferenceDto.worker_preference;
 
-    await this.clientRepository.save(client);
+    await this.userRepository.save(user);
 
     return ResponseProvider.getSuccessResponse({
       message: 'Preferences Updated successfully',
+    });
+  }
+  async getPreferences(userId: string) {
+    const user = await this.userRepository.findOne({
+      where: {
+        id: userId,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException(
+        ResponseProvider.getFailedResponse({
+          message: 'You do not have a client profile',
+        }),
+      );
+    }
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'Preferences Updated successfully',
+      data: {
+        contractor_preference: user.contractor_preference,
+        worker_preference: user.contractor_preference,
+      },
     });
   }
   async verifyPin(userId: string, verifyPinDto: VerifyPinDto) {
@@ -498,17 +547,6 @@ export class UserService {
     return ResponseProvider.getSuccessResponse({
       message: 'Pin Verified Successfully',
     });
-  }
-
-  private getRepoMap(user: AuthUser) {
-    const repoMap: RepoMap = {
-      [AccountType.CLIENT]: this.clientRepository,
-      [AccountType.WORKER]: this.workerRepository,
-      [AccountType.CONTRACTOR]: this.contractorRepository,
-    };
-
-    const repo = repoMap[user.account_type];
-    return repo;
   }
 
   remove(id: number) {

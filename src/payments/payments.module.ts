@@ -6,9 +6,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { PaymentEntity } from 'src/entities/payment.entity';
 import { UserEntity } from 'src/entities/user.entity';
 import { WalletModule } from 'src/wallet/wallet.module';
+import { JobOffersModule } from 'src/job-offers/job-offers.module';
 
 @Module({
-  imports:[
+  imports: [
+    JobOffersModule,
     TypeOrmModule.forFeature([
       PaymentEntity,
       UserEntity,

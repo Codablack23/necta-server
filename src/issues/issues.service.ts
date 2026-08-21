@@ -50,7 +50,6 @@ export class IssuesService {
     const issue = await this.issueRepo.save(newIssue);
 
     const conversationData = this.conversationRepo.create({
-      initiator: user,
       issue,
       type: ConversationType.ISSUE,
     });

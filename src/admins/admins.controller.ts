@@ -12,7 +12,7 @@ import { AdminListQueryDto, CreateAdminDto } from './dto/create-admin.dto';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { Roles, UserRoleGuard } from 'src/guards/auth/roles.guard';
 import { ApiBearerAuth } from '@nestjs/swagger';
-import { AccountType } from 'src/types';
+import { UserType } from 'src/types';
 
 @UseGuards(JwtAuthGuard, UserRoleGuard)
 @ApiBearerAuth()
@@ -20,7 +20,7 @@ import { AccountType } from 'src/types';
 export class AdminsController {
   constructor(private readonly adminService: AdminsService) {}
 
-  @Roles(AccountType.ADMIN)
+  @Roles(UserType.ADMIN)
   @Post('')
   createAdmin(@Body() dto: CreateAdminDto) {
     return this.adminService.createAdmin(dto);

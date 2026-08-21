@@ -14,12 +14,13 @@ import {
   AddProfilePictureDto,
   SelectAccountTypeDto,
   AddClientPreferenceDto,
-  AddLicenseDto
+  AddLicenseDto,
+  SelectProviderTypeDto
 } from './dto/onboarding.dto';
 import { OnboardingRequest } from './onboarding.type';
 import { AccountTypeGuard } from 'src/guards/onboarding/account-type.guard';
 import { OnboardingCompletedGuard } from 'src/guards/onboarding/completed.guard';
-import { AccountSelectedGuard, AddClientPreferenceGuard, PinGuard, ProfileGuard, ProfilePictureGuard, SecurityQuestionGuard, SelectEngineeringTypeGuard, SelectSkillsGuard } from 'src/guards/onboarding/steps.guard';
+import { AccountSelectedGuard, AddClientPreferenceGuard, ProfileGuard, ProfilePictureGuard, SelectEngineeringTypeGuard, SelectSkillsGuard } from 'src/guards/onboarding/steps.guard';
 import { ApiBearerAuth } from '@nestjs/swagger';
 
 @ApiBearerAuth()
@@ -28,6 +29,22 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 export class OnboardingController {
   constructor(private readonly onboardingService: OnboardingService) { }
   @Get()
+  getOnboarding(@Request() request: Request & { user: Omit<UserEntity, "password"> }) {
+
+    const user = request.user
+
+    const onboarding = this.onboardingService.getOnboardingStatus(user);
+    return ResponseProvider.getSuccessResponse({
+      data: {
+        user: {
+          ...request.user,
+          onboarding
+        }
+      }
+    });
+
+  }
+  @Get("status")
   getOnboardingStatus(@Request() request: Request & { user: Omit<UserEntity, "password"> }) {
 
     const user = request.user
@@ -54,15 +71,22 @@ export class OnboardingController {
   @Post("account-type")
   selectAccountType(@Body() selectAccountTypeDto: SelectAccountTypeDto, @Request() req: OnboardingRequest) {
     return this.onboardingService.selectAccountType(req.user.id,selectAccountTypeDto)
+  }
+  
+
+  @UseGuards(OnboardingCompletedGuard)
+  @Post("service-provider-type")
+  selectServiceProvider(@Body() dto: SelectProviderTypeDto, @Request() req: OnboardingRequest) {
+    return this.onboardingService.selectServiceProviderType(req.user.id,dto)
  }
 
-  @UseGuards(OnboardingCompletedGuard,AccountSelectedGuard,PinGuard)
+  @UseGuards(OnboardingCompletedGuard,AccountSelectedGuard)
   @Post("pin")
   addPin(@Body() addPin: AddPinDto, @Request() req: OnboardingRequest) {
     return this.onboardingService.addPin(req.user.id,addPin)
   }
 
-  @UseGuards(OnboardingCompletedGuard,AccountSelectedGuard,SecurityQuestionGuard)
+  @UseGuards()
   @Post("security-question")
   addSecurityQuestion(@Body() addSecurityQuestionDto: AddSecurityDto, @Request() req: OnboardingRequest) {
     return this.onboardingService.addSecurityQuestion(req.user,addSecurityQuestionDto)
@@ -96,9 +120,9 @@ export class OnboardingController {
   }
 
   @UseGuards(OnboardingCompletedGuard,AccountSelectedGuard,SelectEngineeringTypeGuard)
-  @Post("engineering-type")
+  @Post("expertise")
   updateEngineeringType(@Body() addEngineeringTypeDto: AddEngineeringTypeDto, @Request() req: OnboardingRequest) {
-    return this.onboardingService.addEngineeringType(req.user,addEngineeringTypeDto)
+    return this.onboardingService.addExpertise(req.user,addEngineeringTypeDto)
   }
 
   @UseGuards(OnboardingCompletedGuard,AccountSelectedGuard,SelectSkillsGuard)

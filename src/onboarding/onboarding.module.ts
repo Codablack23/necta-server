@@ -5,19 +5,21 @@ import { OnboardingController } from './onboarding.controller';
 import { OnboardingProvider } from 'src/providers/onboarding.provider';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserEntity } from 'src/entities/user.entity';
-import { ClientEntity } from 'src/entities/client.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
 import { KycEntity } from 'src/entities/kyc.entity';
+import { ServiceProviderEntity } from 'src/entities/service_providers.entity';
+import { ServiceProviderSkillEntity } from 'src/entities/service_provider_skill.entity';
 
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       UserEntity,
-      ClientEntity,
       WorkerEntity,
       ContractorEntity,
+      ServiceProviderEntity,
+      ServiceProviderSkillEntity,
       KycEntity
     ])
   ],

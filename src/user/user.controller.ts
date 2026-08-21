@@ -4,7 +4,7 @@ import { UserService } from './user.service';
 import { UpdatePasswordDto, UpdatePinDto, UpdateProfilePictureDto, UpdateUserDto, UpdateUserLocationDto, VerifyPinDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from 'src/guards/auth/jwt.guard';
 import { AuthRequest } from 'src/types';
-import { AddClientPreferenceDto, AddSecurityDto, CompleteKycDto, SwitchStatusQuery } from 'src/onboarding/dto/onboarding.dto';
+import { AddBvnDto, AddClientPreferenceDto, AddSecurityDto, CompleteKycDto, SwitchStatusQuery } from 'src/onboarding/dto/onboarding.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { SensitiveActionGuard } from 'src/guards/sensitive-actions';
 
@@ -19,6 +19,10 @@ export class UserController {
   @Get("me")
   getUserProfile(@Request() req: AuthRequest) {
     return this.userService.getProfile(req.user);
+  }
+  @Get("profile/status")
+  getProfileStatus(@Request() req: AuthRequest) {
+    return this.userService.getProfileStatus(req.user);
   }
 
   @Post("client-profile")
@@ -38,6 +42,10 @@ export class UserController {
   verifyKYC(@Body() completeKycDto: CompleteKycDto, @Request() req: AuthRequest) {
     return this.userService.updateKyc(req.user.id, completeKycDto);
   }
+  @Post('kyc')
+  addBvn(@Body() dto: AddBvnDto, @Request() req: AuthRequest) {
+    return this.userService.addBvn(req.user.id, dto);
+  }
 
   @Patch('me')
   updateProfile(@Body() updateUserDto: UpdateUserDto, @Request() req: AuthRequest) {
@@ -46,6 +54,11 @@ export class UserController {
 
   @Patch('profile-picture')
   updateProfilePicture(@Body() updateProfilePictureDto: UpdateProfilePictureDto, @Request() req: AuthRequest) {
+    return this.userService.updateProfilePicture(req.user, updateProfilePictureDto);
+  }
+  
+  @Patch('avatar')
+  updateAvatar(@Body() updateProfilePictureDto: UpdateProfilePictureDto, @Request() req: AuthRequest) {
     return this.userService.updateProfilePicture(req.user, updateProfilePictureDto);
   }
 
@@ -75,6 +88,10 @@ export class UserController {
   @Patch('pin')
   updatePin(@Body() updatePinDto: UpdatePinDto, @Request() req: AuthRequest) {
     return this.userService.changePin(req.user.id, updatePinDto);
+  }
+  @Get('preference')
+  getUserPreferences(@Request() req: AuthRequest) {
+    return this.userService.getPreferences(req.user.id);
   }
   @Patch('preference')
   updatePreferences(@Body() preference: AddClientPreferenceDto, @Request() req: AuthRequest) {
