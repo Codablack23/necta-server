@@ -33,6 +33,9 @@ export class TerminationRequestEntity {
 
   @Column("longtext")
   reason: string;
+  
+  @Column("longtext",{nullable:true})
+  comment?: string;
 
   // The user who initiated the termination
   @ManyToOne(() => UserEntity, (user) => user.termination_requests, {

@@ -22,6 +22,8 @@ export enum ServiceProviderType {
   PROFESSIONAL = 'PROFESSIONAL',
 }
 
+export const serviceProviderTypes = Object.values(ServiceProviderType)
+
 @Entity({ name: 'service_providers' })
 export class ServiceProviderEntity {
   @PrimaryGeneratedColumn('uuid')

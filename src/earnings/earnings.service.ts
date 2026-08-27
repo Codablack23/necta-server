@@ -4,13 +4,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 
 import { EarningEntity } from 'src/entities/earnings.entity';
 import { PayoutEntity, PayoutStatus } from 'src/entities/payout.entity';
 import { UserEntity } from 'src/entities/user.entity';
 
 import { CreateEarningDto, GetEarningsDto } from './dto/create-earning.dto';
+
 import { ResponseProvider } from 'src/providers/response.provider';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { NotificationScope } from 'src/entities/user-notification.entity';
@@ -29,6 +30,7 @@ export class EarningsService {
 
   /**
    * Internal only.
+   *
    * Creates an earning record.
    */
   async create(user: UserEntity, createEarningDto: CreateEarningDto) {
@@ -55,32 +57,76 @@ export class EarningsService {
   }
 
   /**
+   * Get total earnings for a user.
+   */
+  private async getTotalEarned(userId: string) {
+    const total = await this.earningRepository.sum('amount', {
+      user: {
+        id: userId,
+      },
+    });
+
+    return Number(total ?? 0) / 100;
+  }
+
+  /**
+   * Get total payouts for a user.
+   *
+   * Both pending and successful payouts are included because
+   * pending payouts have already been reserved from the balance.
+   */
+  private async getTotalPayouts(userId: string) {
+    const total = await this.payoutRepository.sum('amount', {
+      user: {
+        id: userId,
+      },
+      status: PayoutStatus.PENDING,
+    });
+
+    const successfulTotal = await this.payoutRepository.sum('amount', {
+      user: {
+        id: userId,
+      },
+      status: PayoutStatus.SUCCESS,
+    });
+
+    console.log({ pendingTotal: total, successfulTotal });
+
+    const payoutAmount = Number(total ?? 0) + Number(successfulTotal ?? 0);
+
+    return payoutAmount / 100;
+  }
+
+  /**
+   * Calculate the user's earning balance.
+   */
+  private async calculateBalance(userId: string) {
+    const [totalEarned, totalPayouts] = await Promise.all([
+      this.getTotalEarned(userId),
+      this.getTotalPayouts(userId),
+    ]);
+
+    const availableBalance = Math.max(totalEarned - totalPayouts, 0);
+
+    return {
+      totalEarned,
+      totalPayouts,
+      availableBalance,
+    };
+  }
+
+  /**
    * Get the user's available earnings balance.
    */
   async getBalance(userId: string) {
-    const earnings = await this.earningRepository
-      .createQueryBuilder('earning')
-      .select('COALESCE(SUM(earning.amount), 0)', 'total')
-      .where('earning.user_id = :userId', { userId })
-      .getRawOne();
-
-    const payouts = await this.payoutRepository
-      .createQueryBuilder('payout')
-      .select('COALESCE(SUM(payout.amount), 0)', 'total')
-      .where('payout.user_id = :userId', { userId })
-      .andWhere('payout.status IN (:...statuses)', {
-        statuses: [PayoutStatus.PENDING, PayoutStatus.SUCCESS],
-      })
-      .getRawOne();
-
-    const totalEarned = Number(earnings?.total ?? 0);
-    const totalPayouts = Number(payouts?.total ?? 0);
+    const { totalEarned, totalPayouts, availableBalance } =
+      await this.calculateBalance(userId);
 
     return ResponseProvider.getSuccessResponse({
       data: {
         total_earned: totalEarned,
         total_payouts: totalPayouts,
-        available_balance: Math.max(totalEarned - totalPayouts, 0),
+        available_balance: availableBalance,
       },
       message: 'Earnings balance retrieved successfully.',
     });
@@ -90,31 +136,26 @@ export class EarningsService {
    * Get earnings summary.
    */
   async getSummary(userId: string) {
-    const earnings = await this.earningRepository
-      .createQueryBuilder('earning')
-      .select('COUNT(earning.id)', 'count')
-      .addSelect('COALESCE(SUM(earning.amount), 0)', 'total')
-      .where('earning.user_id = :userId', { userId })
-      .getRawOne();
+    const [totalEarned, totalPayouts, earningCount] = await Promise.all([
+      this.getTotalEarned(userId),
+      this.getTotalPayouts(userId),
+      this.earningRepository.count({
+        where: {
+          user: {
+            id: userId,
+          },
+        },
+      }),
+    ]);
 
-    const payouts = await this.payoutRepository
-      .createQueryBuilder('payout')
-      .select('COALESCE(SUM(payout.amount), 0)', 'total')
-      .where('payout.user_id = :userId', { userId })
-      .andWhere('payout.status IN (:...statuses)', {
-        statuses: [PayoutStatus.PENDING, PayoutStatus.SUCCESS],
-      })
-      .getRawOne();
-
-    const totalEarned = Number(earnings?.total ?? 0);
-    const totalPayouts = Number(payouts?.total ?? 0);
+    const availableBalance = Math.max(totalEarned - totalPayouts, 0);
 
     return ResponseProvider.getSuccessResponse({
       data: {
         total_earned: totalEarned,
         total_payouts: totalPayouts,
-        available_balance: Math.max(totalEarned - totalPayouts, 0),
-        earning_count: Number(earnings?.count ?? 0),
+        available_balance: availableBalance,
+        earning_count: earningCount,
       },
       message: 'Earnings summary retrieved successfully.',
     });
@@ -124,30 +165,33 @@ export class EarningsService {
    * Get paginated earnings history.
    */
   async findAll(userId: string, query: GetEarningsDto) {
-    const page = query.page ?? 1;
-    const limit = query.limit ?? 20;
+    const page = Math.max(query.page ?? 1, 1);
 
-    const qb = this.earningRepository
-      .createQueryBuilder('earning')
-      .where('earning.user_id = :userId', {
-        userId,
-      })
-      .orderBy('earning.created_at', 'DESC')
-      .skip((page - 1) * limit)
-      .take(limit);
+    const limit = Math.min(Math.max(query.limit ?? 20, 1), 100);
+
+    const where: FindOptionsWhere<EarningEntity> = {
+      user: {
+        id: userId,
+      },
+    };
 
     if (query.source) {
-      qb.andWhere('earning.source = :source', {
-        source: query.source,
-      });
+      where.source = query.source;
     }
 
-    const [items, total] = await qb.getManyAndCount();
+    const [earnings, total] = await this.earningRepository.findAndCount({
+      where,
+      order: {
+        created_at: 'DESC',
+      },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
 
     return ResponseProvider.getSuccessResponse({
       data: {
-        items,
-        meta: {
+        earnings,
+        pagination: {
           page,
           limit,
           total,
@@ -189,7 +233,7 @@ export class EarningsService {
    * Create a payout request against available earnings.
    */
   async createPayout(user: UserEntity, amount: number) {
-    if (amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0) {
       throw new BadRequestException(
         ResponseProvider.generateFailedResponse(
           'Payout amount must be greater than zero.',
@@ -197,30 +241,7 @@ export class EarningsService {
       );
     }
 
-    const earnings = await this.earningRepository
-      .createQueryBuilder('earning')
-      .select('COALESCE(SUM(earning.amount), 0)', 'total')
-      .where('earning.user_id = :userId', {
-        userId: user.id,
-      })
-      .getRawOne();
-
-    const payouts = await this.payoutRepository
-      .createQueryBuilder('payout')
-      .select('COALESCE(SUM(payout.amount), 0)', 'total')
-      .where('payout.user_id = :userId', {
-        userId: user.id,
-      })
-      .andWhere('payout.status IN (:...statuses)', {
-        statuses: [PayoutStatus.PENDING, PayoutStatus.SUCCESS],
-      })
-      .getRawOne();
-
-    const totalEarned = Number(earnings?.total ?? 0);
-
-    const totalPayouts = Number(payouts?.total ?? 0);
-
-    const availableBalance = Math.max(totalEarned - totalPayouts, 0);
+    const { availableBalance } = await this.calculateBalance(user.id);
 
     if (amount > availableBalance) {
       throw new BadRequestException(
@@ -256,10 +277,11 @@ export class EarningsService {
       limit?: number;
     },
   ) {
-    const page = options?.page ?? 1;
+    const page = Math.max(options?.page ?? 1, 1);
+
     const limit = options?.limit ?? 20;
 
-    const [items, total] = await this.payoutRepository.findAndCount({
+    const [payouts, total] = await this.payoutRepository.findAndCount({
       where: {
         user: {
           id: userId,
@@ -268,14 +290,12 @@ export class EarningsService {
       order: {
         created_at: 'DESC',
       },
-      skip: (page - 1) * limit,
-      take: limit,
     });
 
     return ResponseProvider.getSuccessResponse({
       data: {
-        items,
-        meta: {
+        payouts,
+        pagination: {
           page,
           limit,
           total,

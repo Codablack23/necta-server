@@ -103,8 +103,8 @@ export class JobOffersController {
   
   @Post(':id/termination')
   @ApiOperation({ summary: 'Create a job offer termination request' })
-  createTerminationRequest(@Param('id') id: string, @Request() req: AuthRequest,@Body() terminationDto:JobTerminationDto) {
-    return this.jobOffersService.createJobOfferTermination(id, req.user.id,terminationDto.reason);
+  createTerminationRequest(@Param('id') id: string, @Request() req: AuthRequest,@Body() dto:JobTerminationDto) {
+    return this.jobOffersService.createJobOfferTermination(id, req.user.id,dto);
   }
   @Post(':id/termination/accept')
   @ApiOperation({ summary: 'Accept a job offer termination request ' })

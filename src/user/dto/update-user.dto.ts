@@ -89,13 +89,16 @@ export class VerifyPinDto {
   @Matches(/^\d{4}$/, { message: 'PIN must be 4 digits' })
   pin: string;
   
-  @ApiProperty({
-    example: "1234",
-    name: "pin",
-    type: "string"
+  @ApiPropertyOptional({
+    example: SensitiveActionType.CHANGE_PIN,
+    name: 'action',
+    enum: SensitiveActionType,
   })
-  @IsEnum(SensitiveActionType,{message:`actions can only be ${sensitiveActions.join("")}`})
-  action: SensitiveActionType;
+  @IsOptional()
+  @IsEnum(SensitiveActionType, {
+    message: `Action can only be ${sensitiveActions.join(', ')}`,
+  })
+  action?: SensitiveActionType;
 }
 
 export class UpdateUserLocationDto {

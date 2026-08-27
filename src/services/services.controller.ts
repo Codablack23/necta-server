@@ -36,14 +36,16 @@ import { AddServiceAccount } from 'src/onboarding/dto/onboarding.dto';
 export class ServicesController {
   constructor(private readonly servicesService: ServicesService) {}
 
+  @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth()
   @Get()
   @ApiOperation({ summary: 'Get all services (workers & contractors)' })
   @ApiResponse({
     status: 200,
     description: 'List of services retrieved successfully.',
   })
-  async getServices(@Query() query: ServiceListQuery) {
-    return this.servicesService.getAllServices(query);
+  async getServices(@Query() query: ServiceListQuery,@Request() req:AuthRequest) {
+    return this.servicesService.getAllServices(req.user.id,query);
   }
 
 

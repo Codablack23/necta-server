@@ -1,18 +1,20 @@
 /* eslint-disable prettier/prettier */
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, In, Like, Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, FindOptionsWhere, In, Not, Repository } from 'typeorm';
 
 import { UserEntity } from 'src/entities/user.entity';
 import { WorkerEntity } from 'src/entities/worker.entity';
 import { ContractorEntity } from 'src/entities/contractor.entity';
 import { WorkerJobsEntity } from 'src/entities/works.entity';
 import { ResponseProvider } from 'src/providers/response.provider';
-import { JobOfferStatus, KycStatus, ServiceListQuery } from 'src/types';
+import { AccountType, JobOfferStatus, ServiceListQuery } from 'src/types';
 import { WorkerSeeder } from '../seeders/seeders.services';
 
 import {
@@ -24,13 +26,20 @@ import { ConversationEntity } from 'src/entities/conversations.entity';
 import { WorkerReviews } from 'src/entities/reviews.entity';
 import { JobOffersEntity } from 'src/entities/offers.entity';
 import { AddServiceAccount } from 'src/onboarding/dto/onboarding.dto';
-import { ServiceProviderEntity, ServiceProviderType } from 'src/entities/service_providers.entity';
+import {
+  ServiceProviderEntity,
+  ServiceProviderType,
+} from 'src/entities/service_providers.entity';
+import { ServiceProviderSkillEntity } from 'src/entities/service_provider_skill.entity';
 
 @Injectable()
 export class ServicesService {
   constructor(
     @InjectRepository(UserEntity)
     private userRepo: Repository<UserEntity>,
+
+    @InjectRepository(ServiceProviderSkillEntity)
+    private serviceProviderSkillRepo: Repository<ServiceProviderSkillEntity>,
 
     @InjectRepository(WorkerEntity)
     private workerRepo: Repository<WorkerEntity>,
@@ -43,7 +52,7 @@ export class ServicesService {
 
     @InjectRepository(JobOffersEntity)
     private jobOfferRepo: Repository<JobOffersEntity>,
-    
+
     @InjectRepository(ServiceProviderEntity)
     private serviceProviderRepo: Repository<ServiceProviderEntity>,
 
@@ -54,12 +63,15 @@ export class ServicesService {
     private workerReviewRepo: Repository<WorkerReviews>,
 
     private readonly workerSeeder: WorkerSeeder,
+
+    @InjectDataSource()
+    private dataSource: DataSource,
   ) {}
 
   /**
    * Retrieves all worker and contractor services with their profiles and reviews.
    */
-  async getAllServices(query: ServiceListQuery) {
+  async getAllServices(userId:string,query: ServiceListQuery) {
     // Use a fallback for search_query to avoid issues with undefined
     const search = query.search_query ? query.search_query.toLowerCase() : '';
     const whereQuery: FindOptionsWhere<ServiceProviderEntity>[] = [];
@@ -68,22 +80,25 @@ export class ServicesService {
       // account_type: In([AccountType.CONTRACTOR, AccountType.WORKER]),
     };
 
-   
-
     // --- General search ---
     if (query.search_query) {
-      whereQuery.push(
-        { ...base, },
-      );
+      whereQuery.push({ ...base });
     }
 
     const serviceProviders = await this.serviceProviderRepo.find({
+
+      where: {
+        user: {
+          id:Not(userId)
+        }
+      },
+
       relations: {
         user: {
-          kyc:true,
+          kyc: true,
         },
         skills: true,
-        licenses:true
+        licenses: true,
       },
     });
 
@@ -102,7 +117,7 @@ export class ServicesService {
 
       return {
         ...serviceProvider,
-        is_verified:!!serviceProvider.user.kyc?.status,
+        is_verified: !!serviceProvider.user?.kyc?.status,
         job_percentage_completion: percentageCompletion,
       };
     });
@@ -113,7 +128,7 @@ export class ServicesService {
     );
 
     return ResponseProvider.getSuccessResponse({
-      data: { service_providers:services },
+      data: { service_providers: services },
       message: 'Services retrieved successfully',
     });
   }
@@ -123,30 +138,34 @@ export class ServicesService {
    * @param id User ID
    */
   async getServiceDetails(id: string, userId: string) {
-
     const serviceProvider = await this.serviceProviderRepo.findOne({
       where: {
         id,
+        user: {
+          id:Not(userId)
+        }
       },
       relations: {
         user: {
-          kyc:true
+          kyc: true,
         },
         skills: true,
       },
     });
 
     if (!serviceProvider) {
-      throw new NotFoundException('Service provider not found or has been deleted');
+      throw new NotFoundException(
+        'Service provider not found or has been deleted',
+      );
     }
 
     const conversation = await this.conversationRepo.findOne({
       where: {
         participants: {
           user: {
-            id:In([userId,serviceProvider.user.id])
-          }
-        }
+            id: In([userId, serviceProvider.user.id]),
+          },
+        },
       },
     });
 
@@ -185,169 +204,103 @@ export class ServicesService {
     };
 
     return ResponseProvider.getSuccessResponse({
-      data: { service_provider:provider },
+      data: { service_provider: provider },
       message: 'Service provider details retrieved successfully',
     });
   }
+  async addServiceProfile(userId: string, dto: AddServiceAccount) {
+    const user = await this.userRepo.findOne({
+      where: { id: userId },
+      relations: {
+        service_provider: {
+          skills: true,
+        },
+      },
+    });
 
-async addServiceProfile(userId: string, dto: AddServiceAccount) {
-  // const allowedAccountTypes = [
-  //   AccountType.CONTRACTOR,
-  //   AccountType.WORKER,
-  // ];
+    if (!user) {
+      throw new UnauthorizedException(
+        ResponseProvider.generateFailedResponse('Sorry you are not logged in'),
+      );
+    }
 
-  // const user = await this.userRepo.findOne({
-  //   where: { id: userId },
-  //   relations: {
-  //     client_profile: true,
-  //     worker_profile: true,
-  //     contractor_profile: true,
-  //   },
-  // });
+    if (user.service_provider) {
+      throw new ForbiddenException(
+        ResponseProvider.generateFailedResponse(
+          'You already have a service provider account',
+        ),
+      );
+    }
 
-  // if (!user) {
-  //   throw new UnauthorizedException(
-  //     ResponseProvider.generateFailedResponse(
-  //       "Sorry you are not logged in",
-  //     ),
-  //   );
-  // }
+    if (
+      dto.service_provider_type === ServiceProviderType.PROFESSIONAL &&
+      !dto.expertise
+    ) {
+      throw new BadRequestException(
+        ResponseProvider.generateFailedResponse(
+          'Expertise is required when switching to an experienced professional',
+        ),
+      );
+    }
 
-  // // =========================
-  // // VALIDATION: allowed types
-  // // =========================
-  // const isServiceType = allowedAccountTypes.includes(dto.account_type);
+    if (
+      dto.service_provider_type === ServiceProviderType.WORKER &&
+      !dto.skills?.length
+    ) {
+      throw new BadRequestException(
+        ResponseProvider.generateFailedResponse(
+          'Skills are required when switching to a skilled worker',
+        ),
+      );
+    }
 
-  // if (!isServiceType) {
-  //   throw new BadRequestException(
-  //     ResponseProvider.generateFailedResponse(
-  //       `Service account type can only be ${allowedAccountTypes.join(
-  //         " or ",
-  //       )}`,
-  //     ),
-  //   );
-  // }
+    const serviceProvider = await this.dataSource.transaction(
+      async (manager) => {
+        const serviceProviderRepo = manager.getRepository(
+          ServiceProviderEntity,
+        );
 
-  // // =========================
-  // // VALIDATION: existing profile
-  // // =========================
-  // const hasServiceProfile = !!(
-  //   user.contractor_profile || user.worker_profile
-  // );
+        const skillsRepo = manager.getRepository(ServiceProviderSkillEntity);
 
-  // if (hasServiceProfile) {
-  //   throw new BadRequestException(
-  //     ResponseProvider.generateFailedResponse(
-  //       `You already have a service account`,
-  //     ),
-  //   );
-  // }
+        const userRepo = manager.getRepository(UserEntity);
 
-  // console.log({hasServiceProfile,user})
+        user.account_type = AccountType.SERVICE_PROVIDER;
 
-  // // =========================
-  // // DOMAIN VALIDATION
-  // // =========================
+        const newUser = await userRepo.save(user);
 
-  // if (dto.account_type === AccountType.CONTRACTOR) {
-  //   if (
-  //     !dto.engineering_type ||
-  //     dto.engineering_type.trim().length === 0
-  //   ) {
-  //     throw new BadRequestException(
-  //       ResponseProvider.generateFailedResponse(
-  //         "Engineering type is required for contractor accounts",
-  //       ),
-  //     );
-  //   }
-  // }
+        const serviceProvider = serviceProviderRepo.create({
+          type: dto.service_provider_type,
+          user: newUser,
+          expertise:
+            dto.service_provider_type === ServiceProviderType.PROFESSIONAL
+              ? dto.expertise
+              : undefined,
+        });
 
-  // if (dto.account_type == AccountType.WORKER) {
-  //   if (!dto.skills || !Array.isArray(dto.skills)) {
-  //     throw new BadRequestException(
-  //       ResponseProvider.generateFailedResponse(
-  //         "Skills are required for worker accounts",
-  //       ),
-  //     );
-  //   }
+        await serviceProviderRepo.save(serviceProvider);
 
-  //   if (dto.skills.length < 3) {
-  //     throw new BadRequestException(
-  //       ResponseProvider.generateFailedResponse(
-  //         "Please provide at least 3 skills",
-  //       ),
-  //     );
-  //   }
+        if (dto.service_provider_type === ServiceProviderType.WORKER) {
+          const skills = dto.skills!.map((name) =>
+            skillsRepo.create({
+              name,
+              service_provider: serviceProvider,
+            }),
+          );
 
-  //   const invalidSkill = dto.skills.some(
-  //     (s) => typeof s !== "string" || s.trim().length === 0,
-  //   );
+          await skillsRepo.save(skills);
+        }
 
-  //   if (invalidSkill) {
-  //     throw new BadRequestException(
-  //       ResponseProvider.generateFailedResponse(
-  //         "All skills must be valid non-empty strings",
-  //       ),
-  //     );
-  //   }
-  // }
+        return serviceProvider;
+      },
+    );
 
-  // // =========================
-  // // CREATE PROFILE
-  // // =========================
-
-  // let profile: any;
-
-  // if (dto.account_type == AccountType.CONTRACTOR) {
-  //   const contractor = this.contractorRepo.create({
-  //     user,
-  //     engineering_type: dto.engineering_type,
-  //   });
-
-  //   profile = await this.contractorRepo.save(contractor);
-  //   user. = profile;
-
-  // }
-
-  // if (dto.account_type === AccountType.WORKER) {
-  //   const workerProfile = this.workerRepo.create({
-  //     firstname: user.client_profile?.firstname,
-  //     lastname: user.client_profile?.lastname,
-  //     phone_number: user.client_profile?.phone_number,
-  //     country: user.client_profile?.country,
-  //     profile_picture: user.client_profile?.profile_picture,
-  //     user,
-  //     skills: dto.skills,
-  //   });
-
-  //   profile = await this.workerRepo.save(workerProfile);
-  //   user.worker_profile = profile;
-  // }
-
-  // // =========================
-  // // UPDATE USER
-  // // =========================
-
-
-  // console.log(profile)
-
-  // user.account_type = dto.account_type;
-  // await this.userRepo.save(user);
-
-  // =========================
-  // RESPONSE
-  // =========================
-
-  return ResponseProvider.getSuccessResponse({
-    message:
-      dto.service_provider_type === ServiceProviderType.PROFESSIONAL
-        ? "Experienced professional profile created successfully"
-        : "Worker profile created successfully",
-    data: {
-      
-    },
-  });
-}
+    return ResponseProvider.getSuccessResponse({
+      message: 'Service provider account created successfully',
+      data: {
+        service_provider: serviceProvider,
+      },
+    });
+  }
 
   /**
    * Retrieves detailed info for a specific service by user ID.
@@ -361,17 +314,14 @@ async addServiceProfile(userId: string, dto: AddServiceAccount) {
         },
       },
       relations: {
-        sender: {
-        },
+        sender: {},
       },
     });
 
     const reviews = reviewsRes.map((item) => {
       return {
         ...item,
-        sender: {
-         
-        },
+        sender: {},
       };
     });
 
@@ -398,12 +348,12 @@ async addServiceProfile(userId: string, dto: AddServiceAccount) {
   private async findProfile(userId: string) {
     const [worker, contractor] = await Promise.all([
       this.workerRepo.findOne({
-        where: {  id: userId },
-        relations: { },
+        where: { id: userId },
+        relations: {},
       }),
       this.contractorRepo.findOne({
-        where: {  id: userId } ,
-        relations: {  },
+        where: { id: userId },
+        relations: {},
       }),
     ]);
     return { worker, contractor };

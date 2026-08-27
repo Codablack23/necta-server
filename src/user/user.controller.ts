@@ -101,5 +101,10 @@ export class UserController {
   verifyPin(@Body() updatePinDto: VerifyPinDto, @Request() req: AuthRequest) {
     return this.userService.verifyPin(req.user.id, updatePinDto);
   }
+  
+  @Post('pin/verify')
+  verifyUserPin(@Body() updatePinDto: VerifyPinDto, @Request() req: AuthRequest) {
+    return this.userService.verifyPin(req.user.id, updatePinDto);
+  }
 
 }

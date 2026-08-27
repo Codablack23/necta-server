@@ -391,7 +391,11 @@ export class JobPostingsService {
         sender: {
           kyc: true,
         },
+        skills: true,
         applications: true,
+      },
+      order: {
+        created_at: 'DESC',
       },
     });
 

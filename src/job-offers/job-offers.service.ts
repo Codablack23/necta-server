@@ -7,7 +7,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { CreateJobOfferDto } from './dto/create-job-offer.dto';
-import { ReviewJobDto, UpdateJobOfferDto } from './dto/update-job-offer.dto';
+import {
+  JobTerminationDto,
+  ReviewJobDto,
+  UpdateJobOfferDto,
+} from './dto/update-job-offer.dto';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { JobOffersEntity } from 'src/entities/offers.entity';
 import { DataSource, FindOptionsWhere, In, Like, Repository } from 'typeorm';
@@ -121,7 +125,7 @@ export class JobOffersService {
     const projectFiles = createJobOfferDto.project_files ?? [];
 
     const jobOffer = await this.dataSource.transaction(async (manager) => {
-    const jobLocationRepo = manager.getRepository(JobLocationEntity);
+      const jobLocationRepo = manager.getRepository(JobLocationEntity);
 
       /*
        * Create Job Offer
@@ -225,15 +229,15 @@ export class JobOffersService {
   }
 
   private getDerivedJobOfferStatus(jobOffer: JobOffersEntity): string {
-    const termination = jobOffer.termination_request;
-    if (termination) {
-      if (termination.status === TerminationStatus.ACCEPTED)
-        return 'TERMINATED';
-      if (termination.status === TerminationStatus.PENDING)
-        return 'TERMINATION_REQUESTED';
-    }
+    // const termination = jobOffer.termination_request;
+    // if (termination) {
+    //   if (termination.status === TerminationStatus.ACCEPTED)
+    //     return 'TERMINATED';
+    //   if (termination.status === TerminationStatus.PENDING)
+    //     return 'TERMINATION_REQUESTED';
+    // }
 
-    if (jobOffer.disputes?.length) return 'DISPUTED';
+    // if (jobOffer.disputes?.length) return 'DISPUTED';
     return jobOffer.status;
   }
 
@@ -411,174 +415,171 @@ export class JobOffersService {
     return jobOffer;
   }
 
-async update(
-  id: string,
-  updateJobOfferDto: UpdateJobOfferDto,
-  userId: string,
-) {
-  const jobOffer = await this.getJobOffer(userId, id);
+  async update(
+    id: string,
+    updateJobOfferDto: UpdateJobOfferDto,
+    userId: string,
+  ) {
+    const jobOffer = await this.getJobOffer(userId, id);
 
-  return this.dataSource.transaction(async (manager) => {
-    const jobLocationRepo = manager.getRepository(JobLocationEntity);
+    return this.dataSource.transaction(async (manager) => {
+      const jobLocationRepo = manager.getRepository(JobLocationEntity);
 
-    const {
-      milestones,
-      project_files,
-      service_provider_id,
-      start_date,
-      end_date,
-      location,
-      ...data
-    } = updateJobOfferDto;
+      const {
+        milestones,
+        project_files,
+        service_provider_id,
+        start_date,
+        end_date,
+        location,
+        ...data
+      } = updateJobOfferDto;
 
-    // ----------------------------------------
-    // Update service provider
-    // ----------------------------------------
+      // ----------------------------------------
+      // Update service provider
+      // ----------------------------------------
 
-    if (service_provider_id !== undefined) {
-      const serviceProvider = await manager.findOneBy(
-        ServiceProviderEntity,
-        {
+      if (service_provider_id !== undefined) {
+        const serviceProvider = await manager.findOneBy(ServiceProviderEntity, {
           id: service_provider_id,
-        },
-      );
+        });
 
-      if (!serviceProvider) {
-        throw new NotFoundException(
-          ResponseProvider.getFailedResponse({
-            message: 'Service provider not found.',
-          }),
-        );
+        if (!serviceProvider) {
+          throw new NotFoundException(
+            ResponseProvider.getFailedResponse({
+              message: 'Service provider not found.',
+            }),
+          );
+        }
+
+        jobOffer.service_provider = serviceProvider;
       }
 
-      jobOffer.service_provider = serviceProvider;
-    }
+      // ----------------------------------------
+      // Update job offer fields
+      // ----------------------------------------
 
-    // ----------------------------------------
-    // Update job offer fields
-    // ----------------------------------------
+      Object.assign(jobOffer, {
+        ...data,
 
-    Object.assign(jobOffer, {
-      ...data,
+        ...(start_date !== undefined && {
+          start_date: new Date(start_date),
+        }),
 
-      ...(start_date !== undefined && {
-        start_date: new Date(start_date),
-      }),
+        ...(end_date !== undefined && {
+          end_date: new Date(end_date),
+        }),
+      });
 
-      ...(end_date !== undefined && {
-        end_date: new Date(end_date),
-      }),
-    });
+      // ----------------------------------------
+      // Replace location
+      // ----------------------------------------
 
-    // ----------------------------------------
-    // Replace location
-    // ----------------------------------------
+      if (location !== undefined) {
+        const oldLocation = jobOffer.location;
 
-    if (location !== undefined) {
-      const oldLocation = jobOffer.location;
+        // First remove the FK reference from job_offers
+        jobOffer.location = null;
 
-      // First remove the FK reference from job_offers
-      jobOffer.location = null;
+        await manager.save(JobOffersEntity, jobOffer);
 
+        // Now the old location is no longer referenced
+        if (oldLocation) {
+          await jobLocationRepo.remove(oldLocation);
+        }
+
+        // Create the new location
+        const newLocation = jobLocationRepo.create({
+          ...location,
+        });
+
+        const savedLocation = await jobLocationRepo.save(newLocation);
+
+        // Attach the new location to the offer
+        jobOffer.location = savedLocation;
+      }
+
+      // Save the offer with all normal field changes
       await manager.save(JobOffersEntity, jobOffer);
 
-      // Now the old location is no longer referenced
-      if (oldLocation) {
-        await jobLocationRepo.remove(oldLocation);
+      // ----------------------------------------
+      // Replace milestones
+      // ----------------------------------------
+
+      if (milestones !== undefined) {
+        await manager.delete(MilestoneEntity, {
+          job_offer: {
+            id: jobOffer.id,
+          },
+        });
+
+        if (milestones.length > 0) {
+          const milestoneEntities = milestones.map((milestone) =>
+            manager.create(MilestoneEntity, {
+              budget: milestone.budget,
+              start_date: new Date(milestone.start_date),
+              end_date: new Date(milestone.end_date),
+              description: milestone.description,
+              job_offer: jobOffer,
+            }),
+          );
+
+          await manager.save(MilestoneEntity, milestoneEntities);
+        }
       }
 
-      // Create the new location
-      const newLocation = jobLocationRepo.create({
-        ...location,
-      });
+      // ----------------------------------------
+      // Replace project files
+      // ----------------------------------------
 
-      const savedLocation = await jobLocationRepo.save(newLocation);
+      if (project_files !== undefined) {
+        await manager.delete(ProjectFileEntity, {
+          job_offer: {
+            id: jobOffer.id,
+          },
+        });
 
-      // Attach the new location to the offer
-      jobOffer.location = savedLocation;
-    }
+        if (project_files.length > 0) {
+          const projectFileEntities = project_files.map((file) =>
+            manager.create(ProjectFileEntity, {
+              file_type: file.file_type,
+              type: file.type,
+              file_name: file.file_name,
+              file_size: file.file_size,
+              file_duration: file.file_duration,
+              file_url: file.file_url,
+              job_offer: jobOffer,
+            }),
+          );
 
-    // Save the offer with all normal field changes
-    await manager.save(JobOffersEntity, jobOffer);
+          await manager.save(ProjectFileEntity, projectFileEntities);
+        }
+      }
 
-    // ----------------------------------------
-    // Replace milestones
-    // ----------------------------------------
+      // ----------------------------------------
+      // Return updated offer
+      // ----------------------------------------
 
-    if (milestones !== undefined) {
-      await manager.delete(MilestoneEntity, {
-        job_offer: {
+      const updatedJobOffer = await manager.findOne(JobOffersEntity, {
+        where: {
           id: jobOffer.id,
+        },
+        relations: {
+          location: true,
+          milestones: true,
+          project_files: true,
+          service_provider: true,
         },
       });
 
-      if (milestones.length > 0) {
-        const milestoneEntities = milestones.map((milestone) =>
-          manager.create(MilestoneEntity, {
-            budget: milestone.budget,
-            start_date: new Date(milestone.start_date),
-            end_date: new Date(milestone.end_date),
-            description: milestone.description,
-            job_offer: jobOffer,
-          }),
-        );
-
-        await manager.save(MilestoneEntity, milestoneEntities);
-      }
-    }
-
-    // ----------------------------------------
-    // Replace project files
-    // ----------------------------------------
-
-    if (project_files !== undefined) {
-      await manager.delete(ProjectFileEntity, {
-        job_offer: {
-          id: jobOffer.id,
+      return ResponseProvider.getSuccessResponse({
+        message: 'Job offer updated successfully.',
+        data: {
+          job_offer: updatedJobOffer,
         },
       });
-
-      if (project_files.length > 0) {
-        const projectFileEntities = project_files.map((file) =>
-          manager.create(ProjectFileEntity, {
-            file_type: file.file_type,
-            type: file.type,
-            file_name: file.file_name,
-            file_size: file.file_size,
-            file_duration: file.file_duration,
-            file_url: file.file_url,
-            job_offer: jobOffer,
-          }),
-        );
-
-        await manager.save(ProjectFileEntity, projectFileEntities);
-      }
-    }
-
-    // ----------------------------------------
-    // Return updated offer
-    // ----------------------------------------
-
-    const updatedJobOffer = await manager.findOne(JobOffersEntity, {
-      where: {
-        id: jobOffer.id,
-      },
-      relations: {
-        location: true,
-        milestones: true,
-        project_files: true,
-        service_provider: true,
-      },
     });
-
-    return ResponseProvider.getSuccessResponse({
-      message: 'Job offer updated successfully.',
-      data: {
-        job_offer: updatedJobOffer,
-      },
-    });
-  });
-}
+  }
 
   async rejectOffer(id: string, userId: string) {
     const jobOffer = await this.jobOfferRepository.findOne({
@@ -701,8 +702,8 @@ async update(
           wallet: true,
         },
         service_provider: {
-          user:true
-        }
+          user: true,
+        },
       },
     });
 
@@ -1041,23 +1042,33 @@ async update(
       message: 'Job Offer Cancelled successfully',
     });
   }
-  async createJobOfferTermination(id: string, userId: string, reason: string) {
+  async createJobOfferTermination(
+    id: string,
+    userId: string,
+    dto: JobTerminationDto,
+  ) {
     const user = await this.userRepository.findOne({
       where: {
         id: userId,
       },
     });
 
-    if (!user)
+    if (!user) {
       throw new UnauthorizedException(
         ResponseProvider.getFailedResponse({
           message: 'Sorry you are not logged in',
         }),
       );
+    }
 
     const jobOffer = await this.jobOfferRepository.findOne({
       where: [
-        { id, sender: { id: userId } },
+        {
+          id,
+          sender: {
+            id: userId,
+          },
+        },
         {
           id,
           service_provider: {
@@ -1084,9 +1095,13 @@ async update(
         }),
       );
     }
+
     if (jobOffer.status !== JobOfferStatus.IN_PROGRESS) {
       throw new ForbiddenException(
-        'You cannot terminate this offer. Only Ongoing job offers can be terminated.',
+        ResponseProvider.getFailedResponse({
+          message:
+            'You cannot terminate this offer. Only ongoing job offers can be terminated.',
+        }),
       );
     }
 
@@ -1094,13 +1109,14 @@ async update(
       throw new ForbiddenException(
         ResponseProvider.getFailedResponse({
           message:
-            'An ongoing termination request already exist, Please wait for the other party to accept or decline',
+            'An ongoing termination request already exists. Please wait for the other party to accept or decline it.',
         }),
       );
     }
 
     const newTerminationRequest = this.terminationRequestRepo.create({
-      reason,
+      reason: dto.reason,
+      comment: dto.comment,
       job_offer: jobOffer,
       sender: user,
     });
@@ -1110,8 +1126,41 @@ async update(
     );
 
     jobOffer.termination_request = terminationRequest;
+    
 
     await this.jobOfferRepository.save(jobOffer);
+
+    /**
+     * Notify the other party.
+     *
+     * If the job sender initiated the termination,
+     * notify the service provider.
+     *
+     * If the service provider initiated the termination,
+     * notify the job sender.
+     */
+    const isSender = jobOffer.sender.id === userId;
+
+    const recipient = isSender
+      ? jobOffer.service_provider.user
+      : jobOffer.sender;
+
+    const initiatorName = `${user.firstname} ${user.lastname ?? ''}`.trim();
+
+    const notificationMessage = [
+      `${initiatorName} has requested to terminate the ongoing job.`,
+      `Reason: ${dto.reason}`,
+      dto.comment ? `Comment: ${dto.comment}` : null,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    void this.notificationService.createNotification(recipient, {
+      title: 'Job Termination Request',
+      scope: NotificationScope.JOB_OFFER,
+      message: notificationMessage,
+      resource_id: jobOffer.id,
+    });
 
     return ResponseProvider.getSuccessResponse({
       data: {
@@ -1120,182 +1169,230 @@ async update(
       message: 'Termination request sent successfully',
     });
   }
-  async acceptTerminationRequest(id: string, userId: string) {
-    const user = await this.userRepository.findOne({
-      where: {
-        id: userId,
-      },
-    });
+async acceptTerminationRequest(id: string, userId: string) {
+  const user = await this.userRepository.findOne({
+    where: {
+      id: userId,
+    },
+  });
 
-    if (!user)
-      throw new UnauthorizedException(
-        ResponseProvider.getFailedResponse({
-          message: 'Sorry you are not logged in',
-        }),
-      );
+  if (!user)
+    throw new UnauthorizedException(
+      ResponseProvider.getFailedResponse({
+        message: 'Sorry you are not logged in',
+      }),
+    );
 
-    const jobOffer = await this.jobOfferRepository.findOne({
-      where: [
-        { id, sender: { id: userId } },
-        {
-          id,
-          service_provider: {
-            user: {
-              id: userId,
-            },
+  const jobOffer = await this.jobOfferRepository.findOne({
+    where: [
+      { id, sender: { id: userId } },
+      {
+        id,
+        service_provider: {
+          user: {
+            id: userId,
           },
         },
-      ],
-      relations: {
+      },
+    ],
+    relations: {
+      sender: true,
+      service_provider: {
+        user: true,
+      },
+      termination_request: {
         sender: true,
-        service_provider: {
-          user: true,
-        },
-        termination_request: {
-          sender: true,
-        },
       },
-    });
+    },
+  });
 
-    const termination_request = jobOffer.termination_request;
-
-    if (!termination_request) {
-      throw new ForbiddenException(
-        'A termination request does not exist, Please create one if you no longer wish to continue',
-      );
-    }
-    if (termination_request.status != TerminationStatus.PENDING) {
-      throw new ForbiddenException(
-        'Only pending termination request can be accepted',
-      );
-    }
-
-    if (termination_request.sender.id == userId) {
-      throw new ForbiddenException(
-        ResponseProvider.getFailedResponse({
-          message:
-            'Sorry you are not allowed to accept a termination request initiated by you',
-        }),
-      );
-    }
-
-    termination_request.status = TerminationStatus.ACCEPTED;
-    jobOffer.status = JobOfferStatus.CANCELLED;
-
-    await this.terminationRequestRepo.save(termination_request);
-    await this.jobOfferRepository.save(jobOffer);
-    await this.reverseOfferTransactions(userId, jobOffer.project_budget);
-
-    return ResponseProvider.getSuccessResponse({
-      data: {
-        termination_request,
-      },
-      message: 'Termination request accepted successfully',
-    });
+  if (!jobOffer) {
+    throw new ForbiddenException(
+      ResponseProvider.getFailedResponse({
+        message:
+          'You cannot accept this termination request. It may not exist or you are not authorized to act on it.',
+      }),
+    );
   }
+
+  const termination_request = jobOffer.termination_request;
+
+  if (!termination_request) {
+    throw new ForbiddenException(
+      'A termination request does not exist, Please create one if you no longer wish to continue',
+    );
+  }
+
+  if (termination_request.status !== TerminationStatus.PENDING) {
+    throw new ForbiddenException(
+      'Only pending termination request can be accepted',
+    );
+  }
+
+  if (termination_request.sender.id === userId) {
+    throw new ForbiddenException(
+      ResponseProvider.getFailedResponse({
+        message:
+          'Sorry you are not allowed to accept a termination request initiated by you',
+      }),
+    );
+  }
+
+  termination_request.status = TerminationStatus.ACCEPTED;
+  jobOffer.status = JobOfferStatus.CANCELLED;
+
+  await this.terminationRequestRepo.save(termination_request);
+  await this.jobOfferRepository.save(jobOffer);
+
+  await this.reverseOfferTransactions(
+    userId,
+    jobOffer.project_budget,
+  );
+
+  // Notify the person who initiated the termination request
+  void this.notificationService.createNotification(
+    termination_request.sender,
+    {
+      title: 'Termination Request Accepted',
+      scope: NotificationScope.JOB_OFFER,
+      message: `${user.firstname} ${user.lastname} accepted your termination request. Reason: ${termination_request.reason}`,
+      resource_id: jobOffer.id,
+    },
+  );
+
+  return ResponseProvider.getSuccessResponse({
+    data: {
+      termination_request,
+    },
+    message: 'Termination request accepted successfully',
+  });
+}
   async rejectTerminationRequest(id: string, userId: string) {
-    const user = await this.userRepository.findOne({
-      where: {
-        id: userId,
-      },
-    });
+  const user = await this.userRepository.findOne({
+    where: {
+      id: userId,
+    },
+  });
 
-    if (!user)
-      throw new UnauthorizedException(
-        ResponseProvider.getFailedResponse({
-          message: 'Sorry you are not logged in',
-        }),
-      );
+  if (!user)
+    throw new UnauthorizedException(
+      ResponseProvider.getFailedResponse({
+        message: 'Sorry you are not logged in',
+      }),
+    );
 
-    const jobOffer = await this.jobOfferRepository.findOne({
-      where: [
-        { id, sender: { id: userId } },
-        {
-          id,
-          service_provider: {
-            user: {
-              id: userId,
-            },
+  const jobOffer = await this.jobOfferRepository.findOne({
+    where: [
+      { id, sender: { id: userId } },
+      {
+        id,
+        service_provider: {
+          user: {
+            id: userId,
           },
         },
-      ],
-      relations: {
+      },
+    ],
+    relations: {
+      sender: true,
+      service_provider: {
+        user: true,
+      },
+      termination_request: {
         sender: true,
-        service_provider: {
-          user: true,
-        },
-        termination_request: {
-          sender: true,
-        },
       },
-    });
+    },
+  });
 
-    const termination_request = jobOffer.termination_request;
-
-    if (!termination_request) {
-      throw new ForbiddenException(
-        'A termination request does not exist, Please create one if you no longer wish to continue',
-      );
-    }
-
-    if (termination_request.status != TerminationStatus.PENDING) {
-      throw new ForbiddenException(
-        'Only pending termination request can be accepted',
-      );
-    }
-
-    if (termination_request.sender.id == userId) {
-      throw new ForbiddenException(
-        ResponseProvider.getFailedResponse({
-          message:
-            'Sorry you are not allowed to reject a termination request initiated by you',
-        }),
-      );
-    }
-
-    termination_request.status = TerminationStatus.REJECTED;
-
-    const newIssue = this.issueRepo.create({
-      type: IssueType.JOB_OFFER_DISPUTE,
-      user,
-    });
-
-    const issue = await this.issueRepo.save(newIssue);
-
-    const issueConversations = [
-      this.conversationRepository.create({
-        issue,
+  if (!jobOffer) {
+    throw new ForbiddenException(
+      ResponseProvider.getFailedResponse({
+        message:
+          'You cannot reject this termination request. It may not exist or you are not authorized to act on it.',
       }),
-      this.conversationRepository.create({
-        issue,
-      }),
-    ];
-
-    await this.conversationRepository.save(issueConversations);
-
-    const newDispute = this.disputeRepo.create({
-      job_offer: jobOffer,
-      issue,
-      sender:
-        jobOffer.sender.id == userId
-          ? jobOffer.service_provider
-          : jobOffer.sender,
-      receiver:
-        jobOffer.sender.id != userId
-          ? jobOffer.service_provider
-          : jobOffer.sender,
-    });
-
-    await this.disputeRepo.save(newDispute);
-    await this.terminationRequestRepo.save(termination_request);
-
-    return ResponseProvider.getSuccessResponse({
-      data: {
-        termination_request,
-      },
-      message: 'Termination request accepted successfully',
-    });
+    );
   }
+
+  const termination_request = jobOffer.termination_request;
+
+  if (!termination_request) {
+    throw new ForbiddenException(
+      'A termination request does not exist, Please create one if you no longer wish to continue',
+    );
+  }
+
+  if (termination_request.status !== TerminationStatus.PENDING) {
+    throw new ForbiddenException(
+      'Only pending termination requests can be rejected',
+    );
+  }
+
+  if (termination_request.sender.id === userId) {
+    throw new ForbiddenException(
+      ResponseProvider.getFailedResponse({
+        message:
+          'Sorry you are not allowed to reject a termination request initiated by you',
+      }),
+    );
+  }
+
+  termination_request.status = TerminationStatus.REJECTED;
+
+  const newIssue = this.issueRepo.create({
+    type: IssueType.JOB_OFFER_DISPUTE,
+    user,
+  });
+
+  const issue = await this.issueRepo.save(newIssue);
+
+  const issueConversations = [
+    this.conversationRepository.create({
+      issue,
+    }),
+    this.conversationRepository.create({
+      issue,
+    }),
+  ];
+
+  await this.conversationRepository.save(issueConversations);
+
+  const newDispute = this.disputeRepo.create({
+    job_offer: jobOffer,
+    issue,
+    sender:
+      jobOffer.sender.id === userId
+        ? jobOffer.service_provider
+        : jobOffer.sender,
+    receiver:
+      jobOffer.sender.id !== userId
+        ? jobOffer.service_provider
+        : jobOffer.sender,
+  });
+
+  await this.disputeRepo.save(newDispute);
+
+  await this.terminationRequestRepo.save(
+    termination_request,
+  );
+
+  // Notify the person who initiated the termination request
+  void this.notificationService.createNotification(
+    termination_request.sender,
+    {
+      title: 'Termination Request Rejected',
+      scope: NotificationScope.JOB_OFFER,
+      message: `${user.firstname} ${user.lastname} rejected your termination request. Reason: ${termination_request.reason}. A dispute has been opened for this job offer.`,
+      resource_id: jobOffer.id,
+    },
+  );
+
+  return ResponseProvider.getSuccessResponse({
+    data: {
+      termination_request,
+    },
+    message: 'Termination request rejected successfully',
+  });
+}
 
   private async reverseOfferTransactions(
     userId: string,
