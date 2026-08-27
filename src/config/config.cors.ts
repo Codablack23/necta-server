@@ -8,7 +8,7 @@ const CORS_WHITELIST = [
   'https://payflow-web-sooty.vercel.app',
   'https://paeflow.com',
   'https://payflow-web-sooty.vercel.app',
-  'https://necta-sable.vercel.app/',
+  'https://necta-sable.vercel.app',
 ];
 
 const validateCors: CustomOrigin = (origin, callback) => {
