@@ -5,11 +5,11 @@ export class MailTemplateProvider {
   // Brand Config
   // ======================================================
 
-  private static companyName = 'Lokson';
+  private static companyName = 'Necta';
   private static primaryColor = 'rgba(23, 76, 182, 1)';
 
   // ✅ Replace with your real hosted logo URL
-  private static logoUrl = 'https://nectere-admin.vercel.app/logo.png';
+  private static logoUrl ='https://necta-sable.vercel.app/logo/theme-full-square-logo.png';
 
   // ======================================================
   // Core Layout Wrapper

@@ -18,6 +18,7 @@ import { AccountType, JobOfferStatus, ServiceListQuery } from 'src/types';
 import { WorkerSeeder } from '../seeders/seeders.services';
 
 import {
+  AddLicenseDto,
   AddPastJobDto,
   AddServiceBannerDto,
   AddServiceDescriptionDto,
@@ -31,6 +32,7 @@ import {
   ServiceProviderType,
 } from 'src/entities/service_providers.entity';
 import { ServiceProviderSkillEntity } from 'src/entities/service_provider_skill.entity';
+import { ProfessionalLicenseEntity } from 'src/entities/license.entity';
 
 @Injectable()
 export class ServicesService {
@@ -52,6 +54,9 @@ export class ServicesService {
 
     @InjectRepository(JobOffersEntity)
     private jobOfferRepo: Repository<JobOffersEntity>,
+    
+    @InjectRepository(ProfessionalLicenseEntity)
+    private licenseRepo: Repository<ProfessionalLicenseEntity>,
 
     @InjectRepository(ServiceProviderEntity)
     private serviceProviderRepo: Repository<ServiceProviderEntity>,
@@ -73,7 +78,7 @@ export class ServicesService {
    */
   async getAllServices(userId:string,query: ServiceListQuery) {
     // Use a fallback for search_query to avoid issues with undefined
-    const search = query.search_query ? query.search_query.toLowerCase() : '';
+    // const search = query.search_query ? query.search_query.toLowerCase() : '';
     const whereQuery: FindOptionsWhere<ServiceProviderEntity>[] = [];
 
     const base = {
@@ -424,6 +429,55 @@ export class ServicesService {
       dto.banner_url,
       'Banner added successfully',
     );
+  } 
+  
+  /**
+   * Adds a service banner to the user's profile.
+   */
+  async addLicense(userId: string, dto: AddLicenseDto) {
+    const serviceProvider = await this.serviceProviderRepo.findOne({
+      where: {
+        user: {
+         id:userId
+        }
+      
+      },
+      relations: {
+        licenses:true
+      }
+   })
+
+    if (!serviceProvider) {
+      throw new ForbiddenException(ResponseProvider.generateFailedResponse("Sorry you do not have a service provider account"))
+    }
+
+    if (serviceProvider.licenses.length) {
+      throw new ForbiddenException(
+        ResponseProvider.generateFailedResponse(
+          'Sorry you have a already added your licenses, please edit on your profile',
+        ),
+      );
+      
+    }
+
+    const licenses = await this.licenseRepo.save(
+      dto.licenses.map((item) => this.licenseRepo.create({
+        ...item,
+        service_provider:serviceProvider,
+      })),
+    );
+
+
+    return ResponseProvider.getSuccessResponse({
+      message: "Licenses Added successfully",
+      data: {
+        licenses
+      }
+    })
+
+
+
+
   }
 
   /**

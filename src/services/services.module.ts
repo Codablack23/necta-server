@@ -16,6 +16,7 @@ import { WorkerReviews } from 'src/entities/reviews.entity';
 import { JobOffersEntity } from 'src/entities/offers.entity';
 import { ServiceProviderEntity } from 'src/entities/service_providers.entity';
 import { ServiceProviderSkillEntity } from 'src/entities/service_provider_skill.entity';
+import { ProfessionalLicenseEntity } from 'src/entities/license.entity';
 
 @Module({
   imports:[
@@ -30,6 +31,7 @@ import { ServiceProviderSkillEntity } from 'src/entities/service_provider_skill.
       WorkerReviews,
       JobOffersEntity,
       ServiceProviderSkillEntity,
+      ProfessionalLicenseEntity,
       WalletEntity,
       ServiceProviderEntity,
     ])

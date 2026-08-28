@@ -23,7 +23,7 @@ export class ProfessionalLicenseEntity {
     @Column("longtext")
     file_url: string;
 
-    @Column("bigint")
+    @Column("int")
     file_size: number;
 
     @ManyToOne(() => ServiceProviderEntity, (serviceProvider) => serviceProvider.licenses)

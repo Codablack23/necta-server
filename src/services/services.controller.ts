@@ -22,6 +22,7 @@ import {
 
 import { ServicesService } from './services.service';
 import {
+  AddLicenseDto,
   AddPastJobDto,
   AddServiceBannerDto,
   AddServiceDescriptionDto,
@@ -105,6 +106,19 @@ export class ServicesController {
     @Request() req: AuthRequest,
   ) {
     return this.servicesService.addServiceBanner(req.user.id, dto);
+  } 
+  
+  @UseGuards(JwtAuthGuard)
+  @Post('license')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Add service banner for worker or contractor' })
+  @ApiBody({ type: AddServiceBannerDto })
+  @ApiResponse({ status: 201, description: 'Banner added successfully.' })
+  async addLicense(
+    @Body() dto: AddLicenseDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.servicesService.addLicense(req.user.id, dto);
   }
 
   @UseGuards(JwtAuthGuard)
