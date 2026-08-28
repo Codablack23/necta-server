@@ -33,7 +33,6 @@ export class MailTemplateProvider {
 
           <!-- Header -->
           <div style="
-            background: ${this.primaryColor};
             padding: 28px;
             text-align: center;
           ">
@@ -48,16 +47,6 @@ export class MailTemplateProvider {
                 object-fit: contain;
               "
             />
-
-            <!-- Company Name -->
-            <div style="
-              color: white;
-              font-size: 18px;
-              font-weight: 700;
-              letter-spacing: 0.5px;
-            ">
-              ${this.companyName}
-            </div>
           </div>
 
           <!-- Body -->
