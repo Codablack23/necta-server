@@ -9,7 +9,7 @@ export class MailTemplateProvider {
   private static primaryColor = 'rgba(23, 76, 182, 1)';
 
   // ✅ Replace with your real hosted logo URL
-  private static logoUrl ='https://necta-sable.vercel.app/logo/theme-full-square-logo.png';
+  private static logoUrl ='https://necta-sable.vercel.app/logo/light-full-logo.png';
 
   // ======================================================
   // Core Layout Wrapper
