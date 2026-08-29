@@ -9,7 +9,8 @@ export class MailTemplateProvider {
   private static primaryColor = 'rgba(23, 76, 182, 1)';
 
   // ✅ Replace with your real hosted logo URL
-  private static logoUrl ='https://necta-sable.vercel.app/logo/light-full-logo.png';
+  private static logoUrl =
+    'https://necta-sable.vercel.app/logo/light-full-logo.png';
 
   // ======================================================
   // Core Layout Wrapper
@@ -22,16 +23,8 @@ export class MailTemplateProvider {
         background-color: #f5f7fb;
         padding: 45px 0;
       ">
-        <div style="
-          max-width: 620px;
-          margin: auto;
-          background: #ffffff;
-          border-radius: 16px;
-          overflow: hidden;
-          box-shadow: 0px 6px 20px rgba(0,0,0,0.08);
-        ">
 
-          <!-- Header -->
+       <!-- Header -->
           <div style="
             padding: 28px;
             text-align: center;
@@ -48,6 +41,15 @@ export class MailTemplateProvider {
               "
             />
           </div>
+
+        <div style="
+          max-width: 620px;
+          margin: auto;
+          background: #ffffff;
+          border-radius: 16px;
+          overflow: hidden;
+          box-shadow: 0px 6px 20px rgba(0,0,0,0.08);
+        ">
 
           <!-- Body -->
           <div style="
