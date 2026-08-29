@@ -6,10 +6,9 @@ export class MailTemplateProvider {
   // ======================================================
 
   private static companyName = 'Necta';
-
   private static primaryColor = 'rgba(23, 76, 182, 1)';
-  private static primaryDark = '#123F96';
 
+  // ✅ Replace with your real hosted logo URL
   private static logoUrl =
     'https://necta-sable.vercel.app/logo/light-full-logo.png';
 
@@ -19,161 +18,62 @@ export class MailTemplateProvider {
 
   private static layout(content: string) {
     return `
-      <!DOCTYPE html>
-      <html lang="en">
-        <head>
-          <meta charset="UTF-8" />
-          <meta
-            name="viewport"
-            content="width=device-width, initial-scale=1.0"
-          />
-          <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+      <div style="
+        font-family: Arial, sans-serif;
+        background-color: #f5f7fb;
+        padding: 45px 0;
+      ">
 
-          <title>${this.companyName}</title>
-        </head>
+       <!-- Header -->
+          <div style="
+            padding: 28px;
+            text-align: center;
+          ">
 
-        <body style="
-          margin: 0;
-          padding: 0;
-          width: 100%;
-          background-color: #f4f7fb;
-          font-family: Arial, Helvetica, sans-serif;
-          color: #1f2937;
+            <!-- Logo -->
+            <img
+              src="${this.logoUrl}"
+              alt="${this.companyName} Logo"
+              style="
+                height: 48px;
+                margin-bottom: 10px;
+                object-fit: contain;
+              "
+            />
+          </div>
+
+        <div style="
+          max-width: 620px;
+          margin: auto;
+          background: #ffffff;
+          border-radius: 16px;
+          overflow: hidden;
+          box-shadow: 0px 6px 20px rgba(0,0,0,0.08);
         ">
 
-          <!-- Main Wrapper -->
-          <table
-            role="presentation"
-            width="100%"
-            cellspacing="0"
-            cellpadding="0"
-            border="0"
-            style="
-              width: 100%;
-              background-color: #f4f7fb;
-              margin: 0;
-              padding: 0;
-            "
-          >
-            <tr>
-              <td align="center" style="padding: 40px 16px;">
+          <!-- Body -->
+          <div style="
+            padding: 35px;
+            font-size: 15px;
+            color: #222;
+            line-height: 1.7;
+          ">
+            ${content}
+          </div>
 
-                <!-- Email Container -->
-                <table
-                  role="presentation"
-                  width="620"
-                  cellspacing="0"
-                  cellpadding="0"
-                  border="0"
-                  style="
-                    width: 100%;
-                    max-width: 620px;
-                    background-color: #ffffff;
-                    border-radius: 18px;
-                    overflow: hidden;
-                    border: 1px solid #e7ebf2;
-                  "
-                >
+          <!-- Footer -->
+          <div style="
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #777;
+            border-top: 1px solid #eee;
+          ">
+            © ${new Date().getFullYear()} ${this.companyName}. All rights reserved.
+          </div>
 
-                  <!-- Header -->
-                  <tr>
-                    <td
-                      align="center"
-                      style="
-                        padding: 32px 30px 26px;
-                        background-color: #ffffff;
-                      "
-                    >
-                      <img
-                        src="${this.logoUrl}"
-                        alt="${this.companyName}"
-                        style="
-                          display: block;
-                          height: 46px;
-                          max-width: 220px;
-                          width: auto;
-                          margin: 0 auto;
-                          border: 0;
-                          outline: none;
-                          text-decoration: none;
-                        "
-                      />
-                    </td>
-                  </tr>
-
-                  <!-- Brand Accent -->
-                  <tr>
-                    <td
-                      style="
-                        height: 4px;
-                        line-height: 4px;
-                        font-size: 0;
-                        background-color: ${this.primaryColor};
-                      "
-                    >
-                      &nbsp;
-                    </td>
-                  </tr>
-
-                  <!-- Body -->
-                  <tr>
-                    <td
-                      style="
-                        padding: 38px 38px 34px;
-                        font-size: 15px;
-                        line-height: 1.7;
-                        color: #374151;
-                      "
-                    >
-                      ${content}
-                    </td>
-                  </tr>
-
-                  <!-- Footer -->
-                  <tr>
-                    <td
-                      align="center"
-                      style="
-                        padding: 24px 30px;
-                        background-color: #fafbfc;
-                        border-top: 1px solid #edf0f4;
-                      "
-                    >
-                      <p style="
-                        margin: 0 0 8px;
-                        font-size: 12px;
-                        line-height: 18px;
-                        color: #8a94a6;
-                      ">
-                        © ${new Date().getFullYear()} ${this.companyName}.
-                        All rights reserved.
-                      </p>
-
-                      <p style="
-                        margin: 0;
-                        font-size: 11px;
-                        line-height: 17px;
-                        color: #a0a8b5;
-                      ">
-                        This is an automated email. Please do not reply directly
-                        to this message.
-                      </p>
-                    </td>
-                  </tr>
-
-                </table>
-
-                <!-- Bottom Spacing -->
-                <div style="height: 20px; line-height: 20px;">
-                  &nbsp;
-                </div>
-
-              </td>
-            </tr>
-          </table>
-
-        </body>
-      </html>
+        </div>
+      </div>
     `;
   }
 
@@ -183,86 +83,37 @@ export class MailTemplateProvider {
 
   private static button(label: string, link: string) {
     return `
-      <table
-        role="presentation"
-        cellspacing="0"
-        cellpadding="0"
-        border="0"
-        style="margin-top: 26px;"
-      >
-        <tr>
-          <td
-            align="center"
-            style="
-              border-radius: 10px;
-              background-color: ${this.primaryColor};
-            "
-          >
-            <a
-              href="${link}"
-              target="_blank"
-              style="
-                display: inline-block;
-                padding: 14px 26px;
-                border-radius: 10px;
-                background-color: ${this.primaryColor};
-                color: #ffffff;
-                text-decoration: none;
-                font-size: 14px;
-                line-height: 20px;
-                font-weight: 700;
-              "
-            >
-              ${label}
-            </a>
-          </td>
-        </tr>
-      </table>
+      <a href="${link}" style="
+        display: inline-block;
+        margin-top: 22px;
+        padding: 13px 24px;
+        background: ${this.primaryColor};
+        color: white;
+        text-decoration: none;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 14px;
+      ">
+        ${label}
+      </a>
     `;
   }
 
   private static infoBox(rows: { label: string; value: string }[]) {
     return `
       <div style="
-        margin: 24px 0;
-        padding: 18px 20px;
-        background-color: #f6f8fc;
-        border: 1px solid #e7ebf2;
+        background: #f4f6fb;
+        padding: 16px;
         border-radius: 12px;
+        margin: 18px 0;
+        font-size: 14px;
       ">
         ${rows
           .map(
-            (row, index) => `
-              <div style="
-                ${
-                  index !== rows.length - 1
-                    ? 'padding-bottom: 13px; margin-bottom: 13px; border-bottom: 1px solid #e5e9f0;'
-                    : ''
-                }
-              ">
-                <p style="
-                  margin: 0 0 3px;
-                  font-size: 11px;
-                  line-height: 16px;
-                  color: #8a94a6;
-                  text-transform: uppercase;
-                  letter-spacing: 0.5px;
-                  font-weight: 700;
-                ">
-                  ${row.label}
-                </p>
-
-                <p style="
-                  margin: 0;
-                  font-size: 14px;
-                  line-height: 20px;
-                  color: #1f2937;
-                  font-weight: 600;
-                  word-break: break-word;
-                ">
-                  ${row.value}
-                </p>
-              </div>
+            (row) => `
+              <p style="margin: 6px 0;">
+                <strong>${row.label}:</strong> ${row.value}
+              </p>
             `,
           )
           .join('')}
@@ -270,102 +121,8 @@ export class MailTemplateProvider {
     `;
   }
 
-  private static heading(title: string, subtitle?: string) {
-    return `
-      <div style="margin-bottom: 24px;">
-        <h1 style="
-          margin: 0 0 8px;
-          font-size: 24px;
-          line-height: 32px;
-          color: #172033;
-          font-weight: 700;
-          letter-spacing: -0.3px;
-        ">
-          ${title}
-        </h1>
-
-        ${
-          subtitle
-            ? `
-              <p style="
-                margin: 0;
-                font-size: 14px;
-                line-height: 21px;
-                color: #7b8494;
-              ">
-                ${subtitle}
-              </p>
-            `
-            : ''
-        }
-      </div>
-    `;
-  }
-
-  private static greeting(firstname?: string) {
-    return `
-      <p style="
-        margin: 0 0 16px;
-        font-size: 15px;
-        line-height: 24px;
-        color: #374151;
-      ">
-        Hi${firstname ? ` ${firstname}` : ''},
-      </p>
-    `;
-  }
-
-  private static signature() {
-    return `
-      <p style="
-        margin: 30px 0 0;
-        font-size: 14px;
-        line-height: 22px;
-        color: #667085;
-      ">
-        Regards,<br />
-        <strong style="color: #1f2937;">
-          The ${this.companyName} Team
-        </strong>
-      </p>
-    `;
-  }
-
-  private static alertBox(
-    message: string,
-    type: 'warning' | 'info' = 'warning',
-  ) {
-    const background = type === 'warning' ? '#fff8ed' : '#eef5ff';
-
-    const border = type === 'warning' ? '#f7d9a4' : '#cfe0ff';
-
-    const text = type === 'warning' ? '#9a6700' : '#174cb6';
-
-    const icon = type === 'warning' ? '⚠️' : 'ℹ️';
-
-    return `
-      <div style="
-        margin: 24px 0;
-        padding: 14px 16px;
-        background-color: ${background};
-        border: 1px solid ${border};
-        border-radius: 10px;
-      ">
-        <p style="
-          margin: 0;
-          font-size: 13px;
-          line-height: 20px;
-          color: ${text};
-          font-weight: 600;
-        ">
-          ${icon}&nbsp; ${message}
-        </p>
-      </div>
-    `;
-  }
-
   // ======================================================
-  // Welcome Admin Email
+  // ✅ TEMPLATE METHODS
   // ======================================================
 
   /**
@@ -381,69 +138,53 @@ export class MailTemplateProvider {
     const { firstname, email, temporaryPassword, loginUrl } = data;
 
     const body = `
-      ${this.heading(
-        `Welcome${firstname ? `, ${firstname}` : ''}! 🎉`,
-        `Your administrator account is ready.`,
-      )}
+      <h2 style="margin: 0 0 12px 0;">
+        Welcome${firstname ? `, ${firstname}` : ''} 🎉
+      </h2>
 
-      ${this.greeting(firstname)}
-
-      <p style="
-        margin: 0 0 18px;
-        font-size: 15px;
-        line-height: 24px;
-        color: #374151;
-      ">
+      <p>
         You have been successfully added as an
-        <strong style="color: #172033;">Administrator</strong>
-        on the
-        <strong style="color: ${this.primaryColor};">
-          ${this.companyName}
-        </strong>
-        platform.
+        <strong>Administrator</strong> on the
+        <strong>${this.companyName}</strong> platform.
       </p>
 
-      <p style="
-        margin: 0;
-        font-size: 15px;
-        line-height: 24px;
-        color: #374151;
-      ">
-        Use the temporary credentials below to access your account.
+      <p>
+        Below are your temporary login credentials:
       </p>
 
       ${this.infoBox([
-        { label: 'Email Address', value: email },
+        { label: 'Email', value: email },
         { label: 'Temporary Password', value: temporaryPassword },
       ])}
 
-      ${this.alertBox(
-        'For your security, you must change your password immediately after your first login.',
-        'warning',
-      )}
+      <p style="
+        color: #d40000;
+        font-weight: bold;
+        margin-top: 15px;
+      ">
+        ⚠️ Important: You must change your password immediately after your first login.
+      </p>
 
       ${this.button('Login to Dashboard', loginUrl)}
 
-      <p style="
-        margin: 26px 0 0;
-        font-size: 13px;
-        line-height: 21px;
-        color: #7b8494;
-      ">
-        If you did not expect this invitation, you can safely ignore this
-        email or contact our support team.
+      <p style="margin-top: 28px;">
+        If you did not expect this invitation, please ignore this email or contact support.
       </p>
 
-      ${this.signature()}
+      <p style="margin-top: 18px;">
+        Regards,<br/>
+        <strong>The ${this.companyName} Team</strong>
+      </p>
     `;
 
     return this.layout(body);
   }
 
   // ======================================================
-  // OTP Verification Email
+  // Future Templates (Add Later)
   // ======================================================
 
+  // static passwordReset() {}
   /**
    * OTP Verification Email
    * Used for login, password reset, email verification, etc.
@@ -451,7 +192,7 @@ export class MailTemplateProvider {
   static otpVerification(data: {
     firstname?: string;
     otp: string;
-    purpose?: string;
+    purpose?: string; // e.g. "login", "password reset"
     expiryMinutes?: number;
   }) {
     const {
@@ -461,89 +202,55 @@ export class MailTemplateProvider {
       expiryMinutes = 10,
     } = data;
 
-    const formattedPurpose = purpose.charAt(0).toUpperCase() + purpose.slice(1);
-
     const body = `
-      ${this.heading(
-        `${formattedPurpose} Code`,
-        `Use this one-time code to continue.`,
-      )}
+    <h2 style="margin: 0 0 12px 0;">
+      ${purpose.charAt(0).toUpperCase() + purpose.slice(1)} Code 🔐
+    </h2>
 
-      ${this.greeting(firstname)}
+    <p>
+      Hi ${firstname ? ` ${firstname}` : 'User'},
+    </p>
 
-      <p style="
-        margin: 0;
-        font-size: 15px;
-        line-height: 24px;
-        color: #374151;
-      ">
-        Use the verification code below to complete your
-        <strong>${purpose}</strong> process on
-        <strong style="color: ${this.primaryColor};">
-          ${this.companyName}
-        </strong>.
-      </p>
+    <p>
+      Use the OTP below to complete your ${purpose} process on
+      <strong>${this.companyName}</strong>.
+    </p>
 
-      <!-- OTP -->
-      <div style="
-        margin: 28px 0 12px;
-        padding: 22px 20px;
-        text-align: center;
-        background-color: #f5f8ff;
-        border: 1px solid #dce7fb;
-        border-radius: 14px;
-      ">
-        <p style="
-          margin: 0 0 8px;
-          font-size: 11px;
-          line-height: 16px;
-          color: #7b8494;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-          font-weight: 700;
-        ">
-          One-Time Password
-        </p>
+    <!-- OTP Box -->
+    <div style="
+      margin: 25px 0;
+      text-align: center;
+      background: #f4f6fb;
+      padding: 22px;
+      border-radius: 12px;
+      letter-spacing: 6px;
+      font-size: 26px;
+      font-weight: 800;
+      color: ${this.primaryColor};
+    ">
+      ${otp}
+    </div>
 
-        <p style="
-          margin: 0;
-          font-size: 30px;
-          line-height: 38px;
-          letter-spacing: 8px;
-          font-weight: 800;
-          color: ${this.primaryColor};
-        ">
-          ${otp}
-        </p>
-      </div>
+    <p style="text-align: center; font-size: 13px; color: #555;">
+      This code expires in <strong>${expiryMinutes} minutes</strong>.
+    </p>
 
-      <p style="
-        margin: 0;
-        text-align: center;
-        font-size: 12px;
-        line-height: 20px;
-        color: #7b8494;
-      ">
-        This code expires in
-        <strong style="color: #374151;">
-          ${expiryMinutes} minutes
-        </strong>.
-      </p>
+    <p style="
+      color: #d40000;
+      font-weight: bold;
+      margin-top: 18px;
+    ">
+      ⚠️ If you did not request this code, please ignore this email or secure your account immediately.
+    </p>
 
-      ${this.alertBox(
-        'If you did not request this code, please ignore this email and secure your account if necessary.',
-        'warning',
-      )}
-
-      ${this.signature()}
-    `;
+    <p style="margin-top: 28px;">
+      Regards,<br/>
+      <strong>The ${this.companyName} Team</strong>
+    </p>
+  `;
 
     return this.layout(body);
   }
-
-  // ======================================================
-  // Generic Notification Email
-  // ======================================================
 
   /**
    * Generic Notification Email
@@ -560,16 +267,15 @@ export class MailTemplateProvider {
     const { firstname, title, message, actionLabel, actionUrl, details } = data;
 
     const body = `
-      ${this.heading(title)}
+      <h2 style="margin: 0 0 12px 0;">
+        ${title}
+      </h2>
 
-      ${this.greeting(firstname)}
+      <p>
+        Hi${firstname ? ` ${firstname}` : ''},
+      </p>
 
-      <p style="
-        margin: 0;
-        font-size: 15px;
-        line-height: 25px;
-        color: #374151;
-      ">
+      <p>
         ${message}
       </p>
 
@@ -577,29 +283,18 @@ export class MailTemplateProvider {
 
       ${actionLabel && actionUrl ? this.button(actionLabel, actionUrl) : ''}
 
-      <p style="
-        margin: 28px 0 0;
-        font-size: 13px;
-        line-height: 21px;
-        color: #7b8494;
-      ">
-        If you have any questions or need assistance,
-        please contact our support team.
+      <p style="margin-top: 28px;">
+        If you have any questions or need assistance, please contact our support team.
       </p>
 
-      ${this.signature()}
+      <p style="margin-top: 18px;">
+        Regards,<br/>
+        <strong>The ${this.companyName} Team</strong>
+      </p>
     `;
 
     return this.layout(body);
   }
 
-  // ======================================================
-  // Future Templates
-  // ======================================================
-
-  // static passwordReset() {}
-  // static emailVerification() {}
-  // static accountSuspended() {}
-  // static paymentSuccessful() {}
-  // static paymentFailed() {}
+  // static adminSuspended() {}
 }
