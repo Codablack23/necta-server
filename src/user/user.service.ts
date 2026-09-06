@@ -445,6 +445,23 @@ export class UserService {
       message: 'Password Changed successfully',
     });
   }
+  async verifyPassword(userId: string, updatePasswordDto: UpdatePasswordDto) {
+    const user = await this.userRepository.findOne({
+      where: {
+        id: userId,
+      },
+    });
+
+    if (!user) throw new UnauthorizedException('Sorry you are not logged in ');
+
+    const password = await bcrypt.hash(updatePasswordDto.password, 10);
+    user.password = password;
+    this.userRepository.save(user);
+
+    return ResponseProvider.getSuccessResponse({
+      message: 'Password Changed successfully',
+    });
+  }
   async changePin(userId: string, updatePinDto: UpdatePinDto) {
     const user = await this.userRepository.findOne({
       where: {
@@ -514,7 +531,7 @@ export class UserService {
       message: 'Preferences Updated successfully',
       data: {
         contractor_preference: user.contractor_preference,
-        worker_preference: user.contractor_preference,
+        worker_preference: user.worker_preference,
       },
     });
   }

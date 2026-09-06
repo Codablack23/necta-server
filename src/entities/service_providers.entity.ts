@@ -78,9 +78,8 @@ export class ServiceProviderEntity {
   @JoinColumn({ name: 'user_id' })
   user: UserEntity;
   
-  @OneToOne(() => JobOffersEntity, (jobOffer) => jobOffer.service_provider)
-  @JoinColumn()
-  job_offer: JobOffersEntity;
+  @OneToMany(() => JobOffersEntity, (jobOffer) => jobOffer.service_provider)
+  job_offers: JobOffersEntity[];
 
   @CreateDateColumn({ name: 'created_at' })
   created_at: Date;

@@ -123,10 +123,11 @@ export class JobOffersEntity {
   )
   termination_request?: TerminationRequestEntity;
 
-  @OneToOne(
+  @ManyToOne(
     () => ServiceProviderEntity,
-    (serviceProvider) => serviceProvider.job_offer,
+    (serviceProvider) => serviceProvider.job_offers,
   )
+  @JoinColumn({name:"service_provider_id"})
   service_provider: ServiceProviderEntity;
 
   @OneToOne(() => JobPostingEntity, {

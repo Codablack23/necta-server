@@ -73,6 +73,12 @@ export class UserController {
   }
 
   @UseGuards(SensitiveActionGuard)
+  @Post('password')
+  requestPasswordChange(@Body() updatePasswordDto: UpdatePasswordDto, @Request() req: AuthRequest) {
+    return this.userService.changePassword(req.user.id, updatePasswordDto);
+  }
+  
+  @UseGuards(SensitiveActionGuard)
   @Patch('password')
   updatePassword(@Body() updatePasswordDto: UpdatePasswordDto, @Request() req: AuthRequest) {
     return this.userService.changePassword(req.user.id, updatePasswordDto);

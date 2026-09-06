@@ -852,6 +852,7 @@ export class JobPostingsService {
         },
       },
       relations: {
+        skills: true,
         applications: true,
       },
     });

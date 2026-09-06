@@ -64,6 +64,17 @@ export class UpdatePasswordDto {
     })
     password: string;
 }
+export class ChangePasswordDto {
+    @IsString()
+    @Length(8)
+    @IsStrongPassword()
+    @ApiProperty({
+        example: "@StrongPassword23",
+        name: "password",
+        type: "string"
+    })
+    password: string;
+}
 
 
 export class UpdatePinDto {
