@@ -54,7 +54,20 @@ export class SelectAccountTypeDto {
   @IsNotEmpty({ message: 'Please account type is required' })
   @IsEnum(AccountType)
   account_type: AccountType;
+
+  @ApiPropertyOptional({
+    description: 'Type of service provider',
+    enum: ServiceProviderType,
+    example: ServiceProviderType.PROFESSIONAL,
+  })
+  @ValidateIf((o) => o.account_type === AccountType.SERVICE_PROVIDER)
+  @IsNotEmpty({
+    message: 'Please service provider type is required',
+  })
+  @IsEnum(ServiceProviderType)
+  service_provider_type?: ServiceProviderType;
 }
+
 export class SelectProviderTypeDto {
   @ApiProperty({
     description: 'Type of service provider',

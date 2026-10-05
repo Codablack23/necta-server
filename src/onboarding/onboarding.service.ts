@@ -20,7 +20,7 @@ import {
   AddLicenseDto,
   SelectProviderTypeDto,
 } from './dto/onboarding.dto';
-import { AuthUser } from 'src/types';
+import { AccountType, AuthUser } from 'src/types';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ContractorEntity } from 'src/entities/contractor.entity';
@@ -68,7 +68,9 @@ export class OnboardingService {
   }
 
   async selectAccountType(userId: string, dto: SelectAccountTypeDto) {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
 
     if (!user) {
       throw new UnauthorizedException(
@@ -79,6 +81,15 @@ export class OnboardingService {
     user.account_type = dto.account_type;
 
     await this.userRepository.save(user);
+
+    if (dto.account_type === AccountType.SERVICE_PROVIDER) {
+      const serviceProvider = this.serviceProviderRepo.create({
+        type: dto.service_provider_type,
+        user,
+      });
+
+      await this.serviceProviderRepo.save(serviceProvider);
+    }
 
     return ResponseProvider.getSuccessResponse({
       data: { ...dto },
@@ -265,8 +276,6 @@ export class OnboardingService {
       },
     });
 
-
-
     if (!serviceProvider) {
       throw new ForbiddenException(
         ResponseProvider.generateFailedResponse(
@@ -277,9 +286,7 @@ export class OnboardingService {
 
     serviceProvider.expertise = expertise;
 
-    await this.serviceProviderRepo.save(
-      serviceProvider,
-    );
+    await this.serviceProviderRepo.save(serviceProvider);
 
     return ResponseProvider.getSuccessResponse({
       data: { expertise },

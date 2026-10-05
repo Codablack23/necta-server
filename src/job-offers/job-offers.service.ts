@@ -344,7 +344,9 @@ export class JobOffersService {
       ],
       relations: {
         milestones: true,
-        conversation: true,
+        conversation: {
+          participants:true
+        },
         project_files: true,
         location: true,
         disputes: {

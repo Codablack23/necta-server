@@ -14,6 +14,19 @@ import { AccountType } from 'src/types/accounts.type';
 
 @Injectable()
 export class OnboardingProvider {
+  private readonly stepOrder: StepKey[] = [
+    'select_account_type',
+    'service_provider_type',
+    'select_engineering_type',
+    'skills',
+    'profile',
+    'pin',
+    'security_question',
+    'profile_picture',
+    'preference',
+    'kyc',
+  ];
+
   getOnboardingStatus(user: Omit<UserEntity, 'password'>) {
     if (!user.account_type) return defaultOnboardingStatus;
 
@@ -22,6 +35,7 @@ export class OnboardingProvider {
     if (userOnboardingStatus?.accountType === AccountType.CLIENT) {
       return this.getClientOnboardingStatus(user, userOnboardingStatus);
     }
+
     if (userOnboardingStatus?.accountType === AccountType.SERVICE_PROVIDER) {
       return this.getWorkerOnboardingStatus(user, userOnboardingStatus);
     }
@@ -37,19 +51,26 @@ export class OnboardingProvider {
       profile?.worker_preference?.length > 0 &&
       profile?.contractor_preference?.length > 0;
 
-    const steps: typeof userOnboardingStatus.steps = {
+    const steps: StepObject = {
       ...userOnboardingStatus.steps,
+
+      select_account_type: true,
+
       profile:
-        !!profile &&
         !!profile.country &&
         !!profile.firstname &&
         !!profile.lastname &&
         !!profile.phone_number,
-      profile_picture: profile ? !!profile.avatar : false,
+
+      profile_picture: !!profile.avatar,
+
       security_question: !!user.security_question,
+
       pin: !!user.pin,
+
       preference,
     };
+
     return this.getOnboardingSchemaObject(steps, userOnboardingStatus);
   }
 
@@ -76,8 +97,10 @@ export class OnboardingProvider {
       serviceProvider.skills.length >= 3 &&
       serviceProvider.skills.every(Boolean);
 
-    const steps: typeof userOnboardingStatus.steps = {
+    const steps: StepObject = {
       ...userOnboardingStatus.steps,
+
+      select_account_type: true,
 
       profile: hasProfile,
 
@@ -93,12 +116,12 @@ export class OnboardingProvider {
 
       ...(isProfessional && {
         select_engineering_type: !!serviceProvider?.expertise,
-        skills:true
+        skills: true,
       }),
 
       ...(isWorker && {
         skills: hasSkills,
-        select_engineering_type:true
+        select_engineering_type: true,
       }),
     };
 
@@ -114,30 +137,62 @@ export class OnboardingProvider {
     userOnboardingStatus: OnboardingStatusSchema,
     providerType?: ServiceProviderType,
   ) {
-    const requiredSteps = userOnboardingStatus.requiredSteps;
+    const requiredSteps = [...userOnboardingStatus.requiredSteps];
 
-    if (providerType === ServiceProviderType.PROFESSIONAL) {
+    if (
+      providerType === ServiceProviderType.PROFESSIONAL &&
+      !requiredSteps.includes('select_engineering_type')
+    ) {
       requiredSteps.push('select_engineering_type');
     }
 
-    if (providerType === ServiceProviderType.WORKER) {
+    if (
+      providerType === ServiceProviderType.WORKER &&
+      !requiredSteps.includes('skills')
+    ) {
       requiredSteps.push('skills');
     }
 
-    const completed = requiredSteps.every((step) => steps[step]);
+    const sortedSteps = this.sortSteps(steps);
 
-    const completedStep = requiredSteps.filter(
-      (step) => steps[step],
-    ) as StepKey[];
+    const sortedRequiredSteps = this.sortStepKeys(requiredSteps);
 
-    const currentStep = requiredSteps.find((step) => !steps[step]);
+    const completed = sortedRequiredSteps.every((step) => sortedSteps[step]);
+
+    const completedStep = sortedRequiredSteps.filter(
+      (step) => sortedSteps[step],
+    );
+
+    const currentStep = sortedRequiredSteps.find((step) => !sortedSteps[step]);
 
     return {
       ...userOnboardingStatus,
       completed,
       currentStep,
-      steps,
+      steps: sortedSteps,
       completedStep,
     };
+  }
+
+  private sortSteps(steps: StepObject): StepObject {
+    return Object.fromEntries(
+      Object.entries(steps).sort(
+        ([keyA], [keyB]) =>
+          this.getStepOrder(keyA as StepKey) -
+          this.getStepOrder(keyB as StepKey),
+      ),
+    ) as StepObject;
+  }
+
+  private sortStepKeys(steps: StepKey[]): StepKey[] {
+    return [...steps].sort(
+      (keyA, keyB) => this.getStepOrder(keyA) - this.getStepOrder(keyB),
+    );
+  }
+
+  private getStepOrder(step: StepKey): number {
+    const index = this.stepOrder.indexOf(step);
+
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
   }
 }

@@ -33,6 +33,9 @@ export class JobPostingEntity {
   @Column('longtext')
   target: string;
 
+  @Column('bigint', { transformer: amountTransformer })
+  service_fee: number;
+
   @Index()
   @Column({
     type: 'enum',
@@ -77,7 +80,7 @@ export class JobPostingEntity {
   project_files: ProjectFileEntity[];
 
   /* ---------------- MILESTONES ---------------- */
-  @OneToMany(()=>MilestoneEntity,(milestone)=>milestone.job_post)
+  @OneToMany(() => MilestoneEntity, (milestone) => milestone.job_post)
   milestones: MilestoneEntity[];
 
   /* ---------------- RELATIONS ---------------- */
@@ -87,7 +90,7 @@ export class JobPostingEntity {
   sender: UserEntity;
 
   @OneToOne(() => JobOffersEntity, (jobOffer) => jobOffer.job_posting)
-job_offer?: JobOffersEntity;
+  job_offer?: JobOffersEntity;
 
   @OneToMany(
     () => JobPostingApplicationEntity,

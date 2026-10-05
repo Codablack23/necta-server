@@ -54,6 +54,9 @@ export class JobOffersEntity {
 
   @Column('bigint', { transformer: amountTransformer })
   project_budget: number;
+  
+  @Column('bigint', { transformer: amountTransformer })
+  service_fee: number;
 
   @Column('datetime')
   start_date: Date;

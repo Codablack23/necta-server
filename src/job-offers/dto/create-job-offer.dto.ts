@@ -142,6 +142,11 @@ export class CreateJobOfferDto {
   @IsNotEmpty()
   @IsNumber()
   project_budget: number;
+  
+  @ApiProperty({ example: 5000, description: 'Total Service Fee' })
+  @IsNotEmpty()
+  @IsNumber()
+  service_fee: number;
 
   @ApiProperty({
     example: 'Build a Company Website',
@@ -227,7 +232,6 @@ export class CreateJobOfferDto {
     type: JobLocationDto,
     description: 'Google Maps details for the project location',
   })
-  @IsNotEmpty()
   @ValidateNested()
   @Type(() => JobLocationDto)
   location: JobLocationDto;

@@ -75,6 +75,11 @@ export class CreateJobPostingDto {
   @Min(0)
   project_budget: number;
 
+  @ApiProperty({ example: 5000, description: 'Total Service Fee' })
+  @IsNotEmpty()
+  @IsNumber()
+  service_fee: number;
+
   @ApiProperty({ example: '2026-01-20' })
   @IsDateString()
   start_date: string;
