@@ -33,12 +33,18 @@ export class CommonController {
       },
     },
   })
-  @UseInterceptors(FileInterceptor('file')) // Uses multer to handle file upload
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: 25 * 1024 * 1024,
+      },
+    }),
+  ) // Uses multer to handle file upload
   async uploadFile(
-    @UploadedFile(new FileSizeValidationPipe) file: Express.Multer.File,
+    @UploadedFile(new FileSizeValidationPipe()) file: Express.Multer.File,
   ) {
     try {
-        const upload_url = await this.commonService.uploadFile(file);
+      const upload_url = await this.commonService.uploadFile(file);
 
       const response = ResponseProvider.getSuccessResponse({
         data: { upload_url },
@@ -51,28 +57,25 @@ export class CommonController {
     }
   }
 
-  @Get("banks")
-  getBanks(){
+  @Get('banks')
+  getBanks() {
     return PaystackProvider.getBanks();
   }
-  @Post("banks/verify")
+  @Post('banks/verify')
   @ApiBody({ type: VerifyAccountDto })
-  verifyAccountDetails(@Body() verifyBankDto:VerifyAccountDto){
-
-    console.log({verifyBankDto})
+  verifyAccountDetails(@Body() verifyBankDto: VerifyAccountDto) {
+    console.log({ verifyBankDto });
 
     return PaystackProvider.verifyAccountDetails(
       verifyBankDto.account_number,
-      verifyBankDto.bank_code
+      verifyBankDto.bank_code,
     );
   }
 
-  @Get("places")
-  async getPlaces(@Query("search_text") searchText?:string){
-
-   return MapsProvider.getPlaces(searchText)
-  } 
-
+  @Get('places')
+  async getPlaces(@Query('search_text') searchText?: string) {
+    return MapsProvider.getPlaces(searchText);
+  }
 }
 
 

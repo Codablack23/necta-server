@@ -52,6 +52,8 @@ export class BunnyStorageProvider implements StorageAdapter {
 
         const fileName = `${fileId}_${Date.now()}_${sanitized}`;
 
+        console.log({fileName})
+
 
         // Construct upload URL
         const uploadURL = this.generateUploadURL(fileName);
